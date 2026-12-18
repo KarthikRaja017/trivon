@@ -76,12 +76,12 @@ export default function MealPlanStep({ setValue, watch }: MealPlanStepProps) {
         onClick={() => handleMasterToggle(!mealOpted)}
         className={`p-4 rounded-xl border border-dashed text-left cursor-pointer transition-all flex justify-between items-center select-none ${
           mealOpted
-            ? "bg-[#F0F4FF] border-[#4F7CFF]/50 text-[#4F7CFF]"
-            : "bg-[#F8F9FC] border-border text-textSecondary hover:bg-white hover:border-gray-400"
+            ? "bg-[#FFF9F3] border-[#FF6B00]/50 text-[#FF6B00]"
+            : "bg-[#FFFDFB] border-border text-textSecondary hover:bg-white hover:border-gray-400"
         }`}
       >
         <div className="flex items-center gap-3">
-          <div className={`p-2.5 rounded-lg ${mealOpted ? "bg-[#4F7CFF]/15 text-[#4F7CFF]" : "bg-gray-100 text-gray-500"}`}>
+          <div className={`p-2.5 rounded-lg ${mealOpted ? "bg-[#FF6B00]/15 text-[#FF6B00]" : "bg-gray-100 text-gray-500"}`}>
             <Utensils size={18} />
           </div>
           <div>
@@ -93,7 +93,7 @@ export default function MealPlanStep({ setValue, watch }: MealPlanStepProps) {
         </div>
         <div
           className={`w-10 h-6 flex items-center rounded-full p-1 cursor-pointer transition-all duration-300 ${
-            mealOpted ? "bg-[#4F7CFF]" : "bg-gray-200"
+            mealOpted ? "bg-[#FF6B00]" : "bg-gray-200"
           }`}
         >
           <div
@@ -110,9 +110,9 @@ export default function MealPlanStep({ setValue, watch }: MealPlanStepProps) {
           {/* Breakfast */}
           <div
             onClick={() => handleMealToggle("breakfast_opted", breakfastOpted)}
-            className={`p-4 rounded-xl border-1.5 cursor-pointer text-left transition-all relative select-none ${
+            className={`p-4 rounded-xl border cursor-pointer text-left transition-all relative select-none ${
               breakfastOpted
-                ? "bg-[#EDFDF3]/30 border-success/40"
+                ? "bg-[#E6F7EC]/30 border-success/40"
                 : "bg-white border-border opacity-70 hover:opacity-100"
             }`}
           >
@@ -144,9 +144,9 @@ export default function MealPlanStep({ setValue, watch }: MealPlanStepProps) {
           {/* Lunch */}
           <div
             onClick={() => handleMealToggle("lunch_opted", lunchOpted)}
-            className={`p-4 rounded-xl border-1.5 cursor-pointer text-left transition-all relative select-none ${
+            className={`p-4 rounded-xl border cursor-pointer text-left transition-all relative select-none ${
               lunchOpted
-                ? "bg-[#EDFDF3]/30 border-success/40"
+                ? "bg-[#E6F7EC]/30 border-success/40"
                 : "bg-white border-border opacity-70 hover:opacity-100"
             }`}
           >
@@ -178,9 +178,9 @@ export default function MealPlanStep({ setValue, watch }: MealPlanStepProps) {
           {/* Dinner */}
           <div
             onClick={() => handleMealToggle("dinner_opted", dinnerOpted)}
-            className={`p-4 rounded-xl border-1.5 cursor-pointer text-left transition-all relative select-none ${
+            className={`p-4 rounded-xl border cursor-pointer text-left transition-all relative select-none ${
               dinnerOpted
-                ? "bg-[#EDFDF3]/30 border-success/40"
+                ? "bg-[#E6F7EC]/30 border-success/40"
                 : "bg-white border-border opacity-70 hover:opacity-100"
             }`}
           >
@@ -213,7 +213,7 @@ export default function MealPlanStep({ setValue, watch }: MealPlanStepProps) {
 
       {/* Cost Breakdown */}
       {mealOpted && (breakfastOpted || lunchOpted || dinnerOpted) && (
-        <div className="p-5 rounded-2xl bg-[#F8F9FC] border border-border text-left space-y-3.5 animate-fadeIn">
+        <div className="p-5 rounded-2xl bg-[#FFFDFB] border border-border text-left space-y-3.5 animate-fadeIn">
           <h4 className="text-xs font-bold text-textPrimary uppercase tracking-wider">
             Monthly Cost Breakdown
           </h4>
@@ -247,7 +247,7 @@ export default function MealPlanStep({ setValue, watch }: MealPlanStepProps) {
 
           <div className="border-t border-border pt-3.5 flex justify-between items-center">
             <span className="text-sm font-bold text-textPrimary">Total Monthly Mess Bill</span>
-            <span className="text-base font-extrabold text-[#4F7CFF]">
+            <span className="text-base font-extrabold text-[#FF6B00]">
               {new Intl.NumberFormat("en-IN", {
                 style: "currency",
                 currency: "INR",
@@ -257,7 +257,7 @@ export default function MealPlanStep({ setValue, watch }: MealPlanStepProps) {
           </div>
 
           {isCombo && (
-            <div className="bg-[#EDFDF3] text-success rounded-xl p-3 border border-success/20 text-xs font-semibold flex items-center gap-2">
+            <div className="bg-[#E6F7EC] text-success rounded-xl p-3 border border-success/20 text-xs font-semibold flex items-center gap-2">
               <HelpCircle size={14} className="shrink-0" />
               <span>Awesome! You saved ₹{comboDiscount.toLocaleString("en-IN")} on the Full Board Meal Combo!</span>
             </div>
@@ -267,7 +267,7 @@ export default function MealPlanStep({ setValue, watch }: MealPlanStepProps) {
 
       {/* Weekly Menu Timetable */}
       <div className="rounded-2xl border border-border overflow-hidden">
-        <div className="bg-[#F0F4FF] px-5 py-3 flex items-center gap-2 border-b border-border">
+        <div className="bg-[#FFF9F3] px-5 py-3 flex items-center gap-2 border-b border-border">
           <Calendar size={15} className="text-primary" />
           <h4 className="text-xs font-extrabold text-textPrimary uppercase tracking-wider">
             This Week's Food Menu
@@ -292,7 +292,7 @@ export default function MealPlanStep({ setValue, watch }: MealPlanStepProps) {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[500px]">
               <thead>
-                <tr className="bg-[#F8F9FC] border-b border-border/80">
+                <tr className="bg-[#FFFDFB] border-b border-border/80">
                   <th className="p-3 text-[10px] font-extrabold text-textSecondary uppercase tracking-widest w-16">Day</th>
                   <th className="p-3 text-[10px] font-extrabold text-textSecondary uppercase tracking-widest">
                     🌅 Breakfast

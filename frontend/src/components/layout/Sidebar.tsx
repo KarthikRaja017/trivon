@@ -25,16 +25,18 @@ import {
 } from 'lucide-react';
 import { useSidebarStore } from '../../store/sidebarStore';
 import { useAuthStore } from '../../store/authStore';
-import { useResidentById } from '../../hooks/residents/useResidentById';
+import Logo from '../ui/Logo';
+import { ACCENT, type Accent } from '../ui/primitives';
 
 interface NavItemProps {
   href: string;
   icon: LucideIcon;
   label: string;
   isCollapsed: boolean;
+  accent?: Accent;
 }
 
-function NavItem({ href, icon: Icon, label, isCollapsed }: NavItemProps) {
+function NavItem({ href, icon: Icon, label, isCollapsed, accent = 'saffron' }: NavItemProps) {
   const pathname = usePathname();
   const isActive =
     pathname === href || (href !== '/dashboard' && pathname.startsWith(href));
@@ -44,9 +46,9 @@ function NavItem({ href, icon: Icon, label, isCollapsed }: NavItemProps) {
       href={href}
       className={`flex items-center rounded-xl py-3 px-3.5 transition-all duration-150 relative group ${
         isActive
-          ? 'bg-primary/8 text-primary font-semibold'
+          ? 'bg-primary-50 text-primary-700 font-semibold shadow-sm'
           : 'text-textSecondary hover:bg-hoverBg hover:text-textPrimary'
-      }`}
+      } hover:translate-x-0.5`}
       style={{
         margin: '2px 8px',
       }}
@@ -56,20 +58,13 @@ function NavItem({ href, icon: Icon, label, isCollapsed }: NavItemProps) {
         <span className="absolute left-0 top-[15%] bottom-[15%] w-[3px] bg-primary rounded-full" />
       )}
 
-      <div
-        className={`flex items-center justify-center ${isCollapsed ? 'mx-auto' : ''}`}>
-        <Icon
-          className={`shrink-0 transition-colors ${
-            isActive
-              ? 'text-primary'
-              : 'text-textSecondary group-hover:text-textPrimary'
-          }`}
-          size={20}
-        />
-      </div>
+      <span
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105 ${ACCENT[accent].bg} ${ACCENT[accent].text} ${isCollapsed ? 'mx-auto' : ''}`}>
+        <Icon className="shrink-0" size={18} />
+      </span>
 
       {!isCollapsed && (
-        <span className="ml-3 text-[14px] tracking-wide truncate">{label}</span>
+        <span className="ml-3 text-[14px] font-medium tracking-wide truncate">{label}</span>
       )}
     </Link>
   );
@@ -94,7 +89,7 @@ export default function Sidebar() {
         {
           href: '/dashboard',
           icon: LayoutDashboard,
-          label: 'Dashboard',
+          label: 'Dashboard', accent: 'saffron' as Accent,
           roles: ['owner', 'staff', 'resident'],
         },
       ],
@@ -105,25 +100,25 @@ export default function Sidebar() {
         {
           href: '/dashboard/food',
           icon: Utensils,
-          label: 'Food',
+          label: 'Food', accent: 'amber' as Accent,
           roles: ['owner', 'staff', 'resident'],
         },
         {
           href: '/dashboard/financials',
           icon: IndianRupee,
-          label: 'Financials',
+          label: 'Financials', accent: 'green' as Accent,
           roles: ['owner', 'staff', 'resident'],
         },
         {
           href: '/dashboard/maintenance',
           icon: Wrench,
-          label: 'Maintenance',
+          label: 'Maintenance', accent: 'blue' as Accent,
           roles: ['owner', 'staff', 'resident'],
         },
         {
           href: '/dashboard/residents',
           icon: Users,
-          label: 'Residents',
+          label: 'Residents', accent: 'violet' as Accent,
           roles: ['owner', 'staff'],
         },
       ],
@@ -134,13 +129,13 @@ export default function Sidebar() {
         {
           href: '/dashboard/inventory',
           icon: Package,
-          label: 'Inventory',
+          label: 'Inventory', accent: 'teal' as Accent,
           roles: ['owner', 'staff'],
         },
         {
           href: '/dashboard/notifications',
           icon: Bell,
-          label: 'Notification Desk',
+          label: 'Notification Desk', accent: 'amber' as Accent,
           roles: ['owner', 'staff'],
         },
         // {
@@ -152,7 +147,7 @@ export default function Sidebar() {
         {
           href: '/dashboard/staff',
           icon: UserCheck,
-          label: 'Staff',
+          label: 'Staff', accent: 'rose' as Accent,
           roles: ['owner'],
         },
       ],
@@ -163,13 +158,13 @@ export default function Sidebar() {
         {
           href: '/dashboard/analytics',
           icon: BarChart3,
-          label: 'Analytics',
+          label: 'Analytics', accent: 'violet' as Accent,
           roles: ['owner', 'staff'],
         },
         {
           href: '/dashboard/multi-pg',
           icon: Building2,
-          label: 'Multi-PG',
+          label: 'Multi-PG', accent: 'green' as Accent,
           roles: ['owner'],
         },
       ],
@@ -196,17 +191,7 @@ export default function Sidebar() {
         style={{
           justifyContent: isCollapsed ? 'center' : 'flex-start',
         }}>
-        <div className="flex items-center gap-2">
-          <div className="w-9 h-9 bg-primary/10 text-primary flex items-center justify-center rounded-xl shrink-0">
-            {/* <div className="w-9 h-9 bg-white text-primary flex items-center justify-center rounded-xl shadow-md"> */}
-            <img src="/head.png" alt="Trivon Logo" className="w-10 h-10" />
-          </div>
-          {!isCollapsed && (
-            <span className="font-sans font-bold text-[20px] text-textPrimary tracking-tight">
-              Trivon
-            </span>
-          )}
-        </div>
+        <Logo href="/dashboard" compact={isCollapsed} />
       </div>
 
       {/* Nav groups section */}
@@ -229,6 +214,7 @@ export default function Sidebar() {
                   href={item.href}
                   icon={item.icon}
                   label={item.label}
+                  accent={item.accent}
                   isCollapsed={isCollapsed}
                 />
               ))}
@@ -244,7 +230,7 @@ export default function Sidebar() {
             href={settingsHref}
             className={`flex items-center rounded-xl py-3 px-3.5 transition-all duration-150 relative group ${
               pathname === settingsHref || pathname.startsWith(settingsHref)
-                ? 'bg-primary/8 text-primary font-semibold'
+                ? 'bg-primary-50 text-primary-700 font-semibold'
                 : 'text-textSecondary hover:bg-hoverBg hover:text-textPrimary'
             }`}
             style={{
@@ -262,7 +248,7 @@ export default function Sidebar() {
               />
             </div>
             {!isCollapsed && (
-              <span className="ml-3 text-[14px] tracking-wide truncate">{settingsLabel}</span>
+              <span className="ml-3 text-[14px] font-medium tracking-wide truncate">{settingsLabel}</span>
             )}
           </Link>
         ) : (
@@ -277,7 +263,7 @@ export default function Sidebar() {
         {/* Desktop sidebar collapse trigger button */}
         <button
           onClick={toggleCollapsed}
-          className="flex items-center py-3 px-3.5 mx-2 rounded-xl text-textSecondary hover:bg-hoverBg hover:text-primary transition-all duration-150 outline-none">
+          className="flex items-center py-3 px-3.5 mx-2 rounded-xl text-textSecondary hover:bg-hoverBg hover:text-primary-700 transition-all duration-150 outline-none">
           <div
             className={`flex items-center justify-center ${isCollapsed ? 'mx-auto' : ''}`}>
             {isCollapsed ? (
@@ -287,7 +273,7 @@ export default function Sidebar() {
             )}
           </div>
           {!isCollapsed && (
-            <span className="ml-3 text-[13px] font-bold tracking-wider uppercase text-textSecondary hover:text-primary">
+            <span className="ml-3 text-[13px] font-bold tracking-wider uppercase text-textSecondary">
               Collapse
             </span>
           )}

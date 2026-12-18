@@ -83,15 +83,12 @@ export default function ResidentDashboardHome() {
       
       {/* Welcome Banner Card */}
       <div
-        className="rounded-[28px] p-6 md:p-8 text-white relative overflow-hidden select-none"
-        style={{
-          background: "linear-gradient(135deg, #10B981 0%, #059669 100%)",
-        }}
+        className="card relative select-none overflow-hidden bg-[linear-gradient(120deg,#FFFFFF_0%,#E6F7EC_55%,#FFF3E8_125%)] p-6 md:p-8"
       >
         <div 
-          className="absolute inset-0 opacity-10 pointer-events-none"
+          className="pointer-events-none absolute inset-0 opacity-40"
           style={{
-            backgroundImage: "radial-gradient(circle at 1px 1px, white 1px, transparent 0)",
+            backgroundImage: "radial-gradient(circle at 1px 1px, #86D8A6 1px, transparent 0)",
             backgroundSize: "20px 20px"
           }}
         />
@@ -103,35 +100,35 @@ export default function ResidentDashboardHome() {
               <img
                 src={user.profile_photo}
                 alt={user?.name}
-                className="w-20 h-20 rounded-2xl object-cover border-2 border-white/20 shadow-md shrink-0 select-none"
+                className="h-20 w-20 shrink-0 select-none rounded-2xl border-2 border-white object-cover shadow-card"
               />
             ) : (
-              <div className="w-20 h-20 rounded-2xl bg-white/12 border border-white/15 text-white font-black text-2xl flex items-center justify-center shadow-md shrink-0 select-none">
+              <div className="flex h-20 w-20 shrink-0 select-none items-center justify-center rounded-2xl bg-gradient-to-br from-green2-500 to-accent font-display text-2xl font-bold text-white shadow-card">
                 {(user?.name || "R").split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase()}
               </div>
             )}
 
             <div className="space-y-2">
-              <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight leading-tight">
-                Welcome home, {user?.name.split(" ")[0]}! 🏡
+              <h2 className="font-display text-2xl font-bold leading-tight tracking-tight text-textPrimary md:text-3xl">
+                Welcome home, {user?.name.split(" ")[0]}
               </h2>
-              <p className="text-white/90 text-sm md:text-base font-semibold max-w-lg">
+              <p className="max-w-lg text-sm font-medium text-textSecondary md:text-base">
                 Hope you have a comfortable stay today.
               </p>
-              <div className="text-white/60 text-xs font-bold uppercase tracking-wider pt-1">
+              <div className="pt-1 text-xs font-bold uppercase tracking-wider text-textMuted">
                 {todayDate}
               </div>
 
               {/* Room & Bed details */}
               <div className="flex flex-wrap items-center gap-3 pt-3">
-                <div className="flex items-center gap-2 bg-white/12 border border-white/8 rounded-xl py-1.5 px-3 text-xs font-black uppercase tracking-wider backdrop-blur-sm select-none">
+                <div className="flex items-center gap-2 bg-white border border-border rounded-xl text-textPrimary shadow-sm py-1.5 px-3 text-xs font-black uppercase tracking-wider backdrop-blur-sm select-none">
                   <Building size={13} className="stroke-[2.5]" />
                   <span>Room {roomNum}</span>
                 </div>
-                <div className="flex items-center gap-2 bg-white/12 border border-white/8 rounded-xl py-1.5 px-3 text-xs font-black uppercase tracking-wider backdrop-blur-sm select-none">
+                <div className="flex items-center gap-2 bg-white border border-border rounded-xl text-textPrimary shadow-sm py-1.5 px-3 text-xs font-black uppercase tracking-wider backdrop-blur-sm select-none">
                   <span>Bed {bedNum}</span>
                 </div>
-                <div className="flex items-center gap-2 bg-white/12 border border-white/8 rounded-xl py-1.5 px-3 text-xs font-black uppercase tracking-wider backdrop-blur-sm select-none">
+                <div className="flex items-center gap-2 bg-white border border-border rounded-xl text-textPrimary shadow-sm py-1.5 px-3 text-xs font-black uppercase tracking-wider backdrop-blur-sm select-none">
                   <span className="opacity-90">{roomType} occupancy</span>
                 </div>
               </div>
@@ -140,9 +137,9 @@ export default function ResidentDashboardHome() {
 
           {/* Large display of bed location */}
           <div className="hidden md:flex flex-col items-center shrink-0 pr-4 text-center">
-            <div className="w-[90px] h-[90px] rounded-full bg-white/10 border border-white/15 flex flex-col items-center justify-center">
-              <span className="text-2xl font-black">{roomNum}</span>
-              <span className="text-[10px] text-white/85 font-extrabold uppercase tracking-widest">Bed {bedNum}</span>
+            <div className="flex h-[90px] w-[90px] flex-col items-center justify-center rounded-full border border-green2-100 bg-white shadow-card">
+              <span className="font-display text-2xl font-bold text-textPrimary">{roomNum}</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-textMuted">Bed {bedNum}</span>
             </div>
           </div>
         </div>
@@ -167,14 +164,14 @@ export default function ResidentDashboardHome() {
                   : "All settled! No pending dues."}
               </span>
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-[#FFF8ED] text-[#FFB800] flex items-center justify-center shrink-0 border border-[#FFB800]/5">
+            <div className="w-11 h-11 rounded-2xl bg-[#FFF6E0] text-[#D97706] flex items-center justify-center shrink-0 border border-[#D97706]/5">
               <IndianRupee size={18} className="stroke-[2.5]" />
             </div>
           </div>
           <div className="pt-5 border-t border-border/50 mt-4 flex items-center justify-between">
             <Link 
               href="/dashboard/financials" 
-              className="text-[11px] font-extrabold text-[#4F7CFF] uppercase tracking-widest hover:underline flex items-center gap-1 group"
+              className="text-[11px] font-extrabold text-[#FF6B00] uppercase tracking-widest hover:underline flex items-center gap-1 group"
             >
               <span>View Invoices & Pay</span>
               <ChevronRight size={12} className="transition-transform group-hover:translate-x-0.5" />
@@ -198,7 +195,7 @@ export default function ResidentDashboardHome() {
                   : "Show PIN at dining counter"}
               </span>
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-[#EEF3FF] text-[#4F7CFF] flex items-center justify-center shrink-0 border border-[#4F7CFF]/5">
+            <div className="w-11 h-11 rounded-2xl bg-[#FFF3E8] text-[#FF6B00] flex items-center justify-center shrink-0 border border-[#FF6B00]/5">
               <Utensils size={18} className="stroke-[2.5]" />
             </div>
           </div>
@@ -220,21 +217,21 @@ export default function ResidentDashboardHome() {
               <span className="block text-[10px] text-textMuted font-bold uppercase tracking-widest leading-none">
                 Maintenance Tickets
               </span>
-              <span className="block text-2xl font-black text-[#FF3B30] leading-none mt-1.5">
+              <span className="block text-2xl font-black text-[#DC2626] leading-none mt-1.5">
                 {activeComplaintsCount} Active
               </span>
               <span className="block text-[10px] text-textSecondary font-bold mt-1">
                 Total complaints registered: {myComplaints.length}
               </span>
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-[#FFF1F0] text-[#FF3B30] flex items-center justify-center shrink-0 border border-[#FF3B30]/5">
+            <div className="w-11 h-11 rounded-2xl bg-[#FFEDEF] text-[#DC2626] flex items-center justify-center shrink-0 border border-[#DC2626]/5">
               <Wrench size={18} className="stroke-[2.5]" />
             </div>
           </div>
           <div className="pt-5 border-t border-border/50 mt-4 flex items-center justify-between">
             <Link 
               href="/dashboard/maintenance" 
-              className="text-[11px] font-extrabold text-[#FF3B30] uppercase tracking-widest hover:underline flex items-center gap-1 group"
+              className="text-[11px] font-extrabold text-[#DC2626] uppercase tracking-widest hover:underline flex items-center gap-1 group"
             >
               <span>File Room Complaint</span>
               <ChevronRight size={12} className="transition-transform group-hover:translate-x-0.5" />
@@ -266,12 +263,12 @@ export default function ResidentDashboardHome() {
                   key={ann.id} 
                   className={`p-4 rounded-2xl border transition-all ${
                     ann.type === "critical" 
-                      ? "bg-[#FFF1F0]/50 border-[#FF3B30]/10" 
-                      : "bg-[#F8F9FC] border-border/60"
+                      ? "bg-[#FFEDEF]/50 border-[#DC2626]/10" 
+                      : "bg-[#FFFDFB] border-border/60"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-3 flex-wrap">
-                    <h4 className={`text-xs font-extrabold uppercase tracking-wide ${ann.type === "critical" ? "text-[#FF3B30]" : "text-textPrimary"}`}>
+                    <h4 className={`text-xs font-extrabold uppercase tracking-wide ${ann.type === "critical" ? "text-[#DC2626]" : "text-textPrimary"}`}>
                       {ann.title}
                     </h4>
                     <span className="text-[9px] text-textMuted font-extrabold uppercase tracking-wider">{ann.date}</span>
@@ -297,7 +294,7 @@ export default function ResidentDashboardHome() {
 
             <div className="space-y-4">
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-full bg-[#EDFDF3] text-[#34C759] flex items-center justify-center shrink-0 font-bold text-xs">
+                <div className="w-8 h-8 rounded-full bg-[#E6F7EC] text-[#16A34A] flex items-center justify-center shrink-0 font-bold text-xs">
                   ✓
                 </div>
                 <div>
@@ -309,7 +306,7 @@ export default function ResidentDashboardHome() {
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-full bg-[#EEF3FF] text-primary flex items-center justify-center shrink-0 font-bold text-xs">
+                <div className="w-8 h-8 rounded-full bg-[#FFF3E8] text-primary flex items-center justify-center shrink-0 font-bold text-xs">
                   ⏰
                 </div>
                 <div>

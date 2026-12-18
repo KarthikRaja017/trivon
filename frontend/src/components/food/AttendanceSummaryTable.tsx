@@ -48,7 +48,7 @@ export default function AttendanceSummaryTable({
       <div className="flex-1 overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-border/60 text-[10px] font-extrabold uppercase tracking-widest text-textSecondary bg-[#F8F9FC]">
+            <tr className="border-b border-border/60 text-[10px] font-extrabold uppercase tracking-widest text-textSecondary bg-[#FFFDFB]">
               <th className="py-3.5 px-5">Date</th>
               <th className="py-3.5 px-5">Meal Session</th>
               <th className="py-3.5 px-5 text-center">Expected</th>
@@ -91,15 +91,15 @@ export default function AttendanceSummaryTable({
                   : 0;
 
                 // Color classes for attendance rates
-                let rateColor = "bg-[#FFF1F0] text-[#FF3B30]";
+                let rateColor = "bg-[#FFEDEF] text-[#DC2626]";
                 if (claimRate >= 90) {
-                  rateColor = "bg-[#EDFDF3] text-[#34C759]";
+                  rateColor = "bg-[#E6F7EC] text-[#16A34A]";
                 } else if (claimRate >= 70) {
-                  rateColor = "bg-[#FFF8ED] text-[#FFB800]";
+                  rateColor = "bg-[#FFF6E0] text-[#D97706]";
                 }
 
                 return (
-                  <tr key={log.id} className="hover:bg-[#F8F9FC]/40 transition-colors">
+                  <tr key={log.id} className="hover:bg-[#FFFDFB]/40 transition-colors">
                     <td className="py-3 px-5 flex items-center gap-2 text-textSecondary font-medium">
                       <Calendar size={12} className="text-textMuted" />
                       <span>{formatTableDate(log.date)}</span>
@@ -108,8 +108,8 @@ export default function AttendanceSummaryTable({
                       <span className="capitalize font-bold text-textPrimary">{log.meal_type}</span>
                     </td>
                     <td className="py-3 px-5 text-center font-bold text-textSecondary">{log.total_expected}</td>
-                    <td className="py-3 px-5 text-center font-extrabold text-[#34C759]">{log.total_claimed}</td>
-                    <td className="py-3 px-5 text-center font-bold text-[#FF3B30]">{log.total_missed}</td>
+                    <td className="py-3 px-5 text-center font-extrabold text-[#16A34A]">{log.total_claimed}</td>
+                    <td className="py-3 px-5 text-center font-bold text-[#DC2626]">{log.total_missed}</td>
                     <td className="py-3 px-5 text-center">
                       <span className={`inline-block text-[10px] font-extrabold uppercase tracking-widest py-0.5 px-2 rounded-full ${rateColor}`}>
                         {claimRate}%
@@ -125,7 +125,7 @@ export default function AttendanceSummaryTable({
 
       {/* Pagination Footer */}
       {totalPages > 1 && onPageChange && (
-        <div className="p-4 border-t border-border/60 bg-[#F8F9FC]/30 flex items-center justify-between gap-4">
+        <div className="p-4 border-t border-border/60 bg-[#FFFDFB]/30 flex items-center justify-between gap-4">
           <span className="text-[10px] text-textMuted font-bold uppercase tracking-wider">
             Page {page} of {totalPages} ({totalItems} sessions)
           </span>

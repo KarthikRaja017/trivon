@@ -99,11 +99,11 @@ export default function ViewOwnerModal({
                       Status
                     </p>
                     {owner.is_active ? (
-                      <span className="inline-flex items-center gap-1.5 text-[#34C759] text-[10px] font-black uppercase tracking-widest">
+                      <span className="inline-flex items-center gap-1.5 text-[#16A34A] text-[10px] font-black uppercase tracking-widest">
                         <ShieldCheck size={14} /> Active
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 text-[#FF3B30] text-[10px] font-black uppercase tracking-widest">
+                      <span className="inline-flex items-center gap-1.5 text-[#DC2626] text-[10px] font-black uppercase tracking-widest">
                         <ShieldAlert size={14} /> Blocked
                       </span>
                     )}
@@ -134,7 +134,7 @@ export default function ViewOwnerModal({
                     <h4 className="font-black text-textPrimary text-xs uppercase tracking-wider mb-3 pb-2 border-b border-border/60">
                       Identity & Business (KYC)
                     </h4>
-                    <div className="grid grid-cols-2 gap-4 text-sm bg-[#F8F9FC] p-4 rounded-xl border border-border/80">
+                    <div className="grid grid-cols-2 gap-4 text-sm bg-[#FFFDFB] p-4 rounded-xl border border-border/80">
                       <div>
                         <p className="text-[10px] font-bold text-textSecondary uppercase tracking-widest mb-1">
                           Aadhaar Number

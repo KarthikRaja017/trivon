@@ -170,7 +170,7 @@ export default function SplitRoomBillModal({ isOpen, onClose, onSuccess }: Split
             <form onSubmit={handleSubmit} className="space-y-4 pt-4 font-sans text-xs">
               
               {errorMsg && (
-                <div className="p-3 bg-[#FFF1F0] text-[#FF3B30] rounded-xl font-bold uppercase tracking-wider text-[10px]">
+                <div className="p-3 bg-[#FFEDEF] text-[#DC2626] rounded-xl font-bold uppercase tracking-wider text-[10px]">
                   {errorMsg}
                 </div>
               )}
@@ -182,7 +182,7 @@ export default function SplitRoomBillModal({ isOpen, onClose, onSuccess }: Split
                   required
                   value={selectedRoomId}
                   onChange={(e) => setSelectedRoomId(e.target.value)}
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
                 >
                   <option value="">Select a room...</option>
                   {rooms.map((r) => (
@@ -195,7 +195,7 @@ export default function SplitRoomBillModal({ isOpen, onClose, onSuccess }: Split
 
               {/* Active Residents Preview */}
               {selectedRoomId && (
-                <div className="bg-[#F8F9FC] border border-border/60 rounded-xl p-3.5 space-y-2">
+                <div className="bg-[#FFFDFB] border border-border/60 rounded-xl p-3.5 space-y-2">
                   <div className="flex justify-between items-center">
                     <span className="text-[10px] font-bold text-textMuted uppercase tracking-wider flex items-center gap-1">
                       <Users size={12} /> Active Roommates
@@ -227,7 +227,7 @@ export default function SplitRoomBillModal({ isOpen, onClose, onSuccess }: Split
                   <select
                     value={chargeType}
                     onChange={(e) => setChargeType(e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
                   >
                     <option value="electricity">Electricity</option>
                     <option value="maintenance">Maintenance</option>
@@ -246,7 +246,7 @@ export default function SplitRoomBillModal({ isOpen, onClose, onSuccess }: Split
                     value={totalAmount || ""}
                     onChange={(e) => setTotalAmount(Number(e.target.value))}
                     placeholder="e.g. 1500"
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-bold outline-none focus:border-primary transition-colors font-mono"
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-bold outline-none focus:border-primary transition-colors font-mono"
                   />
                 </div>
               </div>
@@ -260,14 +260,14 @@ export default function SplitRoomBillModal({ isOpen, onClose, onSuccess }: Split
                     required
                     value={chargeDate}
                     onChange={(e) => setChargeDate(e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
                   />
                 </div>
 
                 {/* Live split preview */}
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Split Amount</label>
-                  <div className="w-full bg-[#EEF3FF] border border-[#4F7CFF]/20 px-3 py-2.5 rounded-xl text-[#4F7CFF] font-black text-sm font-mono">
+                  <div className="w-full bg-[#FFF3E8] border border-[#FF6B00]/20 px-3 py-2.5 rounded-xl text-[#FF6B00] font-black text-sm font-mono">
                     ₹{splitAmount} <span className="text-[9px] font-bold uppercase text-textMuted">/ member</span>
                   </div>
                 </div>
@@ -282,7 +282,7 @@ export default function SplitRoomBillModal({ isOpen, onClose, onSuccess }: Split
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="e.g. Electricity reading for May 2026"
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
                 />
               </div>
 

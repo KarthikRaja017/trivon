@@ -1,92 +1,67 @@
-'use client';
+import React from "react";
+import { UtensilsCrossed, IndianRupee, BarChart3 } from "lucide-react";
+import Logo from "../../components/ui/Logo";
+import { Illustration } from "../../components/illustrations/Illustrations";
 
-import React from 'react';
-import { Home, CheckCircle2 } from 'lucide-react';
+const FEATURES = [
+  { icon: UtensilsCrossed, label: "Smart food token system", chip: "bg-amber2-50 text-amber2-600" },
+  { icon: IndianRupee, label: "Rent billing & collections", chip: "bg-green2-50 text-green2-600" },
+  { icon: BarChart3, label: "Occupancy & revenue analytics", chip: "bg-violet2-50 text-violet2-600" },
+];
 
-export default function AuthLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+/** Light auth shell. Left panel is a warm white/cream brand panel (no dark
+ *  surfaces); the form column scrolls internally only if it must, so the
+ *  login screen fits one viewport at 1440x900. */
+export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen bg-background font-sans">
-      {/* LEFT PANEL: Marketing and Brand Info (Desktop viewports only) */}
-      <div
-        className="hidden md:flex md:w-[45%] flex-col justify-between p-12 text-white relative overflow-hidden select-none"
-        style={{
-          background: 'linear-gradient(135deg, #4F7CFF 0%, #6B96FF 100%)',
-        }}>
-        {/* Decorative dot matrix radial background pattern */}
+    <div className="flex h-dvh overflow-hidden bg-background font-sans">
+      <aside className="relative hidden w-[44%] select-none flex-col justify-between overflow-hidden border-r border-border bg-[linear-gradient(160deg,#FFFFFF_0%,#FFF3E8_55%,#E6F7F7_130%)] p-10 lg:p-12 md:flex">
         <div
-          className="absolute inset-0 opacity-15 pointer-events-none"
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-60"
           style={{
-            backgroundImage:
-              'radial-gradient(circle at 1px 1px, white 1px, transparent 0)',
-            backgroundSize: '24px 24px',
+            backgroundImage: "radial-gradient(circle at 1px 1px, #FFC794 1px, transparent 0)",
+            backgroundSize: "26px 26px",
           }}
         />
-
-        {/* Brand Logo header */}
-        <div className="flex items-center gap-2 relative z-10">
-          <img src="/head.png" alt="Trivon Logo" className="w-11 h-11" />
-          <span className="font-sans font-bold text-2xl tracking-tight">
-            Trivon
-          </span>
+        <div className="relative z-10">
+          <Logo href="/" />
         </div>
 
-        {/* Feature listings */}
-        <div className="space-y-8 relative z-10 my-auto">
-          <div className="space-y-4">
-            <h1 className="text-white text-4xl font-extrabold leading-tight tracking-tight max-w-sm">
-              Manage your PG the smart way
-            </h1>
-            <p className="text-white/80 text-lg leading-relaxed max-w-md">
-              From food tokens to rent collection — everything in one place.
-            </p>
+        <div className="relative z-10 my-auto max-w-md">
+          <Illustration name="auth" className="mb-6 w-64 max-w-full animate-floatY" />
+          <h1 className="font-display text-4xl font-bold leading-tight tracking-tight text-textPrimary">
+            Manage your PG <span className="text-primary">the smart way</span>
+          </h1>
+          <p className="mt-3 text-base leading-relaxed text-textSecondary">
+            From food tokens to rent collection — residents, billing,
+            maintenance and analytics in one place.
+          </p>
+          <ul className="mt-7 space-y-3">
+            {FEATURES.map(({ icon: Icon, label, chip }, i) => (
+              <li key={label} className="reveal flex items-center gap-3" style={{ "--stagger": i } as React.CSSProperties}>
+                <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${chip}`}>
+                  <Icon size={17} aria-hidden />
+                </span>
+                <span className="text-[15px] font-medium text-textPrimary">{label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <p className="relative z-10 text-xs text-textMuted">
+          © {new Date().getFullYear()} Trivon Stay by Orynez. Smart PG management platform.
+        </p>
+      </aside>
+
+      <main className="flex w-full items-center justify-center overflow-y-auto p-5 sm:p-8 md:w-[56%]">
+        <div className="flex w-full max-w-[440px] flex-col items-center py-2">
+          <div className="mb-5 md:hidden">
+            <Logo href="/" />
           </div>
-
-          <div className="space-y-4 pt-4">
-            <div className="flex items-center gap-3.5">
-              <CheckCircle2
-                size={22}
-                className="text-white fill-white/10 stroke-[2]"
-              />
-              <span className="text-white/90 text-[15px] font-medium tracking-wide">
-                Smart Food Token System
-              </span>
-            </div>
-            <div className="flex items-center gap-3.5">
-              <CheckCircle2
-                size={22}
-                className="text-white fill-white/10 stroke-[2]"
-              />
-              <span className="text-white/90 text-[15px] font-medium tracking-wide">
-                Automated Rent Collection
-              </span>
-            </div>
-            <div className="flex items-center gap-3.5">
-              <CheckCircle2
-                size={22}
-                className="text-white fill-white/10 stroke-[2]"
-              />
-              <span className="text-white/90 text-[15px] font-medium tracking-wide">
-                Real-time Analytics
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="text-xs text-white/50 relative z-10">
-          © {new Date().getFullYear()} Trivon. Co-living platform.
-        </div>
-      </div>
-
-      {/* RIGHT PANEL: Form viewport (Centering children) */}
-      <div className="w-full md:w-[55%] flex items-center justify-center p-6 bg-background">
-        <div className="w-full max-w-[440px] flex flex-col items-center">
           {children}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

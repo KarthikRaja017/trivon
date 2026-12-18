@@ -16,20 +16,20 @@ export default function TokenCard({ token, onCancel, isCancelling = false, role 
   const isCancelled = token.status === "cancelled";
 
   // State-specific styles
-  let badgeBg = "bg-[#EEF3FF] text-[#4F7CFF] border-[#4F7CFF]/10";
+  let badgeBg = "bg-[#FFF3E8] text-[#FF6B00] border-[#FF6B00]/10";
   let badgeText = "Pending";
   let StatusIcon = Clock;
-  let borderGlow = "hover:border-[#4F7CFF]/30 hover:shadow-[0_8px_30px_rgba(79,124,255,0.06)]";
-  let pinAccent = "text-[#4F7CFF]";
+  let borderGlow = "hover:border-[#FF6B00]/30 hover:shadow-[0_8px_30px_rgba(255,107,0,0.06)]";
+  let pinAccent = "text-[#FF6B00]";
   let passBg = "bg-[#FBFDFF]";
 
   if (isClaimed) {
-    badgeBg = "bg-[#EDFDF3] text-[#34C759] border-[#34C759]/10";
+    badgeBg = "bg-[#E6F7EC] text-[#16A34A] border-[#16A34A]/10";
     badgeText = "Claimed";
     StatusIcon = CheckCircle2;
-    borderGlow = "hover:border-[#34C759]/30 hover:shadow-[0_8px_30px_rgba(52,199,89,0.06)]";
-    pinAccent = "text-[#34C759]";
-    passBg = "bg-[#F4FDF7]/40";
+    borderGlow = "hover:border-[#16A34A]/30 hover:shadow-[0_8px_30px_rgba(52,199,89,0.06)]";
+    pinAccent = "text-[#16A34A]";
+    passBg = "bg-[#E6F7EC]/40";
   } else if (isMissed) {
     badgeBg = "bg-gray-100 text-gray-500 border-gray-200";
     badgeText = "Missed";
@@ -38,12 +38,12 @@ export default function TokenCard({ token, onCancel, isCancelling = false, role 
     pinAccent = "text-gray-400";
     passBg = "bg-gray-50/20";
   } else if (isCancelled) {
-    badgeBg = "bg-[#FFF1F0] text-[#FF3B30] border-[#FF3B30]/10";
+    badgeBg = "bg-[#FFEDEF] text-[#DC2626] border-[#DC2626]/10";
     badgeText = "Cancelled";
     StatusIcon = XCircle;
-    borderGlow = "hover:border-[#FF3B30]/30 hover:shadow-[0_8px_30px_rgba(255,59,48,0.06)]";
-    pinAccent = "text-[#FF3B30]";
-    passBg = "bg-[#FFF1F0]/10";
+    borderGlow = "hover:border-[#DC2626]/30 hover:shadow-[0_8px_30px_rgba(255,59,48,0.06)]";
+    pinAccent = "text-[#DC2626]";
+    passBg = "bg-[#FFEDEF]/10";
   }
 
   const mealLabel = token.meal_type.charAt(0).toUpperCase() + token.meal_type.slice(1);
@@ -58,14 +58,14 @@ export default function TokenCard({ token, onCancel, isCancelling = false, role 
     <div className={`bg-white rounded-[24px] p-5 border border-border/80 shadow-[0_4px_20px_rgba(0,0,0,0.02)] flex flex-col justify-between min-h-[190px] select-none transition-all duration-300 relative overflow-hidden ${borderGlow}`}>
       
       {/* Visual Ticket Semi-Circle Cutouts */}
-      <div className="absolute top-1/2 -left-2.5 w-5 h-5 bg-[#F8F9FC] border border-border/70 rounded-full -translate-y-1/2 z-10"></div>
-      <div className="absolute top-1/2 -right-2.5 w-5 h-5 bg-[#F8F9FC] border border-border/70 rounded-full -translate-y-1/2 z-10"></div>
+      <div className="absolute top-1/2 -left-2.5 w-5 h-5 bg-[#FFFDFB] border border-border/70 rounded-full -translate-y-1/2 z-10"></div>
+      <div className="absolute top-1/2 -right-2.5 w-5 h-5 bg-[#FFFDFB] border border-border/70 rounded-full -translate-y-1/2 z-10"></div>
 
       {/* Top Banner: Meal label & badge status */}
       <div className="flex items-center justify-between gap-3">
         <div>
           <span className="block text-xs font-extrabold text-textPrimary uppercase tracking-widest flex items-center gap-1.5">
-            <span className={`w-1.5 h-1.5 rounded-full ${isClaimed ? "bg-[#34C759]" : isPending ? "bg-[#4F7CFF]" : "bg-gray-400"}`}></span>
+            <span className={`w-1.5 h-1.5 rounded-full ${isClaimed ? "bg-[#16A34A]" : isPending ? "bg-[#FF6B00]" : "bg-gray-400"}`}></span>
             {mealLabel} Pass
           </span>
           <span className="block text-[9px] text-textMuted font-bold uppercase tracking-wider mt-0.5">
@@ -115,7 +115,7 @@ export default function TokenCard({ token, onCancel, isCancelling = false, role 
           <button
             onClick={() => onCancel(token.id)}
             disabled={isCancelling}
-            className="flex items-center justify-center w-7 h-7 rounded-full bg-[#FFF1F0] hover:bg-[#FF3B30] text-[#FF3B30] hover:text-white transition-all outline-none border border-[#FF3B30]/10 shadow-sm"
+            className="flex items-center justify-center w-7 h-7 rounded-full bg-[#FFEDEF] hover:bg-[#DC2626] text-[#DC2626] hover:text-white transition-all outline-none border border-[#DC2626]/10 shadow-sm"
             title="Cancel Token"
           >
             <Trash2 size={11} className={isCancelling ? "animate-pulse" : ""} />

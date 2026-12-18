@@ -106,26 +106,26 @@ export default function LogDamageModal({
   return (
     <Portal>
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md select-none">
-      <div className="bg-white rounded-2xl w-full max-w-lg shadow-xl overflow-hidden border border-[#E5E7EB] animate-scaleIn mx-4">
+      <div className="bg-white rounded-2xl w-full max-w-lg shadow-xl overflow-hidden border border-[#F0E2D6] animate-scaleIn mx-4">
         
         {/* Modal Header */}
-        <div className="px-6 py-4 bg-[#FFF1F0] border-b border-[#FEE2E2] flex justify-between items-center">
+        <div className="px-6 py-4 bg-[#FFEDEF] border-b border-[#FFD6DC] flex justify-between items-center">
           <div className="flex items-center gap-2">
-            <div className="p-2 bg-[#FEE2E2] text-[#FF3B30] rounded-lg">
+            <div className="p-2 bg-[#FFD6DC] text-[#DC2626] rounded-lg">
               <ShieldAlert size={18} />
             </div>
             <div>
-              <h2 className="text-sm font-extrabold text-[#1A1D23]">
+              <h2 className="text-sm font-extrabold text-[#1F2430]">
                 Report Damaged Asset
               </h2>
-              <p className="text-[10px] text-[#6B7280] font-semibold">
+              <p className="text-[10px] text-[#5B6472] font-semibold">
                 Move broken or malfunctioning items to maintenance logs for repair
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 hover:bg-[#FEE2E2] text-[#FF3B30] rounded-lg transition-colors outline-none"
+            className="p-1.5 hover:bg-[#FFD6DC] text-[#DC2626] rounded-lg transition-colors outline-none"
           >
             <X size={16} />
           </button>
@@ -136,16 +136,16 @@ export default function LogDamageModal({
           
           {/* Select Inventory Item */}
           <div className="space-y-1">
-            <label className="font-extrabold text-[#1A1D23]">Select Asset Item *</label>
+            <label className="font-extrabold text-[#1F2430]">Select Asset Item *</label>
             {selectedItem ? (
-              <div className="w-full bg-[#F3F4F6] border border-[#E5E7EB] rounded-xl py-2.5 px-4 font-bold text-[#1A1D23] flex justify-between items-center">
+              <div className="w-full bg-[#FBF1E8] border border-[#F0E2D6] rounded-xl py-2.5 px-4 font-bold text-[#1F2430] flex justify-between items-center">
                 <span>{selectedItem.name}</span>
-                <span className="text-[10px] text-[#6B7280]">({selectedItem.category})</span>
+                <span className="text-[10px] text-[#5B6472]">({selectedItem.category})</span>
               </div>
             ) : (
               <select
                 {...register("inventory_item_id", { required: "Please select an asset" })}
-                className="w-full bg-[#F8F9FC] border border-[#E5E7EB] rounded-xl py-2.5 px-4 font-bold text-[#1A1D23] outline-none focus:bg-white focus:border-[#4F7CFF] transition-all"
+                className="w-full bg-[#FFFDFB] border border-[#F0E2D6] rounded-xl py-2.5 px-4 font-bold text-[#1F2430] outline-none focus:bg-white focus:border-[#FF6B00] transition-all"
               >
                 <option value="">-- Choose Asset --</option>
                 {items.map((item) => (
@@ -156,7 +156,7 @@ export default function LogDamageModal({
               </select>
             )}
             {errors.inventory_item_id && (
-              <p className="text-[10px] font-bold text-[#FF3B30] flex items-center gap-1 mt-0.5">
+              <p className="text-[10px] font-bold text-[#DC2626] flex items-center gap-1 mt-0.5">
                 <AlertCircle size={10} />
                 {errors.inventory_item_id.message as string}
               </p>
@@ -165,13 +165,13 @@ export default function LogDamageModal({
 
           {/* Source Selector */}
           <div className="space-y-1">
-            <label className="font-extrabold text-[#1A1D23]">Damage Source *</label>
+            <label className="font-extrabold text-[#1F2430]">Damage Source *</label>
             <div className="grid grid-cols-2 gap-3 mt-1">
               <label
                 className={`flex items-center justify-center gap-2 py-2.5 px-4 border rounded-xl font-bold cursor-pointer transition-all ${
                   watchedSourceType === "storage"
-                    ? "bg-[#FFF1F0] border-[#FF3B30] text-[#FF3B30]"
-                    : "bg-[#F8F9FC] border-[#E5E7EB] text-[#6B7280] hover:bg-[#F3F4F6]"
+                    ? "bg-[#FFEDEF] border-[#DC2626] text-[#DC2626]"
+                    : "bg-[#FFFDFB] border-[#F0E2D6] text-[#5B6472] hover:bg-[#FBF1E8]"
                 }`}
               >
                 <input
@@ -186,8 +186,8 @@ export default function LogDamageModal({
               <label
                 className={`flex items-center justify-center gap-2 py-2.5 px-4 border rounded-xl font-bold cursor-pointer transition-all ${
                   watchedSourceType === "room"
-                    ? "bg-[#FFF1F0] border-[#FF3B30] text-[#FF3B30]"
-                    : "bg-[#F8F9FC] border-[#E5E7EB] text-[#6B7280] hover:bg-[#F3F4F6]"
+                    ? "bg-[#FFEDEF] border-[#DC2626] text-[#DC2626]"
+                    : "bg-[#FFFDFB] border-[#F0E2D6] text-[#5B6472] hover:bg-[#FBF1E8]"
                 }`}
               >
                 <input
@@ -201,7 +201,7 @@ export default function LogDamageModal({
               </label>
             </div>
             {watchedSourceType === "room" && itemAllocations.length === 0 && (
-              <p className="text-[9px] font-bold text-[#FFB800] mt-1 flex items-center gap-1">
+              <p className="text-[9px] font-bold text-[#D97706] mt-1 flex items-center gap-1">
                 <AlertTriangle size={10} />
                 This item has not been allocated to any rooms yet.
               </p>
@@ -211,12 +211,12 @@ export default function LogDamageModal({
           {/* Allocation Selector */}
           {watchedSourceType === "room" && itemAllocations.length > 0 && (
             <div className="space-y-1 animate-fadeIn">
-              <label className="font-extrabold text-[#1A1D23]">Select Allocated Location *</label>
+              <label className="font-extrabold text-[#1F2430]">Select Allocated Location *</label>
               <select
                 {...register("room_allocation_id", {
                   required: watchedSourceType === "room" ? "Please select a room allocation source" : false,
                 })}
-                className="w-full bg-[#F8F9FC] border border-[#E5E7EB] rounded-xl py-2.5 px-4 font-bold text-[#1A1D23] outline-none focus:bg-white focus:border-[#4F7CFF] transition-all"
+                className="w-full bg-[#FFFDFB] border border-[#F0E2D6] rounded-xl py-2.5 px-4 font-bold text-[#1F2430] outline-none focus:bg-white focus:border-[#FF6B00] transition-all"
               >
                 <option value="">-- Choose Room Allocation --</option>
                 {itemAllocations.map((alloc) => (
@@ -226,7 +226,7 @@ export default function LogDamageModal({
                 ))}
               </select>
               {errors.room_allocation_id && (
-                <p className="text-[10px] font-bold text-[#FF3B30] flex items-center gap-1 mt-0.5">
+                <p className="text-[10px] font-bold text-[#DC2626] flex items-center gap-1 mt-0.5">
                   <AlertCircle size={10} />
                   {errors.room_allocation_id.message as string}
                 </p>
@@ -237,7 +237,7 @@ export default function LogDamageModal({
           {/* Quantity & Notes */}
           <div className="space-y-4">
             <div className="space-y-1">
-              <label className="font-extrabold text-[#1A1D23]">
+              <label className="font-extrabold text-[#1F2430]">
                 Damaged Quantity * (Max: {maxQuantity})
               </label>
               <input
@@ -252,10 +252,10 @@ export default function LogDamageModal({
                     Number(val) <= maxQuantity ||
                     `Quantity cannot exceed source limit (${maxQuantity} units)`,
                 })}
-                className="w-full bg-[#F8F9FC] border border-[#E5E7EB] rounded-xl py-2.5 px-4 font-bold text-[#1A1D23] outline-none focus:bg-white focus:border-[#4F7CFF] transition-all"
+                className="w-full bg-[#FFFDFB] border border-[#F0E2D6] rounded-xl py-2.5 px-4 font-bold text-[#1F2430] outline-none focus:bg-white focus:border-[#FF6B00] transition-all"
               />
               {errors.quantity && (
-                <p className="text-[10px] font-bold text-[#FF3B30] flex items-center gap-1 mt-0.5">
+                <p className="text-[10px] font-bold text-[#DC2626] flex items-center gap-1 mt-0.5">
                   <AlertCircle size={10} />
                   {errors.quantity.message as string}
                 </p>
@@ -263,17 +263,17 @@ export default function LogDamageModal({
             </div>
 
             <div className="space-y-1">
-              <label className="font-extrabold text-[#1A1D23] flex items-center gap-1">
-                <MessageSquare size={12} className="text-[#6B7280]" /> Damage Description / Repair Remarks *
+              <label className="font-extrabold text-[#1F2430] flex items-center gap-1">
+                <MessageSquare size={12} className="text-[#5B6472]" /> Damage Description / Repair Remarks *
               </label>
               <textarea
                 placeholder="Describe the issue (e.g. bed frame cracked, remote screen broken, washing machine water pipe leaking)..."
                 rows={2}
                 {...register("notes", { required: "Please describe the damage" })}
-                className="w-full bg-[#F8F9FC] border border-[#E5E7EB] rounded-xl py-2.5 px-4 font-semibold text-[#1A1D23] outline-none focus:bg-white focus:border-[#4F7CFF] transition-all resize-none"
+                className="w-full bg-[#FFFDFB] border border-[#F0E2D6] rounded-xl py-2.5 px-4 font-semibold text-[#1F2430] outline-none focus:bg-white focus:border-[#FF6B00] transition-all resize-none"
               />
               {errors.notes && (
-                <p className="text-[10px] font-bold text-[#FF3B30] flex items-center gap-1 mt-0.5">
+                <p className="text-[10px] font-bold text-[#DC2626] flex items-center gap-1 mt-0.5">
                   <AlertCircle size={10} />
                   {errors.notes.message as string}
                 </p>
@@ -282,11 +282,11 @@ export default function LogDamageModal({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-[#E5E7EB] mt-6">
+          <div className="flex justify-end gap-3 pt-4 border-t border-[#F0E2D6] mt-6">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 bg-white border border-[#E5E7EB] hover:bg-[#F8F9FC] text-[#6B7280] rounded-xl font-extrabold transition-colors outline-none"
+              className="px-4 py-2.5 bg-white border border-[#F0E2D6] hover:bg-[#FFFDFB] text-[#5B6472] rounded-xl font-extrabold transition-colors outline-none"
             >
               Cancel
             </button>
@@ -295,8 +295,8 @@ export default function LogDamageModal({
               disabled={maxQuantity === 0}
               className={`px-5 py-2.5 text-white rounded-xl font-extrabold shadow-sm transition-colors outline-none ${
                 maxQuantity === 0
-                  ? "bg-[#FF3B30]/50 cursor-not-allowed"
-                  : "bg-[#FF3B30] hover:bg-[#FF3B30]/90"
+                  ? "bg-[#DC2626]/50 cursor-not-allowed"
+                  : "bg-[#DC2626] hover:bg-[#DC2626]/90"
               }`}
             >
               Log Damage

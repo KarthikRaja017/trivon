@@ -17,12 +17,12 @@ export default function LoadingButton({
 }: LoadingButtonProps) {
   
   // Custom design system classes
-  const baseStyle = "flex items-center justify-center font-semibold text-sm transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 duration-200 select-none";
+  const baseStyle = "btn";
   
   const variants = {
-    primary: "bg-accent hover:bg-accent-hover text-white rounded-full py-3.5 px-6 shadow-sm hover:translate-y-[-1px] focus:ring-accent",
-    secondary: "bg-transparent border-2 border-primary text-primary hover:bg-primary/5 rounded-full py-3 px-6 focus:ring-primary",
-    ghost: "bg-transparent text-textSecondary hover:bg-muted rounded-full py-3 px-6",
+    primary: "bg-primary text-white shadow-primary hover:bg-primary-hover hover:-translate-y-px py-3.5 px-6",
+    secondary: "bg-white border border-border text-textPrimary hover:bg-primary-50 hover:border-primary-200 py-3 px-6",
+    ghost: "text-textSecondary hover:bg-hoverBg hover:text-primary-700 py-3 px-6",
   };
 
   return (

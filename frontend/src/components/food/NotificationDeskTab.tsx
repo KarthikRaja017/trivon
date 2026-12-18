@@ -191,7 +191,7 @@ export default function NotificationDeskTab() {
       {/* ── Top Header Section ── */}
       <div className="bg-white p-6 rounded-[24px] border border-border/80 shadow-[0_4px_20px_rgba(0,0,0,0.01)] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 bg-[#FFF5F0] text-[#FF5B00] rounded-2xl flex items-center justify-center shadow-sm">
+          <div className="w-12 h-12 bg-[#FFF3E8] text-[#FF6B00] rounded-2xl flex items-center justify-center shadow-sm">
             <Bell size={22} className="stroke-[2.5]" />
           </div>
           <div>
@@ -211,7 +211,7 @@ export default function NotificationDeskTab() {
           {/* Card 1: Daily RSVP Broadcast clock timing */}
           <div className="bg-white p-6 rounded-[24px] border border-border/80 shadow-[0_4px_20px_rgba(0,0,0,0.015)]">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-[#FFF5F0] text-[#FF5B00] rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-[#FFF3E8] text-[#FF6B00] rounded-xl flex items-center justify-center">
                 <Clock size={18} />
               </div>
               <div>
@@ -222,10 +222,10 @@ export default function NotificationDeskTab() {
               </div>
             </div>
 
-            <div className="bg-[#FFF5F0]/60 border border-[#FF5B00]/10 rounded-2xl p-4 flex items-start gap-3 mb-6">
-              <Sparkles size={16} className="text-[#FF5B00] mt-0.5 shrink-0 animate-pulse" />
+            <div className="bg-[#FFF3E8]/60 border border-[#FF6B00]/10 rounded-2xl p-4 flex items-start gap-3 mb-6">
+              <Sparkles size={16} className="text-[#FF6B00] mt-0.5 shrink-0 animate-pulse" />
               <div className="text-left">
-                <h5 className="font-extrabold text-[11px] text-[#FF5B00] uppercase tracking-widest">Resilient 1-Minute Polling</h5>
+                <h5 className="font-extrabold text-[11px] text-[#FF6B00] uppercase tracking-widest">Resilient 1-Minute Polling</h5>
                 <p className="text-[10px] text-textSecondary font-medium mt-1 leading-normal">
                   Our upgraded background cron checker polls every 1 minute! Setting your time to any minute will trigger and broadcast the menu RSVP alerts to all active opted-in residents instantly.
                 </p>
@@ -237,12 +237,12 @@ export default function NotificationDeskTab() {
                 type="time"
                 value={notificationTime}
                 onChange={(e) => setNotificationTime(e.target.value)}
-                className="bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary font-mono font-bold outline-none focus:border-[#FF5B00] focus:ring-1 focus:ring-[#FF5B00]/20 transition-all w-full max-w-[150px]"
+                className="bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary font-mono font-bold outline-none focus:border-[#FF6B00] focus:ring-1 focus:ring-[#FF6B00]/20 transition-all w-full max-w-[150px]"
               />
               <button
                 onClick={handleSaveNotif}
                 disabled={notifLoading}
-                className="flex items-center gap-2 px-6 py-2.5 bg-[#FF5B00] hover:bg-[#E05000] text-white rounded-xl text-xs font-extrabold uppercase tracking-widest transition-all outline-none disabled:opacity-50 shadow-[0_4px_15px_rgba(255,91,0,0.2)]"
+                className="flex items-center gap-2 px-6 py-2.5 bg-[#FF6B00] hover:bg-[#C24E00] text-white rounded-xl text-xs font-extrabold uppercase tracking-widest transition-all outline-none disabled:opacity-50 shadow-[0_4px_15px_rgba(255,107,0,0.2)]"
               >
                 {notifLoading ? (
                   <Loader2 size={14} className="animate-spin" />
@@ -262,7 +262,7 @@ export default function NotificationDeskTab() {
           {/* Card 2: Custom push broadcast Composer */}
           <div className="bg-white p-6 rounded-[24px] border border-border/80 shadow-[0_4px_20px_rgba(0,0,0,0.015)]">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-[#FFF5F0] text-[#FF5B00] rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-[#FFF3E8] text-[#FF6B00] rounded-xl flex items-center justify-center">
                 <Send size={18} />
               </div>
               <div>
@@ -285,7 +285,7 @@ export default function NotificationDeskTab() {
                       setTargetType(e.target.value);
                       setTargetValue("");
                     }}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary font-semibold outline-none focus:border-[#FF5B00] transition-colors"
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary font-semibold outline-none focus:border-[#FF6B00] transition-colors"
                   >
                     <option value="all">Broadcast to All Residents</option>
                     <option value="room">Specific Room Number</option>
@@ -303,7 +303,7 @@ export default function NotificationDeskTab() {
                       placeholder="e.g. 204"
                       value={targetValue}
                       onChange={(e) => setTargetValue(e.target.value)}
-                      className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary outline-none focus:border-[#FF5B00] transition-colors font-bold"
+                      className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary outline-none focus:border-[#FF6B00] transition-colors font-bold"
                     />
                   </div>
                 )}
@@ -316,7 +316,7 @@ export default function NotificationDeskTab() {
                     <select
                       value={targetValue}
                       onChange={(e) => setTargetValue(e.target.value)}
-                      className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary font-semibold outline-none focus:border-[#FF5B00] transition-colors"
+                      className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary font-semibold outline-none focus:border-[#FF6B00] transition-colors"
                     >
                       <option value="">-- Choose Resident --</option>
                       {residentsList?.map((res: any) => (
@@ -338,7 +338,7 @@ export default function NotificationDeskTab() {
                   placeholder="e.g. Curfew Warning ⚠️"
                   value={customTitle}
                   onChange={(e) => setCustomTitle(e.target.value)}
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary outline-none focus:border-[#FF5B00] transition-colors font-semibold"
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary outline-none focus:border-[#FF6B00] transition-colors font-semibold"
                 />
               </div>
 
@@ -351,7 +351,7 @@ export default function NotificationDeskTab() {
                   rows={3}
                   value={customBody}
                   onChange={(e) => setCustomBody(e.target.value)}
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary outline-none focus:border-[#FF5B00] transition-colors resize-none"
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary outline-none focus:border-[#FF6B00] transition-colors resize-none"
                 />
               </div>
 
@@ -359,7 +359,7 @@ export default function NotificationDeskTab() {
                 <button
                   onClick={handleSendCustomPush}
                   disabled={broadcastLoading}
-                  className="flex items-center gap-2 px-6 py-2.5 bg-[#FF5B00] hover:bg-[#E05000] text-white rounded-xl text-xs font-extrabold uppercase tracking-widest transition-all outline-none disabled:opacity-50 shadow-[0_4px_15px_rgba(255,91,0,0.2)]"
+                  className="flex items-center gap-2 px-6 py-2.5 bg-[#FF6B00] hover:bg-[#C24E00] text-white rounded-xl text-xs font-extrabold uppercase tracking-widest transition-all outline-none disabled:opacity-50 shadow-[0_4px_15px_rgba(255,107,0,0.2)]"
                 >
                   {broadcastLoading ? (
                     <Loader2 size={14} className="animate-spin" />
@@ -381,7 +381,7 @@ export default function NotificationDeskTab() {
           {/* Card 3: Quick Alert templates */}
           <div className="bg-white p-6 rounded-[24px] border border-border/80 shadow-[0_4px_20px_rgba(0,0,0,0.015)]">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 bg-[#FFF5F0] text-[#FF5B00] rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-[#FFF3E8] text-[#FF6B00] rounded-xl flex items-center justify-center">
                 <ShieldAlert size={18} />
               </div>
               <div>
@@ -397,9 +397,9 @@ export default function NotificationDeskTab() {
                 <button
                   key={idx}
                   onClick={() => handleApplyTemplate(t)}
-                  className="w-full text-left bg-[#F8F9FC] hover:bg-[#FFF5F0]/40 border border-border/60 hover:border-[#FF5B00]/30 p-3 rounded-xl transition-all outline-none group"
+                  className="w-full text-left bg-[#FFFDFB] hover:bg-[#FFF3E8]/40 border border-border/60 hover:border-[#FF6B00]/30 p-3 rounded-xl transition-all outline-none group"
                 >
-                  <p className="font-extrabold text-[10px] text-[#FF5B00] uppercase tracking-wider group-hover:translate-x-0.5 transition-transform">
+                  <p className="font-extrabold text-[10px] text-[#FF6B00] uppercase tracking-wider group-hover:translate-x-0.5 transition-transform">
                     {t.label}
                   </p>
                   <p className="text-[10px] text-textSecondary font-semibold mt-1 truncate">
@@ -413,7 +413,7 @@ export default function NotificationDeskTab() {
           {/* Card 4: Historical sent logs activity feed */}
           <div className="bg-white p-6 rounded-[24px] border border-border/80 shadow-[0_4px_20px_rgba(0,0,0,0.015)]">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 bg-[#FFF5F0] text-[#FF5B00] rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-[#FFF3E8] text-[#FF6B00] rounded-xl flex items-center justify-center">
                 <History size={18} />
               </div>
               <div>
@@ -431,7 +431,7 @@ export default function NotificationDeskTab() {
                     <h6 className="font-extrabold text-[10px] text-textPrimary uppercase tracking-wide truncate">
                       {log.title}
                     </h6>
-                    <span className="inline-flex items-center justify-center text-[8px] font-black uppercase tracking-wider px-2 py-0.5 bg-[#EDFDF3] text-[#34C759] rounded-full">
+                    <span className="inline-flex items-center justify-center text-[8px] font-black uppercase tracking-wider px-2 py-0.5 bg-[#E6F7EC] text-[#16A34A] rounded-full">
                       {log.status}
                     </span>
                   </div>

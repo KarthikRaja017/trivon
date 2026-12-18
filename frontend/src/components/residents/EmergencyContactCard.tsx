@@ -31,7 +31,7 @@ export default function EmergencyContactCard({ resident }: EmergencyContactCardP
             <span className="text-[10px] text-textSecondary font-bold uppercase tracking-wider block">
               Relationship
             </span>
-            <span className="text-xs font-semibold bg-[#FFF2F2] text-[#FF3B30] px-2.5 py-0.5 rounded-full inline-block mt-0.5">
+            <span className="text-xs font-semibold bg-[#FFF2F2] text-[#DC2626] px-2.5 py-0.5 rounded-full inline-block mt-0.5">
               {profile.emergency_contact_relation}
             </span>
           </div>
@@ -50,7 +50,7 @@ export default function EmergencyContactCard({ resident }: EmergencyContactCardP
       <div className="pt-5 border-t border-border mt-5">
         <a
           href={`tel:${profile.emergency_contact_phone}`}
-          className="w-full py-2.5 px-4 bg-[#FF3B30] hover:bg-[#FF3B30]/90 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
+          className="w-full py-2.5 px-4 bg-[#DC2626] hover:bg-[#DC2626]/90 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
         >
           <Phone size={14} /> Call Contact
         </a>

@@ -81,18 +81,18 @@ export default function RevenueExpenseChart({ data }: RevenueExpenseChartProps) 
             margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
             barGap={6}
           >
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F0E2D6" />
             <XAxis
               dataKey="month"
               tickLine={false}
               axisLine={false}
-              tick={{ fill: "#6B7280", fontSize: 11, fontWeight: 500 }}
+              tick={{ fill: "#5B6472", fontSize: 11, fontWeight: 500 }}
             />
             <YAxis
               tickLine={false}
               axisLine={false}
               tickFormatter={(v) => `₹${v >= 1000 ? `${v / 1000}k` : v}`}
-              tick={{ fill: "#6B7280", fontSize: 11, fontWeight: 500 }}
+              tick={{ fill: "#5B6472", fontSize: 11, fontWeight: 500 }}
             />
             <Tooltip content={<CustomTooltip />} />
             <Legend
@@ -105,14 +105,14 @@ export default function RevenueExpenseChart({ data }: RevenueExpenseChartProps) 
             <Bar
               name="Revenue"
               dataKey="revenue"
-              fill="#4F7CFF"
+              fill="#FF6B00"
               radius={[4, 4, 0, 0]}
               maxBarSize={32}
             />
             <Bar
               name="Expenses"
               dataKey="expenses"
-              fill="#FF8C42"
+              fill="#FF8433"
               radius={[4, 4, 0, 0]}
               maxBarSize={32}
             />

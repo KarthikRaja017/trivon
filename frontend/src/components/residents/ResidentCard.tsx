@@ -106,12 +106,12 @@ export default function ResidentCard({ resident, onAction }: ResidentCardProps) 
   const status = resident.profile.status;
 
   return (
-    <div className="bg-white rounded-[16px] p-5 shadow-[0_1px_4px_rgba(0,0,0,0.07)] border border-[#E5E7EB]/40 flex flex-col justify-between hover:shadow-[0_4px_12px_rgba(0,0,0,0.08)] transition-all duration-200 select-none relative group">
+    <div className="bg-white rounded-[16px] p-5 shadow-[0_1px_4px_rgba(0,0,0,0.07)] border border-[#F0E2D6]/40 flex flex-col justify-between hover:shadow-[0_4px_12px_rgba(0,0,0,0.08)] transition-all duration-200 select-none relative group">
       {/* TOP HEADER SECTION */}
       <div>
         <div className="flex justify-between items-start">
           {/* Avatar Circle */}
-          <div className="w-16 h-16 rounded-full bg-[#EEF3FF] text-[#4F7CFF] border border-[#4F7CFF]/15 flex items-center justify-center font-bold text-[18px] shrink-0 overflow-hidden">
+          <div className="w-16 h-16 rounded-full bg-[#FFF3E8] text-[#FF6B00] border border-[#FF6B00]/15 flex items-center justify-center font-bold text-[18px] shrink-0 overflow-hidden">
             {resident.user.profile_photo ? (
               <img src={resident.user.profile_photo} alt={resident.user.name} className="w-full h-full object-cover" />
             ) : (
@@ -124,36 +124,36 @@ export default function ResidentCard({ resident, onAction }: ResidentCardProps) 
 
         {/* Name & Occupation info */}
         <div className="mt-3.5">
-          <h4 className="text-[15px] font-bold text-[#1A1D23] hover:text-[#4F7CFF] transition-colors truncate">
+          <h4 className="text-[15px] font-bold text-[#1F2430] hover:text-[#FF6B00] transition-colors truncate">
             {resident.user.name}
           </h4>
-          <p className="text-[12px] text-[#6B7280] font-medium truncate mt-0.5">
+          <p className="text-[12px] text-[#5B6472] font-medium truncate mt-0.5">
             {resident.profile.purpose_of_stay}
             {resident.profile.company_or_college && ` · ${resident.profile.company_or_college}`}
           </p>
         </div>
 
         {/* MIDDLE SECTION - divider above */}
-        <div className="border-t border-[#E5E7EB]/50 my-3.5 pt-3.5 space-y-2.5">
+        <div className="border-t border-[#F0E2D6]/50 my-3.5 pt-3.5 space-y-2.5">
           {/* Room info */}
-          <div className="flex items-center gap-2.5 text-[13px] text-[#6B7280] font-medium">
-            <MapPin size={16} className="text-[#9CA3AF] shrink-0" />
+          <div className="flex items-center gap-2.5 text-[13px] text-[#5B6472] font-medium">
+            <MapPin size={16} className="text-[#8A93A3] shrink-0" />
             <span>
               Room {resident.room.room_number || "N/A"}, Floor {resident.room.floor || 1}
             </span>
           </div>
 
           {/* Stay Date & Length */}
-          <div className="flex items-center gap-2.5 text-[13px] text-[#6B7280] font-medium">
-            <Calendar size={16} className="text-[#9CA3AF] shrink-0" />
+          <div className="flex items-center gap-2.5 text-[13px] text-[#5B6472] font-medium">
+            <Calendar size={16} className="text-[#8A93A3] shrink-0" />
             <span>
               Since {formatDate(resident.profile.check_in_date)} ({getDuration(resident.profile.check_in_date)})
             </span>
           </div>
 
           {/* Monthly Rent */}
-          <div className="flex items-center gap-2.5 text-[13px] text-[#6B7280] font-medium">
-            <IndianRupee size={16} className="text-[#9CA3AF] shrink-0" />
+          <div className="flex items-center gap-2.5 text-[13px] text-[#5B6472] font-medium">
+            <IndianRupee size={16} className="text-[#8A93A3] shrink-0" />
             <span>{formatRent(resident.profile.monthly_rent)} / month</span>
           </div>
         </div>
@@ -165,8 +165,8 @@ export default function ResidentCard({ resident, onAction }: ResidentCardProps) 
             <span 
               className={`px-2.5 py-1 rounded text-[11px] font-bold tracking-wider leading-none transition-colors border select-none ${
                 resident.profile.breakfast_opted 
-                  ? "bg-[#EDFDF3] text-[#34C759] border-[#34C759]/25" 
-                  : "bg-[#F3F4F6] text-[#9CA3AF] border-transparent"
+                  ? "bg-[#E6F7EC] text-[#16A34A] border-[#16A34A]/25" 
+                  : "bg-[#FBF1E8] text-[#8A93A3] border-transparent"
               }`}
               title="Breakfast"
             >
@@ -176,8 +176,8 @@ export default function ResidentCard({ resident, onAction }: ResidentCardProps) 
             <span 
               className={`px-2.5 py-1 rounded text-[11px] font-bold tracking-wider leading-none transition-colors border select-none ${
                 resident.profile.lunch_opted 
-                  ? "bg-[#EDFDF3] text-[#34C759] border-[#34C759]/25" 
-                  : "bg-[#F3F4F6] text-[#9CA3AF] border-transparent"
+                  ? "bg-[#E6F7EC] text-[#16A34A] border-[#16A34A]/25" 
+                  : "bg-[#FBF1E8] text-[#8A93A3] border-transparent"
               }`}
               title="Lunch"
             >
@@ -187,8 +187,8 @@ export default function ResidentCard({ resident, onAction }: ResidentCardProps) 
             <span 
               className={`px-2.5 py-1 rounded text-[11px] font-bold tracking-wider leading-none transition-colors border select-none ${
                 resident.profile.dinner_opted 
-                  ? "bg-[#EDFDF3] text-[#34C759] border-[#34C759]/25" 
-                  : "bg-[#F3F4F6] text-[#9CA3AF] border-transparent"
+                  ? "bg-[#E6F7EC] text-[#16A34A] border-[#16A34A]/25" 
+                  : "bg-[#FBF1E8] text-[#8A93A3] border-transparent"
               }`}
               title="Dinner"
             >
@@ -196,7 +196,7 @@ export default function ResidentCard({ resident, onAction }: ResidentCardProps) 
             </span>
           </div>
           {resident.profile.meal_otp && (
-            <span className="bg-[#FFF8ED] text-[#FF8C42] border border-[#FFB800]/20 px-2 py-1 rounded text-[9px] font-black font-mono tracking-wider leading-none shrink-0" title="Permanent Dining OTP">
+            <span className="bg-[#FFF6E0] text-[#FF8433] border border-[#D97706]/20 px-2 py-1 rounded text-[9px] font-black font-mono tracking-wider leading-none shrink-0" title="Permanent Dining OTP">
               OTP: {resident.profile.meal_otp}
             </span>
           )}
@@ -204,11 +204,11 @@ export default function ResidentCard({ resident, onAction }: ResidentCardProps) 
       </div>
 
       {/* BOTTOM BUTTONS SECTION - divider above */}
-      <div className="border-t border-[#E5E7EB]/50 pt-3.5 flex items-center gap-2 relative" ref={menuRef}>
+      <div className="border-t border-[#F0E2D6]/50 pt-3.5 flex items-center gap-2 relative" ref={menuRef}>
         {/* View Profile Button */}
         <button
           onClick={(e) => handleMenuClick(e, "view")}
-          className="flex-1 border-2 border-[#4F7CFF] text-[#4F7CFF] hover:bg-[#4F7CFF]/5 rounded-xl py-2 px-3 text-[13px] font-bold transition-all text-center select-none active:scale-[0.98] outline-none"
+          className="flex-1 border-2 border-[#FF6B00] text-[#FF6B00] hover:bg-[#FF6B00]/5 rounded-xl py-2 px-3 text-[13px] font-bold transition-all text-center select-none active:scale-[0.98] outline-none"
         >
           View Profile
         </button>
@@ -216,7 +216,7 @@ export default function ResidentCard({ resident, onAction }: ResidentCardProps) 
         {/* Quick Action Button */}
         <button
           onClick={() => setIsMenuOpen(!isMenuOpen)}
-          className="flex-1 bg-[#FF8C42] hover:bg-[#e67e3a] text-white rounded-xl py-2.5 px-3 text-[13px] font-bold transition-all flex items-center justify-center gap-1.5 select-none active:scale-[0.98] outline-none shadow-sm"
+          className="flex-1 bg-[#FF8433] hover:bg-[#E85D00] text-white rounded-xl py-2.5 px-3 text-[13px] font-bold transition-all flex items-center justify-center gap-1.5 select-none active:scale-[0.98] outline-none shadow-sm"
         >
           <span>Quick Action</span>
           <ChevronDown size={14} className={`transition-transform duration-200 ${isMenuOpen ? "rotate-180" : ""}`} />
@@ -224,38 +224,38 @@ export default function ResidentCard({ resident, onAction }: ResidentCardProps) 
 
         {/* Quick Action Dropdown Overlay */}
         {isMenuOpen && (
-          <div className="absolute right-0 bottom-full mb-2 w-full sm:w-[190px] bg-white border border-[#E5E7EB] rounded-xl shadow-lg z-50 py-1.5 animate-fadeIn">
+          <div className="absolute right-0 bottom-full mb-2 w-full sm:w-[190px] bg-white border border-[#F0E2D6] rounded-xl shadow-lg z-50 py-1.5 animate-fadeIn">
             {/* Edit details */}
             <button
               onClick={(e) => handleMenuClick(e, "edit")}
-              className="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[13px] text-[#1A1D23] hover:bg-[#F8F9FC] transition-colors"
+              className="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[13px] text-[#1F2430] hover:bg-[#FFFDFB] transition-colors"
             >
-              <Edit size={14} className="text-[#6B7280]" />
+              <Edit size={14} className="text-[#5B6472]" />
               <span>Edit Details</span>
             </button>
             {/* Manage meals */}
             <button
               onClick={(e) => handleMenuClick(e, "meals")}
-              className="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[13px] text-[#1A1D23] hover:bg-[#F8F9FC] transition-colors"
+              className="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[13px] text-[#1F2430] hover:bg-[#FFFDFB] transition-colors"
             >
-              <UtensilsCrossed size={14} className="text-[#6B7280]" />
+              <UtensilsCrossed size={14} className="text-[#5B6472]" />
               <span>Manage Meals</span>
             </button>
             {/* Record payments */}
             <button
               onClick={(e) => handleMenuClick(e, "payment")}
-              className="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[13px] text-[#1A1D23] hover:bg-[#F8F9FC] transition-colors"
+              className="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[13px] text-[#1F2430] hover:bg-[#FFFDFB] transition-colors"
             >
-              <IndianRupee size={14} className="text-[#6B7280]" />
+              <IndianRupee size={14} className="text-[#5B6472]" />
               <span>Record Payment</span>
             </button>
             {/* Give Notice */}
             {status !== "notice_period" && (
               <button
                 onClick={(e) => handleMenuClick(e, "notice")}
-                className="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[13px] text-[#1A1D23] hover:bg-[#F8F9FC] transition-colors"
+                className="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[13px] text-[#1F2430] hover:bg-[#FFFDFB] transition-colors"
               >
-                <Bell size={14} className="text-[#6B7280]" />
+                <Bell size={14} className="text-[#5B6472]" />
                 <span>Give Notice</span>
               </button>
             )}
@@ -263,18 +263,18 @@ export default function ResidentCard({ resident, onAction }: ResidentCardProps) 
             {status !== "checked_out" && (
               <button
                 onClick={(e) => handleMenuClick(e, "checkout")}
-                className="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[13px] text-[#FF3B30] hover:bg-[#FFF1F0] transition-colors font-medium border-t border-[#E5E7EB]/50"
+                className="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[13px] text-[#DC2626] hover:bg-[#FFEDEF] transition-colors font-medium border-t border-[#F0E2D6]/50"
               >
-                <LogOut size={14} className="text-[#FF3B30]" />
+                <LogOut size={14} className="text-[#DC2626]" />
                 <span>Check Out</span>
               </button>
             )}
             {/* Hard Delete */}
             <button
               onClick={(e) => handleMenuClick(e, "delete")}
-              className="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[13px] text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors font-bold border-t border-[#E5E7EB]/50"
+              className="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[13px] text-[#DC2626] hover:bg-[#DC2626]/10 transition-colors font-bold border-t border-[#F0E2D6]/50"
             >
-              <Trash2 size={14} className="text-[#FF3B30]" />
+              <Trash2 size={14} className="text-[#DC2626]" />
               <span>Delete Permanently</span>
             </button>
           </div>

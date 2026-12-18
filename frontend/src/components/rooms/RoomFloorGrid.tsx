@@ -84,7 +84,7 @@ export default function RoomFloorGrid({
             {floorRooms.length === 0 ? (
               <button
                 onClick={() => onAddRoom(floorNum)}
-                className="w-full bg-[#F8F9FC] border-2 border-dashed border-border/80 hover:border-primary/40 hover:bg-primary/5 rounded-2xl p-8 flex flex-col items-center justify-center gap-3 transition-all outline-none group"
+                className="w-full bg-[#FFFDFB] border-2 border-dashed border-border/80 hover:border-primary/40 hover:bg-primary/5 rounded-2xl p-8 flex flex-col items-center justify-center gap-3 transition-all outline-none group"
               >
                 <div className="w-12 h-12 rounded-xl bg-white border border-border flex items-center justify-center text-textSecondary group-hover:text-primary group-hover:scale-105 transition-all shadow-sm">
                   <Plus size={20} strokeWidth={2.5} />
@@ -166,7 +166,7 @@ export default function RoomFloorGrid({
                                     // Occupied initials circle
                                     <div
                                       title={`Bed ${letter}: ${occ.user.name}`}
-                                      className="w-8 h-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-extrabold text-[10px] shadow-2xs select-none">
+                                      className="w-8 h-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-extrabold text-[10px] shadow-sm select-none">
                                       {occ.user.name
                                         .split(' ')
                                         .map((n) => n[0])
@@ -179,7 +179,7 @@ export default function RoomFloorGrid({
                                     <Link
                                       href={`/dashboard/residents/add?room_id=${room.id}&bed_number=${letter}`}
                                       title={`Bed ${letter}: Vacant (Click to onboard)`}
-                                      className="w-8 h-8 rounded-lg bg-white text-textSecondary/60 hover:text-success border border-dashed border-border hover:border-success/30 hover:bg-success/5 flex items-center justify-center font-bold text-[10px] shadow-2xs transition-all select-none">
+                                      className="w-8 h-8 rounded-lg bg-white text-textSecondary/60 hover:text-success border border-dashed border-border hover:border-success/30 hover:bg-success/5 flex items-center justify-center font-bold text-[10px] shadow-sm transition-all select-none">
                                       {letter}+
                                     </Link>
                                   ) : (
@@ -202,7 +202,7 @@ export default function RoomFloorGrid({
                           <div
                             className={`h-full rounded-full transition-all duration-350 ${
                               occupancyPct >= 100
-                                ? 'bg-[#FF8C42]'
+                                ? 'bg-[#FF8433]'
                                 : occupancyPct > 0
                                   ? 'bg-primary'
                                   : 'bg-transparent'

@@ -97,26 +97,26 @@ export default function AllocateAssetModal({
   return (
     <Portal>
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md select-none">
-      <div className="bg-white rounded-2xl w-full max-w-lg shadow-xl overflow-hidden border border-[#E5E7EB] animate-scaleIn mx-4">
+      <div className="bg-white rounded-2xl w-full max-w-lg shadow-xl overflow-hidden border border-[#F0E2D6] animate-scaleIn mx-4">
         
         {/* Modal Header */}
-        <div className="px-6 py-4 bg-[#F8F9FC] border-b border-[#E5E7EB] flex justify-between items-center">
+        <div className="px-6 py-4 bg-[#FFFDFB] border-b border-[#F0E2D6] flex justify-between items-center">
           <div className="flex items-center gap-2">
-            <div className="p-2 bg-[#EEF2FF] text-[#4F7CFF] rounded-lg">
+            <div className="p-2 bg-[#F1EBFF] text-[#FF6B00] rounded-lg">
               <Layers size={18} />
             </div>
             <div>
-              <h2 className="text-sm font-extrabold text-[#1A1D23]">
+              <h2 className="text-sm font-extrabold text-[#1F2430]">
                 Allocate Physical Asset
               </h2>
-              <p className="text-[10px] text-[#6B7280] font-semibold">
+              <p className="text-[10px] text-[#5B6472] font-semibold">
                 Assign available items from storage to specific rooms or shared amenities
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 hover:bg-[#E5E7EB] text-[#6B7280] rounded-lg transition-colors outline-none"
+            className="p-1.5 hover:bg-[#F0E2D6] text-[#5B6472] rounded-lg transition-colors outline-none"
           >
             <X size={16} />
           </button>
@@ -127,16 +127,16 @@ export default function AllocateAssetModal({
           
           {/* Select Inventory Item */}
           <div className="space-y-1">
-            <label className="font-extrabold text-[#1A1D23]">Select Asset Item *</label>
+            <label className="font-extrabold text-[#1F2430]">Select Asset Item *</label>
             {selectedItem ? (
-              <div className="w-full bg-[#F3F4F6] border border-[#E5E7EB] rounded-xl py-2.5 px-4 font-bold text-[#1A1D23] flex justify-between items-center">
+              <div className="w-full bg-[#FBF1E8] border border-[#F0E2D6] rounded-xl py-2.5 px-4 font-bold text-[#1F2430] flex justify-between items-center">
                 <span>{selectedItem.name}</span>
-                <span className="text-[10px] text-[#6B7280]">({selectedItem.category})</span>
+                <span className="text-[10px] text-[#5B6472]">({selectedItem.category})</span>
               </div>
             ) : (
               <select
                 {...register("inventory_item_id", { required: "Please select an asset" })}
-                className="w-full bg-[#F8F9FC] border border-[#E5E7EB] rounded-xl py-2.5 px-4 font-bold text-[#1A1D23] outline-none focus:bg-white focus:border-[#4F7CFF] transition-all"
+                className="w-full bg-[#FFFDFB] border border-[#F0E2D6] rounded-xl py-2.5 px-4 font-bold text-[#1F2430] outline-none focus:bg-white focus:border-[#FF6B00] transition-all"
               >
                 <option value="">-- Choose Asset --</option>
                 {items
@@ -149,7 +149,7 @@ export default function AllocateAssetModal({
               </select>
             )}
             {errors.inventory_item_id && (
-              <p className="text-[10px] font-bold text-[#FF3B30] flex items-center gap-1 mt-0.5">
+              <p className="text-[10px] font-bold text-[#DC2626] flex items-center gap-1 mt-0.5">
                 <AlertCircle size={10} />
                 {errors.inventory_item_id.message as string}
               </p>
@@ -158,12 +158,12 @@ export default function AllocateAssetModal({
 
           {/* Allocation Location Dropdown */}
           <div className="space-y-1">
-            <label className="font-extrabold text-[#1A1D23] flex items-center gap-1">
-              <Bed size={12} className="text-[#6B7280]" /> Assignment Location *
+            <label className="font-extrabold text-[#1F2430] flex items-center gap-1">
+              <Bed size={12} className="text-[#5B6472]" /> Assignment Location *
             </label>
             <select
               {...register("room_selection", { required: "Please select a target room for allocation" })}
-              className="w-full bg-[#F8F9FC] border border-[#E5E7EB] rounded-xl py-2.5 px-4 font-bold text-[#1A1D23] outline-none focus:bg-white focus:border-[#4F7CFF] transition-all"
+              className="w-full bg-[#FFFDFB] border border-[#F0E2D6] rounded-xl py-2.5 px-4 font-bold text-[#1F2430] outline-none focus:bg-white focus:border-[#FF6B00] transition-all"
             >
               <option value="">-- Choose Allocation Room --</option>
               {rooms
@@ -176,7 +176,7 @@ export default function AllocateAssetModal({
                 ))}
             </select>
             {errors.room_selection && (
-              <p className="text-[10px] font-bold text-[#FF3B30] flex items-center gap-1 mt-0.5">
+              <p className="text-[10px] font-bold text-[#DC2626] flex items-center gap-1 mt-0.5">
                 <AlertCircle size={10} />
                 {errors.room_selection.message as string}
               </p>
@@ -185,16 +185,16 @@ export default function AllocateAssetModal({
 
           {/* Available Quantity Info Callout */}
           {currentItem && (
-            <div className="p-3 bg-[#EEF2FF] rounded-xl border border-[#DDE4FF] flex items-start gap-2.5">
-              <HelpCircle size={14} className="text-[#4F7CFF] shrink-0 mt-0.5" />
+            <div className="p-3 bg-[#F1EBFF] rounded-xl border border-[#FFE4CC] flex items-start gap-2.5">
+              <HelpCircle size={14} className="text-[#FF6B00] shrink-0 mt-0.5" />
               <div>
-                <p className="font-extrabold text-[#1A1D23] text-[11px]">
+                <p className="font-extrabold text-[#1F2430] text-[11px]">
                   Warehouse Stock Safety Summary
                 </p>
-                <div className="grid grid-cols-3 gap-2 mt-1 text-[10px] font-semibold text-[#6B7280]">
-                  <div>Total Stock: <span className="font-bold text-[#1A1D23]">{currentItem.total_quantity}</span></div>
-                  <div>In Use: <span className="font-bold text-[#1A1D23]">{currentItem.in_use_quantity}</span></div>
-                  <div>Available: <span className="font-bold text-[#4F7CFF]">{availableStock} units</span></div>
+                <div className="grid grid-cols-3 gap-2 mt-1 text-[10px] font-semibold text-[#5B6472]">
+                  <div>Total Stock: <span className="font-bold text-[#1F2430]">{currentItem.total_quantity}</span></div>
+                  <div>In Use: <span className="font-bold text-[#1F2430]">{currentItem.in_use_quantity}</span></div>
+                  <div>Available: <span className="font-bold text-[#FF6B00]">{availableStock} units</span></div>
                 </div>
               </div>
             </div>
@@ -203,7 +203,7 @@ export default function AllocateAssetModal({
           {/* Quantity & Notes */}
           <div className="space-y-4">
             <div className="space-y-1">
-              <label className="font-extrabold text-[#1A1D23]">Quantity to Allocate *</label>
+              <label className="font-extrabold text-[#1F2430]">Quantity to Allocate *</label>
               <input
                 type="number"
                 min="1"
@@ -216,10 +216,10 @@ export default function AllocateAssetModal({
                     Number(val) <= availableStock ||
                     `Allocation quantity cannot exceed available stock (${availableStock} units)`,
                 })}
-                className="w-full bg-[#F8F9FC] border border-[#E5E7EB] rounded-xl py-2.5 px-4 font-bold text-[#1A1D23] outline-none focus:bg-white focus:border-[#4F7CFF] transition-all"
+                className="w-full bg-[#FFFDFB] border border-[#F0E2D6] rounded-xl py-2.5 px-4 font-bold text-[#1F2430] outline-none focus:bg-white focus:border-[#FF6B00] transition-all"
               />
               {errors.quantity && (
-                <p className="text-[10px] font-bold text-[#FF3B30] flex items-center gap-1 mt-0.5">
+                <p className="text-[10px] font-bold text-[#DC2626] flex items-center gap-1 mt-0.5">
                   <AlertCircle size={10} />
                   {errors.quantity.message as string}
                 </p>
@@ -227,24 +227,24 @@ export default function AllocateAssetModal({
             </div>
 
             <div className="space-y-1">
-              <label className="font-extrabold text-[#1A1D23] flex items-center gap-1">
-                <Bookmark size={12} className="text-[#6B7280]" /> Allocation Remarks / Notes
+              <label className="font-extrabold text-[#1F2430] flex items-center gap-1">
+                <Bookmark size={12} className="text-[#5B6472]" /> Allocation Remarks / Notes
               </label>
               <textarea
                 placeholder="e.g. Assigned to bed A near window, extra backup remote placed inside study drawer..."
                 rows={2}
                 {...register("notes")}
-                className="w-full bg-[#F8F9FC] border border-[#E5E7EB] rounded-xl py-2.5 px-4 font-semibold text-[#1A1D23] outline-none focus:bg-white focus:border-[#4F7CFF] transition-all resize-none"
+                className="w-full bg-[#FFFDFB] border border-[#F0E2D6] rounded-xl py-2.5 px-4 font-semibold text-[#1F2430] outline-none focus:bg-white focus:border-[#FF6B00] transition-all resize-none"
               />
             </div>
           </div>
 
           {/* Action Buttons */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-[#E5E7EB] mt-6">
+          <div className="flex justify-end gap-3 pt-4 border-t border-[#F0E2D6] mt-6">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 bg-white border border-[#E5E7EB] hover:bg-[#F8F9FC] text-[#6B7280] rounded-xl font-extrabold transition-colors outline-none"
+              className="px-4 py-2.5 bg-white border border-[#F0E2D6] hover:bg-[#FFFDFB] text-[#5B6472] rounded-xl font-extrabold transition-colors outline-none"
             >
               Cancel
             </button>
@@ -253,8 +253,8 @@ export default function AllocateAssetModal({
               disabled={availableStock === 0}
               className={`px-5 py-2.5 text-white rounded-xl font-extrabold shadow-sm transition-colors outline-none ${
                 availableStock === 0
-                  ? "bg-[#FF8C42]/50 cursor-not-allowed"
-                  : "bg-[#FF8C42] hover:bg-[#FF8C42]/90"
+                  ? "bg-[#FF8433]/50 cursor-not-allowed"
+                  : "bg-[#FF8433] hover:bg-[#FF8433]/90"
               }`}
             >
               Confirm Allocation

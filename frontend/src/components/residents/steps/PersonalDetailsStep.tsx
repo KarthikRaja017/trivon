@@ -57,7 +57,7 @@ export default function PersonalDetailsStep({
           <select
             id="purpose_of_stay"
             {...register("purpose_of_stay")}
-            className="w-full bg-[#F8F9FC] border border-[#E5E7EB] rounded-xl py-3 px-4 text-sm text-[#1A1D23] focus:bg-white focus:border-[#4F7CFF] outline-none transition-all"
+            className="w-full bg-[#FFFDFB] border border-[#F0E2D6] rounded-xl py-3 px-4 text-sm text-[#1F2430] focus:bg-white focus:border-[#FF6B00] outline-none transition-all"
           >
             <option value="Working Professional">Working Professional</option>
             <option value="Student">Student</option>
@@ -154,7 +154,7 @@ export default function PersonalDetailsStep({
             <select
               id="id_proof_type"
               {...register("id_proof_type")}
-              className="w-full bg-[#F8F9FC] border border-[#E5E7EB] rounded-xl py-3 px-4 text-sm text-[#1A1D23] focus:bg-white focus:border-[#4F7CFF] outline-none transition-all"
+              className="w-full bg-[#FFFDFB] border border-[#F0E2D6] rounded-xl py-3 px-4 text-sm text-[#1F2430] focus:bg-white focus:border-[#FF6B00] outline-none transition-all"
             >
               <option value="aadhaar">Aadhaar Card</option>
               <option value="pan_card">PAN Card</option>

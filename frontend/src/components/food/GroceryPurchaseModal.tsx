@@ -137,7 +137,7 @@ export default function GroceryPurchaseModal({
             </label>
             <select
               {...register("item_id")}
-              className="w-full bg-[#F8F9FC] font-bold text-xs py-2.5 px-3 rounded-xl border border-border/80 text-textPrimary outline-none focus:border-primary transition-all appearance-none cursor-pointer"
+              className="w-full bg-[#FFFDFB] font-bold text-xs py-2.5 px-3 rounded-xl border border-border/80 text-textPrimary outline-none focus:border-primary transition-all appearance-none cursor-pointer"
             >
               <option value="">-- Choose Grocery Item --</option>
               {items.map((i) => (
@@ -161,7 +161,7 @@ export default function GroceryPurchaseModal({
                 type="number"
                 step="0.01"
                 {...register("quantity", { valueAsNumber: true })}
-                className="w-full bg-[#F8F9FC] font-bold text-xs py-2.5 px-3 rounded-xl border border-border/80 text-textPrimary outline-none focus:border-primary transition-all"
+                className="w-full bg-[#FFFDFB] font-bold text-xs py-2.5 px-3 rounded-xl border border-border/80 text-textPrimary outline-none focus:border-primary transition-all"
               />
               {errors.quantity && (
                 <p className="text-[9px] text-danger font-bold uppercase tracking-wider mt-1">{errors.quantity.message}</p>
@@ -176,7 +176,7 @@ export default function GroceryPurchaseModal({
                 type="number"
                 step="0.01"
                 {...register("cost_per_unit", { valueAsNumber: true })}
-                className="w-full bg-[#F8F9FC] font-bold text-xs py-2.5 px-3 rounded-xl border border-border/80 text-textPrimary outline-none focus:border-primary transition-all"
+                className="w-full bg-[#FFFDFB] font-bold text-xs py-2.5 px-3 rounded-xl border border-border/80 text-textPrimary outline-none focus:border-primary transition-all"
               />
               {errors.cost_per_unit && (
                 <p className="text-[9px] text-danger font-bold uppercase tracking-wider mt-1">{errors.cost_per_unit.message}</p>
@@ -185,7 +185,7 @@ export default function GroceryPurchaseModal({
           </div>
 
           {/* Auto-calculated Total Pricing Section */}
-          <div className="bg-[#F8F9FC] p-4 rounded-xl border border-border/60 flex items-center justify-between">
+          <div className="bg-[#FFFDFB] p-4 rounded-xl border border-border/60 flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-[10px] font-bold text-textSecondary uppercase tracking-wider">
               <Info size={12} className="text-primary shrink-0" />
               <span>Auto Total Bill</span>
@@ -208,7 +208,7 @@ export default function GroceryPurchaseModal({
                 rows={2}
                 {...register("notes")}
                 placeholder="Log vendor name, receipt number, or special comments..."
-                className="w-full bg-[#F8F9FC] font-bold text-xs py-2.5 px-3 rounded-xl border border-border/80 text-textPrimary outline-none focus:border-primary transition-all placeholder:font-medium placeholder:text-textMuted/60 resize-none"
+                className="w-full bg-[#FFFDFB] font-bold text-xs py-2.5 px-3 rounded-xl border border-border/80 text-textPrimary outline-none focus:border-primary transition-all placeholder:font-medium placeholder:text-textMuted/60 resize-none"
               />
             </div>
           </div>
@@ -218,7 +218,7 @@ export default function GroceryPurchaseModal({
             <LoadingButton
               type="submit"
               isLoading={isSaving}
-              className="w-full py-3 bg-[#FF8C42] hover:bg-[#FF8C42]/90 text-white font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none flex items-center justify-center gap-2"
+              className="w-full py-3 bg-[#FF8433] hover:bg-[#FF8433]/90 text-white font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none flex items-center justify-center gap-2"
             >
               Log Invoice & Restock
             </LoadingButton>

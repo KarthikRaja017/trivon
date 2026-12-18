@@ -96,7 +96,7 @@ export default function FoodPricingTab() {
               min={0}
               value={pricing.breakfast_price}
               onChange={(e) => handleChange("breakfast_price", e.target.value)}
-              className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary outline-none focus:border-primary transition-colors"
+              className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary outline-none focus:border-primary transition-colors"
             />
           </div>
           {/* Lunch */}
@@ -107,7 +107,7 @@ export default function FoodPricingTab() {
               min={0}
               value={pricing.lunch_price}
               onChange={(e) => handleChange("lunch_price", e.target.value)}
-              className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary outline-none focus:border-primary transition-colors"
+              className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary outline-none focus:border-primary transition-colors"
             />
           </div>
           {/* Dinner */}
@@ -118,7 +118,7 @@ export default function FoodPricingTab() {
               min={0}
               value={pricing.dinner_price}
               onChange={(e) => handleChange("dinner_price", e.target.value)}
-              className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary outline-none focus:border-primary transition-colors"
+              className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary outline-none focus:border-primary transition-colors"
             />
           </div>
           {/* Combo Discount */}
@@ -129,7 +129,7 @@ export default function FoodPricingTab() {
               min={0}
               value={pricing.combo_discount}
               onChange={(e) => handleChange("combo_discount", e.target.value)}
-              className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary outline-none focus:border-primary transition-colors"
+              className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-xs text-textPrimary outline-none focus:border-primary transition-colors"
             />
             <p className="text-[10px] text-textMuted font-medium">
               Discount applied when a resident selects all three meals.

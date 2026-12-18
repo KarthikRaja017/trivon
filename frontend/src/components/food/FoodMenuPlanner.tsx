@@ -206,8 +206,8 @@ export default function FoodMenuPlanner() {
       </div>
 
       {/* Info Banner */}
-      <div className="mb-6 bg-[#EEF3FF] border border-[#4F7CFF]/20 p-4 rounded-2xl flex items-start gap-3">
-        <div className="w-8 h-8 rounded-full bg-white text-[#4F7CFF] flex items-center justify-center shrink-0 shadow-sm mt-0.5">
+      <div className="mb-6 bg-[#FFF3E8] border border-[#FF6B00]/20 p-4 rounded-2xl flex items-start gap-3">
+        <div className="w-8 h-8 rounded-full bg-white text-[#FF6B00] flex items-center justify-center shrink-0 shadow-sm mt-0.5">
           <CalendarDays size={16} />
         </div>
         <div>
@@ -249,7 +249,7 @@ export default function FoodMenuPlanner() {
             value={formData.breakfast_items || ""}
             onChange={(e) => setFormData({...formData, breakfast_items: e.target.value})}
             placeholder="e.g., Idli, Vada, Sambar, Chutney, Coffee"
-            className="w-full bg-[#F8F9FC] border border-border/80 px-4 py-3 rounded-2xl text-sm font-medium outline-none focus:border-primary transition-colors resize-none h-32"
+            className="w-full bg-[#FFFDFB] border border-border/80 px-4 py-3 rounded-2xl text-sm font-medium outline-none focus:border-primary transition-colors resize-none h-32"
           />
         </div>
 
@@ -260,7 +260,7 @@ export default function FoodMenuPlanner() {
             value={formData.lunch_items || ""}
             onChange={(e) => setFormData({...formData, lunch_items: e.target.value})}
             placeholder="e.g., Rice, Dal, Chapati, Paneer Curry"
-            className="w-full bg-[#F8F9FC] border border-border/80 px-4 py-3 rounded-2xl text-sm font-medium outline-none focus:border-primary transition-colors resize-none h-32"
+            className="w-full bg-[#FFFDFB] border border-border/80 px-4 py-3 rounded-2xl text-sm font-medium outline-none focus:border-primary transition-colors resize-none h-32"
           />
         </div>
 
@@ -271,7 +271,7 @@ export default function FoodMenuPlanner() {
             value={formData.dinner_items || ""}
             onChange={(e) => setFormData({...formData, dinner_items: e.target.value})}
             placeholder="e.g., Fried Rice, Gobi Manchurian"
-            className="w-full bg-[#F8F9FC] border border-border/80 px-4 py-3 rounded-2xl text-sm font-medium outline-none focus:border-primary transition-colors resize-none h-32"
+            className="w-full bg-[#FFFDFB] border border-border/80 px-4 py-3 rounded-2xl text-sm font-medium outline-none focus:border-primary transition-colors resize-none h-32"
           />
         </div>
       </div>

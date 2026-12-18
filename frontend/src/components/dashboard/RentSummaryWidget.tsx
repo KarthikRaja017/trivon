@@ -34,9 +34,9 @@ export default function RentSummaryWidget({ rentData }: RentSummaryWidgetProps) 
   }, []);
 
   const chartData = [
-    { name: "Collected", value: rentData.collected, color: "#34C759" },
-    { name: "Pending", value: rentData.pending, color: "#FFB800" },
-    { name: "Overdue", value: rentData.overdue, color: "#FF3B30" }
+    { name: "Collected", value: rentData.collected, color: "#16A34A" },
+    { name: "Pending", value: rentData.pending, color: "#D97706" },
+    { name: "Overdue", value: rentData.overdue, color: "#DC2626" }
   ];
 
   return (

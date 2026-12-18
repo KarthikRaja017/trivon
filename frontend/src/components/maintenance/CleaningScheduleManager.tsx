@@ -226,8 +226,8 @@ export default function CleaningScheduleManager() {
   const getPriorityBadge = (prio: string) => {
     let bg = "bg-gray-100 text-gray-700";
     if (prio === "high") bg = "bg-orange-50 text-orange-600";
-    if (prio === "medium") bg = "bg-[#FFF8ED] text-[#FFB800]";
-    if (prio === "low") bg = "bg-[#EDFDF3] text-[#34C759]";
+    if (prio === "medium") bg = "bg-[#FFF6E0] text-[#D97706]";
+    if (prio === "low") bg = "bg-[#E6F7EC] text-[#16A34A]";
     return (
       <span className={`text-[8px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-full select-none ${bg}`}>
         {prio}
@@ -239,9 +239,9 @@ export default function CleaningScheduleManager() {
     let bg = "bg-gray-100 text-gray-700";
     if (status === "scheduled") bg = "bg-sky-50 text-sky-600";
     if (status === "in_progress") bg = "bg-primary/8 text-primary";
-    if (status === "completed") bg = "bg-[#EDFDF3] text-[#34C759]";
-    if (status === "cancelled") bg = "bg-[#FFF1F0] text-[#FF3B30]";
-    if (status === "rejected") bg = "bg-[#FFF1F0] text-[#FF3B30]";
+    if (status === "completed") bg = "bg-[#E6F7EC] text-[#16A34A]";
+    if (status === "cancelled") bg = "bg-[#FFEDEF] text-[#DC2626]";
+    if (status === "rejected") bg = "bg-[#FFEDEF] text-[#DC2626]";
     return (
       <span className={`text-[8px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full select-none ${bg}`}>
         {status.replace("_", " ")}
@@ -259,7 +259,7 @@ export default function CleaningScheduleManager() {
       <div className="bg-white rounded-2xl border border-border/80 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h3 className="font-bold text-textPrimary text-sm uppercase tracking-wider flex items-center gap-2">
-            <Sparkles size={16} className="text-[#34C759]" />
+            <Sparkles size={16} className="text-[#16A34A]" />
             Housekeeping & Cleaning Planner
           </h3>
           <p className="text-[10px] font-bold text-textMuted uppercase tracking-wider mt-0.5">
@@ -269,7 +269,7 @@ export default function CleaningScheduleManager() {
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Segmented Tab Selector */}
-          <div className="bg-[#F8F9FC] border border-border/60 rounded-xl p-1 flex items-center">
+          <div className="bg-[#FFFDFB] border border-border/60 rounded-xl p-1 flex items-center">
             <button
               type="button"
               onClick={() => setCleaningTab("timeline")}
@@ -344,12 +344,12 @@ export default function CleaningScheduleManager() {
                   key={t.id}
                   className={`rounded-xl border p-4 flex flex-col justify-between transition-all ${
                     t.status === "completed"
-                      ? "bg-[#EDFDF3]/20 border-[#34C759]/30"
+                      ? "bg-[#E6F7EC]/20 border-[#16A34A]/30"
                       : t.status === "rejected"
-                      ? "bg-[#FFF1F0]/20 border-[#FF3B30]/30"
+                      ? "bg-[#FFEDEF]/20 border-[#DC2626]/30"
                       : t.status === "in_progress"
-                      ? "bg-[#EEF3FF]/30 border-[#4F7CFF]/30"
-                      : "bg-[#F8F9FC]/40 border-border/80"
+                      ? "bg-[#FFF3E8]/30 border-[#FF6B00]/30"
+                      : "bg-[#FFFDFB]/40 border-border/80"
                   }`}
                 >
                   <div>
@@ -383,14 +383,14 @@ export default function CleaningScheduleManager() {
                       <>
                         <button
                           onClick={() => handleUpdateStatus(t.id, "completed")}
-                          className="flex-1 py-1.5 bg-[#34C759] hover:bg-[#34C759]/90 text-white rounded-lg text-[9px] font-black uppercase tracking-wider transition-colors outline-none flex items-center justify-center gap-1"
+                          className="flex-1 py-1.5 bg-[#16A34A] hover:bg-[#16A34A]/90 text-white rounded-lg text-[9px] font-black uppercase tracking-wider transition-colors outline-none flex items-center justify-center gap-1"
                         >
                           <Check size={10} className="stroke-[3]" />
                           Done
                         </button>
                         <button
                           onClick={() => handleUpdateStatus(t.id, "rejected")}
-                          className="flex-1 py-1.5 bg-[#FF3B30] hover:bg-[#FF3B30]/90 text-white rounded-lg text-[9px] font-black uppercase tracking-wider transition-colors outline-none"
+                          className="flex-1 py-1.5 bg-[#DC2626] hover:bg-[#DC2626]/90 text-white rounded-lg text-[9px] font-black uppercase tracking-wider transition-colors outline-none"
                         >
                           Reject
                         </button>
@@ -406,11 +406,11 @@ export default function CleaningScheduleManager() {
                         </button>
                       </>
                     ) : t.status === "completed" ? (
-                      <span className="w-full text-center text-[9px] font-extrabold text-[#34C759] uppercase tracking-wider py-1.5 bg-[#EDFDF3]/40 border border-[#34C759]/30 rounded-lg">
+                      <span className="w-full text-center text-[9px] font-extrabold text-[#16A34A] uppercase tracking-wider py-1.5 bg-[#E6F7EC]/40 border border-[#16A34A]/30 rounded-lg">
                         Completed Successfully ✓
                       </span>
                     ) : (
-                      <span className="w-full text-center text-[9px] font-extrabold text-[#FF3B30] uppercase tracking-wider py-1.5 bg-[#FFF1F0]/40 border border-[#FF3B30]/30 rounded-lg">
+                      <span className="w-full text-center text-[9px] font-extrabold text-[#DC2626] uppercase tracking-wider py-1.5 bg-[#FFEDEF]/40 border border-[#DC2626]/30 rounded-lg">
                         Cleaning Rejected ✗
                       </span>
                     )}
@@ -539,7 +539,7 @@ export default function CleaningScheduleManager() {
                         <h4 className="font-black text-textPrimary text-sm">
                           Floor {plan.floor} Cleaning Plan
                         </h4>
-                        <span className="text-[9px] font-extrabold text-[#4F7CFF] uppercase tracking-widest block mt-0.5 leading-none">
+                        <span className="text-[9px] font-extrabold text-[#FF6B00] uppercase tracking-widest block mt-0.5 leading-none">
                           {plan.days_of_week.split(",").length} times a week
                         </span>
                       </div>
@@ -642,7 +642,7 @@ export default function CleaningScheduleManager() {
                       className={`py-2.5 rounded-xl border text-[10px] font-bold uppercase tracking-wider transition-colors outline-none ${
                         targetType === "room"
                           ? "border-primary bg-primary/8 text-primary"
-                          : "border-border bg-[#F8F9FC] text-textSecondary hover:border-primary/40"
+                          : "border-border bg-[#FFFDFB] text-textSecondary hover:border-primary/40"
                       }`}
                     >
                       Resident Room
@@ -653,7 +653,7 @@ export default function CleaningScheduleManager() {
                       className={`py-2.5 rounded-xl border text-[10px] font-bold uppercase tracking-wider transition-colors outline-none ${
                         targetType === "common"
                           ? "border-primary bg-primary/8 text-primary"
-                          : "border-border bg-[#F8F9FC] text-textSecondary hover:border-primary/40"
+                          : "border-border bg-[#FFFDFB] text-textSecondary hover:border-primary/40"
                       }`}
                     >
                       Common Space
@@ -671,7 +671,7 @@ export default function CleaningScheduleManager() {
                       <select
                         value={roomId}
                         onChange={(e) => setRoomId(e.target.value)}
-                        className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors cursor-pointer"
+                        className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors cursor-pointer"
                       >
                         {rooms.map((r) => (
                           <option key={r.id} value={r.id}>
@@ -688,7 +688,7 @@ export default function CleaningScheduleManager() {
                       <select
                         value={commonArea}
                         onChange={(e) => setCommonArea(e.target.value)}
-                        className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors cursor-pointer"
+                        className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors cursor-pointer"
                       >
                         {commonAreas.map((c) => (
                           <option key={c} value={c}>
@@ -707,7 +707,7 @@ export default function CleaningScheduleManager() {
                     <select
                       value={assignedStaffId}
                       onChange={(e) => setAssignedStaffId(e.target.value)}
-                      className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors cursor-pointer"
+                      className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors cursor-pointer"
                     >
                       <option value="">-- Unassigned --</option>
                       {staff.map((s) => (
@@ -730,7 +730,7 @@ export default function CleaningScheduleManager() {
                       required
                       value={scheduledDate}
                       onChange={(e) => setScheduledDate(e.target.value)}
-                      className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
+                      className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
                     />
                   </div>
 
@@ -742,7 +742,7 @@ export default function CleaningScheduleManager() {
                     <select
                       value={timeSlot}
                       onChange={(e) => setTimeSlot(e.target.value)}
-                      className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors cursor-pointer"
+                      className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors cursor-pointer"
                     >
                       {timeSlots.map((slot) => (
                         <option key={slot} value={slot}>
@@ -767,7 +767,7 @@ export default function CleaningScheduleManager() {
                         className={`py-2.5 rounded-xl border text-[10px] font-bold uppercase tracking-wider transition-colors outline-none ${
                           priority === p
                             ? "border-transparent bg-primary text-white"
-                            : "border-border bg-[#F8F9FC] text-textSecondary hover:border-primary/40"
+                            : "border-border bg-[#FFFDFB] text-textSecondary hover:border-primary/40"
                         }`}
                       >
                         {p}
@@ -839,7 +839,7 @@ export default function CleaningScheduleManager() {
                     <select
                       value={weeklyFloor}
                       onChange={(e) => setWeeklyFloor(Number(e.target.value))}
-                      className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors cursor-pointer"
+                      className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors cursor-pointer"
                     >
                       <option value={0}>Floor 0 (Ground)</option>
                       <option value={1}>Floor 1</option>
@@ -857,7 +857,7 @@ export default function CleaningScheduleManager() {
                     <select
                       value={weeklyStaffId}
                       onChange={(e) => setWeeklyStaffId(e.target.value)}
-                      className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors cursor-pointer"
+                      className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors cursor-pointer"
                     >
                       <option value="">-- Unassigned --</option>
                       {staff.map((s) => (
@@ -877,7 +877,7 @@ export default function CleaningScheduleManager() {
                   <select
                     value={weeklyTimeSlot}
                     onChange={(e) => setWeeklyTimeSlot(e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors cursor-pointer"
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors cursor-pointer"
                   >
                     {timeSlots.map((slot) => (
                       <option key={slot} value={slot}>
@@ -903,7 +903,7 @@ export default function CleaningScheduleManager() {
                           className={`py-2 rounded-lg border text-[9px] font-extrabold uppercase tracking-wider transition-all outline-none ${
                             isSelected
                               ? "bg-primary text-white border-transparent shadow-sm"
-                              : "bg-[#F8F9FC] border-border text-textSecondary hover:border-primary/40"
+                              : "bg-[#FFFDFB] border-border text-textSecondary hover:border-primary/40"
                           }`}
                         >
                           {day.slice(0, 3)}
@@ -914,7 +914,7 @@ export default function CleaningScheduleManager() {
                 </div>
 
                 {/* Helper context alert */}
-                <div className="bg-[#EEF3FF] border border-[#4F7CFF]/15 text-textSecondary p-3 rounded-xl flex items-start gap-2">
+                <div className="bg-[#FFF3E8] border border-[#FF6B00]/15 text-textSecondary p-3 rounded-xl flex items-start gap-2">
                   <span className="text-base leading-none">ℹ️</span>
                   <p className="text-[9px] font-medium leading-relaxed">
                     By saving this weekly plan, the system will automatically roster floor cleaning events for the selected weekdays for the next 14 days and update Today's Cleaning Desk dynamically!
@@ -985,7 +985,7 @@ export default function CleaningScheduleManager() {
                     required
                     value={rescheduleDate}
                     onChange={(e) => setRescheduleDate(e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
                   />
                 </div>
 
@@ -997,7 +997,7 @@ export default function CleaningScheduleManager() {
                   <select
                     value={rescheduleTimeSlot}
                     onChange={(e) => setRescheduleTimeSlot(e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors cursor-pointer"
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors cursor-pointer"
                   >
                     {timeSlots.map((slot) => (
                       <option key={slot} value={slot}>

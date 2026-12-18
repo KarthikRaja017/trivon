@@ -64,7 +64,7 @@ export default function FinancialSettingsPanel() {
                   max="28"
                   value={formData.default_rent_due_day || 5}
                   onChange={(e) => setFormData({...formData, default_rent_due_day: parseInt(e.target.value) || 1})}
-                  className="w-full bg-[#F8F9FC] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-accent transition-colors"
+                  className="w-full bg-[#FFFDFB] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-accent transition-colors"
                 />
                 <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-[10px] font-bold text-textMuted">
                   OF THE MONTH
@@ -85,7 +85,7 @@ export default function FinancialSettingsPanel() {
                   step="0.01"
                   value={formData.late_fee_percent || 0}
                   onChange={(e) => setFormData({...formData, late_fee_percent: parseFloat(e.target.value) || 0})}
-                  className="w-full bg-[#F8F9FC] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-accent transition-colors"
+                  className="w-full bg-[#FFFDFB] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-accent transition-colors"
                 />
               </div>
             </div>
@@ -103,7 +103,7 @@ export default function FinancialSettingsPanel() {
                   step="0.01"
                   value={formData.tax_percent || 0}
                   onChange={(e) => setFormData({...formData, tax_percent: parseFloat(e.target.value) || 0})}
-                  className="w-full bg-[#F8F9FC] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-accent transition-colors"
+                  className="w-full bg-[#FFFDFB] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-accent transition-colors"
                 />
               </div>
             </div>
@@ -121,7 +121,7 @@ export default function FinancialSettingsPanel() {
                   maxLength={5}
                   value={formData.currency_symbol || "₹"}
                   onChange={(e) => setFormData({...formData, currency_symbol: e.target.value})}
-                  className="w-full bg-[#F8F9FC] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-accent transition-colors"
+                  className="w-full bg-[#FFFDFB] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-accent transition-colors"
                 />
               </div>
             </div>
@@ -135,7 +135,7 @@ export default function FinancialSettingsPanel() {
           </h4>
           
           <div className="space-y-4">
-            <label className="flex items-start gap-3 cursor-pointer p-3 rounded-xl border border-border/50 hover:bg-[#F8F9FC] transition-colors">
+            <label className="flex items-start gap-3 cursor-pointer p-3 rounded-xl border border-border/50 hover:bg-[#FFFDFB] transition-colors">
               <input 
                 type="checkbox" 
                 checked={formData.show_net_profit !== false}
@@ -148,7 +148,7 @@ export default function FinancialSettingsPanel() {
               </div>
             </label>
 
-            <label className="flex items-start gap-3 cursor-pointer p-3 rounded-xl border border-border/50 hover:bg-[#F8F9FC] transition-colors">
+            <label className="flex items-start gap-3 cursor-pointer p-3 rounded-xl border border-border/50 hover:bg-[#FFFDFB] transition-colors">
               <input 
                 type="checkbox" 
                 checked={formData.show_pending_dues !== false}
@@ -168,7 +168,7 @@ export default function FinancialSettingsPanel() {
           
           <div className="space-y-4 mt-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-[10px] font-bold text-[#FF8C42] uppercase tracking-wider">
+              <label className="text-[10px] font-bold text-[#FF8433] uppercase tracking-wider">
                 UPI Address / VPA ID
               </label>
               <div className="relative">
@@ -180,7 +180,7 @@ export default function FinancialSettingsPanel() {
                   placeholder="e.g. owner@okhdfcbank"
                   value={formData.owner_upi_id || ""}
                   onChange={(e) => setFormData({...formData, owner_upi_id: e.target.value})}
-                  className="w-full bg-[#F8F9FC] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-accent transition-colors font-mono"
+                  className="w-full bg-[#FFFDFB] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-accent transition-colors font-mono"
                 />
               </div>
             </div>
@@ -198,7 +198,7 @@ export default function FinancialSettingsPanel() {
                   placeholder="e.g. Ramesh Iyer"
                   value={formData.owner_upi_name || ""}
                   onChange={(e) => setFormData({...formData, owner_upi_name: e.target.value})}
-                  className="w-full bg-[#F8F9FC] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-accent transition-colors"
+                  className="w-full bg-[#FFFDFB] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-accent transition-colors"
                 />
               </div>
             </div>

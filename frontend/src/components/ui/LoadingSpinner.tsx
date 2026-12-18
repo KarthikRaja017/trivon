@@ -3,32 +3,30 @@ import React from "react";
 interface LoadingSpinnerProps {
   size?: "sm" | "md" | "lg";
   className?: string;
+  label?: string;
 }
 
+/** Dual-ring saffron/teal spinner (light theme). */
 export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
   size = "md",
-  className = ""
+  className = "",
+  label,
 }) => {
-  const sizes = {
-    sm: "w-5 h-5 border-2",
-    md: "w-10 h-10 border-3",
-    lg: "w-16 h-16 border-4"
-  };
-
+  const outer = { sm: "h-6 w-6 border-2", md: "h-11 w-11 border-[3px]", lg: "h-16 w-16 border-4" }[size];
+  const inner = { sm: "h-3 w-3", md: "h-6 w-6", lg: "h-9 w-9" }[size];
   return (
-    <div className={`flex items-center justify-center ${className}`}>
+    <div className={`flex flex-col items-center justify-center gap-3 ${className}`} role="status" aria-label={label ?? "Loading"}>
       <div className="relative flex items-center justify-center">
-        {/* Outer glowing halo */}
         <div
-          className={`absolute ${sizes[size]} rounded-full border-solid border-t-accent border-r-transparent border-b-primary border-l-transparent animate-spin`}
+          className={`${outer} animate-spin rounded-full border-primary-100 border-t-primary`}
           style={{ animationDuration: "0.8s" }}
         />
-        {/* Inner reverse spin accent */}
         <div
-          className={`absolute ${size === "lg" ? "w-10 h-10" : size === "md" ? "w-6 h-6" : "w-3 h-3"} rounded-full border border-dashed border-t-trivonSaffron-300 border-r-transparent border-b-trivonNavy-400 border-l-transparent animate-spin`}
-          style={{ animationDuration: "1.2s", animationDirection: "reverse" }}
+          className={`absolute ${inner} animate-spin rounded-full border border-dashed border-accent-100 border-t-accent`}
+          style={{ animationDuration: "1.3s", animationDirection: "reverse" }}
         />
       </div>
+      {label && <span className="text-xs font-semibold text-textSecondary">{label}</span>}
     </div>
   );
 };

@@ -236,7 +236,7 @@ export default function ViewInvoiceModal({ isOpen, onClose, invoiceId, onVerifie
                                   {formatIndianCurrency(payment.amount_paid)}
                                 </span>
                                 <span className={`inline-flex items-center justify-center text-[9px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full ${
-                                  payment.payment_method === "upi" ? "bg-[#EEF3FF] text-[#4F7CFF]" : "bg-[#EDFDF3] text-[#34C759]"
+                                  payment.payment_method === "upi" ? "bg-[#FFF3E8] text-[#FF6B00]" : "bg-[#E6F7EC] text-[#16A34A]"
                                 }`}>
                                   {payment.payment_method}
                                 </span>
@@ -300,7 +300,7 @@ export default function ViewInvoiceModal({ isOpen, onClose, invoiceId, onVerifie
                             </div>
 
                             {/* Verification Actions widget */}
-                            <div className="flex flex-col justify-center space-y-3 bg-[#F8F9FC] border border-border/40 p-4 rounded-xl">
+                            <div className="flex flex-col justify-center space-y-3 bg-[#FFFDFB] border border-border/40 p-4 rounded-xl">
                               <div className="flex items-start gap-2.5">
                                 <div className="w-5 h-5 rounded-full bg-primary/8 text-primary flex items-center justify-center shrink-0 text-[10px] font-black">
                                   i
@@ -314,7 +314,7 @@ export default function ViewInvoiceModal({ isOpen, onClose, invoiceId, onVerifie
                               </div>
 
                               {payment.is_verified ? (
-                                <div className="border border-success/30 bg-[#EDFDF3] rounded-xl p-3 flex items-center gap-2 text-success font-extrabold text-[10px] uppercase tracking-wider">
+                                <div className="border border-success/30 bg-[#E6F7EC] rounded-xl p-3 flex items-center gap-2 text-success font-extrabold text-[10px] uppercase tracking-wider">
                                   <ShieldCheck size={16} className="stroke-[2.5]" />
                                   Payment is Fully Audited & Verified
                                 </div>

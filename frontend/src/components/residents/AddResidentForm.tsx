@@ -216,7 +216,7 @@ export default function AddResidentForm() {
           {/* Connector Line */}
           <div className="absolute top-1/2 left-6 right-6 h-0.5 bg-gray-100 -translate-y-1/2 -z-10" />
           <div
-            className="absolute top-1/2 left-6 h-0.5 bg-[#4F7CFF] -translate-y-1/2 transition-all duration-300 -z-10"
+            className="absolute top-1/2 left-6 h-0.5 bg-[#FF6B00] -translate-y-1/2 transition-all duration-300 -z-10"
             style={{
               width: `${((activeStep - 1) / (steps.length - 1)) * 95}%`,
             }}
@@ -234,17 +234,17 @@ export default function AddResidentForm() {
                 <div
                   className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-xs tracking-wide transition-all ${
                     isCompleted
-                      ? 'bg-[#34C759] text-white'
+                      ? 'bg-[#16A34A] text-white'
                       : isActive
-                        ? 'bg-[#4F7CFF] text-white shadow-sm ring-4 ring-[#4F7CFF]/15'
-                        : 'bg-[#F8F9FC] border border-border text-textSecondary'
+                        ? 'bg-[#FF6B00] text-white shadow-sm ring-4 ring-[#FF6B00]/15'
+                        : 'bg-[#FFFDFB] border border-border text-textSecondary'
                   }`}>
                   {isCompleted ? '✓' : step.num}
                 </div>
                 <span
                   className={`text-[11px] font-bold ${
                     isActive
-                      ? 'text-[#4F7CFF]'
+                      ? 'text-[#FF6B00]'
                       : isCompleted
                         ? 'text-textPrimary'
                         : 'text-textSecondary'
@@ -266,7 +266,7 @@ export default function AddResidentForm() {
               {steps[activeStep - 1].label}
             </h2>
           </div>
-          <div className="w-8 h-8 rounded-full bg-[#4F7CFF]/10 text-[#4F7CFF] font-bold text-xs flex items-center justify-center">
+          <div className="w-8 h-8 rounded-full bg-[#FF6B00]/10 text-[#FF6B00] font-bold text-xs flex items-center justify-center">
             {activeStep}
           </div>
         </div>
@@ -327,14 +327,14 @@ export default function AddResidentForm() {
             <button
               type="button"
               onClick={handleNext}
-              className="px-6 py-2.5 bg-[#4F7CFF] hover:bg-[#4F7CFF]/90 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-sm transition-all">
+              className="px-6 py-2.5 bg-[#FF6B00] hover:bg-[#FF6B00]/90 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-sm transition-all">
               Continue <ArrowRight size={14} />
             </button>
           ) : (
             <button
               type="submit"
               disabled={addResidentMutation.isPending || !canSubmit}
-              className={`px-6 py-2.5 bg-[#FF8C42] hover:bg-[#FF8C42]/90 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-sm transition-all ${!canSubmit ? 'opacity-50 cursor-not-allowed' : 'animate-pulse'}`}>
+              className={`px-6 py-2.5 bg-[#FF8433] hover:bg-[#FF8433]/90 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-sm transition-all ${!canSubmit ? 'opacity-50 cursor-not-allowed' : 'animate-pulse'}`}>
               {addResidentMutation.isPending
                 ? 'Onboarding...'
                 : 'Confirm & Save'}{' '}
@@ -356,7 +356,7 @@ export default function AddResidentForm() {
               <p className="text-xs text-textSecondary mt-1">Here are the login credentials for the resident. Share these details so they can access their Resident Portal.</p>
             </div>
 
-            <div className="bg-[#F8F9FC] border border-border rounded-xl p-4 text-left space-y-2.5 font-mono text-[11px] select-all">
+            <div className="bg-[#FFFDFB] border border-border rounded-xl p-4 text-left space-y-2.5 font-mono text-[11px] select-all">
               <div>
                 <span className="block text-[9px] font-bold text-textMuted uppercase tracking-wider font-sans">Login Identifier (Email / Phone)</span>
                 <span className="text-textPrimary font-bold">{createdCredentials.email}</span>
@@ -373,7 +373,7 @@ export default function AddResidentForm() {
                   setCreatedCredentials(null);
                   router.push('/dashboard/residents');
                 }}
-                className="w-full py-3 bg-[#4F7CFF] hover:bg-[#4F7CFF]/90 text-white rounded-xl font-bold text-xs uppercase tracking-wider shadow-sm transition-all"
+                className="w-full py-3 bg-[#FF6B00] hover:bg-[#FF6B00]/90 text-white rounded-xl font-bold text-xs uppercase tracking-wider shadow-sm transition-all"
               >
                 Close & Continue
               </button>

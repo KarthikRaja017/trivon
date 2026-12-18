@@ -114,8 +114,8 @@ export default function GenerateInvoicesModal({
           <form onSubmit={handleSubmit} className="space-y-4 pt-4 font-sans text-xs">
             
             {/* Warning Callout Box */}
-            <div className="bg-[#FFF8ED] border border-[#FFB800]/25 rounded-xl p-3 flex gap-2.5">
-              <AlertCircle className="text-[#FFB800] shrink-0 stroke-[2]" size={16} />
+            <div className="bg-[#FFF6E0] border border-[#D97706]/25 rounded-xl p-3 flex gap-2.5">
+              <AlertCircle className="text-[#D97706] shrink-0 stroke-[2]" size={16} />
               <p className="text-[10px] font-bold text-[#A87300] uppercase tracking-wider leading-relaxed">
                 This will automatically generate draft monthly invoices for all active resident profiles in the PG matching the selections.
               </p>
@@ -130,7 +130,7 @@ export default function GenerateInvoicesModal({
                 <select
                   value={month}
                   onChange={(e) => setMonth(Number(e.target.value))}
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
                 >
                   {months.map((m) => (
                     <option key={m.value} value={m.value}>{m.name}</option>
@@ -145,7 +145,7 @@ export default function GenerateInvoicesModal({
                 <select
                   value={year}
                   onChange={(e) => setYear(Number(e.target.value))}
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
                 >
                   <option value={2025}>2025</option>
                   <option value={2026}>2026</option>
@@ -155,7 +155,7 @@ export default function GenerateInvoicesModal({
             </div>
 
             {/* Include Meals Checkbox */}
-            <div className="flex items-center justify-between bg-[#F8F9FC] border border-border/60 p-3.5 rounded-xl">
+            <div className="flex items-center justify-between bg-[#FFFDFB] border border-border/60 p-3.5 rounded-xl">
               <div>
                 <span className="block font-bold text-textPrimary">Include Food Package</span>
                 <span className="block text-[10px] text-textMuted uppercase tracking-wider mt-0.5">
@@ -180,7 +180,7 @@ export default function GenerateInvoicesModal({
                 required
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
+                className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
               />
             </div>
 
@@ -195,7 +195,7 @@ export default function GenerateInvoicesModal({
                 required
                 value={lateFee}
                 onChange={(e) => setLateFee(Number(e.target.value))}
-                className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors font-mono"
+                className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors font-mono"
               />
             </div>
 

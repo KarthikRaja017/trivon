@@ -109,8 +109,8 @@ export default function RoomAllocationStep({
           onClick={() => setActiveFloor("all")}
           className={`px-4 py-2 text-xs font-semibold rounded-lg transition-all ${
             activeFloor === "all"
-              ? "bg-[#4F7CFF] text-white shadow-sm"
-              : "bg-white text-textSecondary border border-border hover:bg-[#F8F9FC]"
+              ? "bg-[#FF6B00] text-white shadow-sm"
+              : "bg-white text-textSecondary border border-border hover:bg-[#FFFDFB]"
           }`}
         >
           All Floors
@@ -122,8 +122,8 @@ export default function RoomAllocationStep({
             onClick={() => setActiveFloor(floor)}
             className={`px-4 py-2 text-xs font-semibold rounded-lg transition-all ${
               activeFloor === floor
-                ? "bg-[#4F7CFF] text-white shadow-sm"
-                : "bg-white text-textSecondary border border-border hover:bg-[#F8F9FC]"
+                ? "bg-[#FF6B00] text-white shadow-sm"
+                : "bg-white text-textSecondary border border-border hover:bg-[#FFFDFB]"
             }`}
           >
             Floor {floor}
@@ -141,24 +141,24 @@ export default function RoomAllocationStep({
             <div
               key={room.id}
               onClick={() => !isFull && handleRoomSelect(room)}
-              className={`p-4 rounded-xl border-1.5 transition-all duration-200 text-left select-none relative ${
+              className={`p-4 rounded-xl border transition-all duration-200 text-left select-none relative ${
                 isFull
                   ? "opacity-60 bg-gray-50 border-border cursor-not-allowed"
                   : "cursor-pointer hover:shadow-md"
               } ${
                 isSelected
-                  ? "bg-[#F0F4FF] border-[#4F7CFF] ring-1 ring-[#4F7CFF]/50"
+                  ? "bg-[#FFF9F3] border-[#FF6B00] ring-1 ring-[#FF6B00]/50"
                   : "bg-white border-border"
               }`}
             >
               {isSelected && (
-                <div className="absolute top-3 right-3 bg-[#4F7CFF] text-white p-1 rounded-full">
+                <div className="absolute top-3 right-3 bg-[#FF6B00] text-white p-1 rounded-full">
                   <Check size={12} className="stroke-[3]" />
                 </div>
               )}
 
               <div className="flex items-start gap-3">
-                <div className={`p-2.5 rounded-lg ${isSelected ? "bg-[#4F7CFF]/15 text-[#4F7CFF]" : "bg-gray-100 text-gray-500"}`}>
+                <div className={`p-2.5 rounded-lg ${isSelected ? "bg-[#FF6B00]/15 text-[#FF6B00]" : "bg-gray-100 text-gray-500"}`}>
                   <Home size={18} />
                 </div>
                 <div>
@@ -189,7 +189,7 @@ export default function RoomAllocationStep({
 
               <div className="mt-4 pt-3 border-t border-border flex justify-between items-center">
                 <span className="text-xs font-semibold text-textSecondary">Monthly Rent</span>
-                <span className="text-sm font-bold text-[#4F7CFF]">
+                <span className="text-sm font-bold text-[#FF6B00]">
                   {new Intl.NumberFormat("en-IN", {
                     style: "currency",
                     currency: "INR",
@@ -224,11 +224,11 @@ export default function RoomAllocationStep({
                 type="button"
                 disabled={bed.isTaken}
                 onClick={() => setValue("bed_number", bed.id)}
-                className={`py-3 px-4 rounded-xl border-1.5 font-semibold text-xs tracking-wide transition-all ${
+                className={`py-3 px-4 rounded-xl border font-semibold text-xs tracking-wide transition-all ${
                   bed.isTaken
                     ? "bg-gray-50 border-border text-textMuted cursor-not-allowed opacity-50"
                     : selectedBedNumber === bed.id
-                    ? "bg-[#4F7CFF] border-[#4F7CFF] text-white shadow-sm"
+                    ? "bg-[#FF6B00] border-[#FF6B00] text-white shadow-sm"
                     : "bg-white border-border text-textPrimary hover:bg-hoverBg"
                 }`}
               >
@@ -271,7 +271,7 @@ export default function RoomAllocationStep({
             register={register("security_deposit", { valueAsNumber: true })}
             hint={
               monthlyRent ? (
-                <span className="text-[10px] text-[#4F7CFF] font-medium">
+                <span className="text-[10px] text-[#FF6B00] font-medium">
                   Suggested: 2x Rent (₹{monthlyRent * 2})
                 </span>
               ) : null

@@ -5,16 +5,16 @@ interface InventoryStatusBadgeProps {
 }
 
 export default function InventoryStatusBadge({ status }: InventoryStatusBadgeProps) {
-  let bg = "bg-[#EDFDF3] border-[#D1FAE5]";
+  let bg = "bg-[#E6F7EC] border-[#C9EED6]";
   let text = "text-[#15803D]";
   let label = "In Stock";
 
   if (status === "low_stock") {
-    bg = "bg-[#FFF8ED] border-[#FEF3C7]";
+    bg = "bg-[#FFF6E0] border-[#FFE9B3]";
     text = "text-[#B45309]";
     label = "Low Stock";
   } else if (status === "out_of_stock") {
-    bg = "bg-[#FFF1F0] border-[#FEE2E2]";
+    bg = "bg-[#FFEDEF] border-[#FFD6DC]";
     text = "text-[#B91C1C]";
     label = "Out of Stock";
   }

@@ -12,12 +12,12 @@ import {
 
 export default function QuickActionsCard() {
   const actions = [
-    { label: "Add Resident", icon: UserPlus, color: "#4F7CFF" },
-    { label: "Gen Tokens", icon: UtensilsCrossed, color: "#FF8C42" },
-    { label: "Record Pay", icon: IndianRupee, color: "#34C759" },
-    { label: "Log Complaint", icon: AlertTriangle, color: "#FFB800" },
-    { label: "Add Staff", icon: UserCheck, color: "#6B7280" },
-    { label: "View Reports", icon: BarChart3, color: "#4F7CFF" }
+    { label: "Add Resident", icon: UserPlus, color: "#FF6B00" },
+    { label: "Gen Tokens", icon: UtensilsCrossed, color: "#FF8433" },
+    { label: "Record Pay", icon: IndianRupee, color: "#16A34A" },
+    { label: "Log Complaint", icon: AlertTriangle, color: "#D97706" },
+    { label: "Add Staff", icon: UserCheck, color: "#5B6472" },
+    { label: "View Reports", icon: BarChart3, color: "#FF6B00" }
   ];
 
   return (

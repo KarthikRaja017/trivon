@@ -156,7 +156,7 @@ export default function RecordSalaryModal({
                 <select
                   value={selectedStaffId}
                   onChange={(e) => handleStaffChange(e.target.value)}
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
                 >
                   <option value="" disabled>Select employee...</option>
                   {staffList.map((s) => (
@@ -174,7 +174,7 @@ export default function RecordSalaryModal({
                 <select
                   value={month}
                   onChange={(e) => setMonth(Number(e.target.value))}
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
                 >
                   {months.map((m) => (
                     <option key={m.value} value={m.value}>
@@ -188,7 +188,7 @@ export default function RecordSalaryModal({
                 <select
                   value={year}
                   onChange={(e) => setYear(Number(e.target.value))}
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
                 >
                   <option value={new Date().getFullYear()}>{new Date().getFullYear()}</option>
                   <option value={new Date().getFullYear() - 1}>{new Date().getFullYear() - 1}</option>
@@ -205,7 +205,7 @@ export default function RecordSalaryModal({
                   min={1}
                   value={amount}
                   onChange={(e) => setAmount(Number(e.target.value))}
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-bold text-sm outline-none focus:border-primary transition-colors font-mono"
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-bold text-sm outline-none focus:border-primary transition-colors font-mono"
                 />
               </div>
               <div>
@@ -215,7 +215,7 @@ export default function RecordSalaryModal({
                   required
                   value={paymentDate}
                   onChange={(e) => setPaymentDate(e.target.value)}
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
                 />
               </div>
             </div>
@@ -231,7 +231,7 @@ export default function RecordSalaryModal({
                     className={`py-2.5 rounded-xl border text-[9px] font-bold uppercase tracking-wider transition-colors outline-none ${
                       paymentMethod === m.value
                         ? "border-primary bg-primary/8 text-primary"
-                        : "border-border bg-[#F8F9FC] text-textSecondary hover:border-primary/45"
+                        : "border-border bg-[#FFFDFB] text-textSecondary hover:border-primary/45"
                     }`}
                   >
                     {m.label}
@@ -246,7 +246,7 @@ export default function RecordSalaryModal({
                 value={transactionReference}
                 onChange={(e) => setTransactionReference(e.target.value)}
                 placeholder="e.g. Txn ID, UTR code, Cheque No."
-                className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
+                className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
               />
             </div>
 
@@ -257,7 +257,7 @@ export default function RecordSalaryModal({
                 onChange={(e) => setNotes(e.target.value)}
                 rows={2}
                 placeholder="Any payroll remarks..."
-                className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors resize-none"
+                className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors resize-none"
               />
             </div>
 

@@ -163,13 +163,13 @@ export default function AddStaffModal({ isOpen, onClose, onAdd }: AddStaffModalP
                     <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Full Name *</label>
                     <input required value={name} onChange={e => setName(e.target.value)}
                       placeholder="e.g. Ramesh Prasad"
-                      className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                      className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Phone Number *</label>
                     <input required value={phone} onChange={e => setPhone(e.target.value)}
                       placeholder="10-digit mobile"
-                      className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                      className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
                   </div>
                 </div>
 
@@ -178,12 +178,12 @@ export default function AddStaffModal({ isOpen, onClose, onAdd }: AddStaffModalP
                     <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Email Address</label>
                     <input type="email" value={email} onChange={e => setEmail(e.target.value)}
                       placeholder="e.g. ramesh@gmail.com"
-                      className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                      className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Joining Date *</label>
                     <input type="date" required value={joiningDate} onChange={e => setJoiningDate(e.target.value)}
-                      className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                      className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
                   </div>
                 </div>
 
@@ -193,7 +193,7 @@ export default function AddStaffModal({ isOpen, onClose, onAdd }: AddStaffModalP
                     {rolesList.map(r => (
                       <button key={r.value} type="button" onClick={() => setRoleTitle(r.value)}
                         className={`p-2.5 rounded-xl border text-left text-[10px] font-bold uppercase tracking-wider transition-colors outline-none ${
-                          roleTitle === r.value ? "border-primary bg-primary/8 text-primary" : "border-border bg-[#F8F9FC] text-textSecondary hover:border-primary/45"
+                          roleTitle === r.value ? "border-primary bg-primary/8 text-primary" : "border-border bg-[#FFFDFB] text-textSecondary hover:border-primary/45"
                         }`}>
                         <div className="text-sm mb-0.5">{r.emoji}</div>
                         {r.label}
@@ -207,12 +207,12 @@ export default function AddStaffModal({ isOpen, onClose, onAdd }: AddStaffModalP
                     <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Monthly Salary (₹) *</label>
                     <input type="number" required min={0} value={salary} onChange={e => setSalary(Number(e.target.value))}
                       placeholder="e.g. 15000"
-                      className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-bold outline-none focus:border-primary transition-colors" />
+                      className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-bold outline-none focus:border-primary transition-colors" />
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">ID Proof Type</label>
                     <select value={idProofType} onChange={e => setIdProofType(e.target.value)}
-                      className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors">
+                      className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors">
                       <option value="aadhaar">Aadhaar Card</option>
                       <option value="pan">PAN Card</option>
                       <option value="voter">Voter ID Card</option>
@@ -226,7 +226,7 @@ export default function AddStaffModal({ isOpen, onClose, onAdd }: AddStaffModalP
                     <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">ID Proof Number</label>
                     <input value={idProofNumber} onChange={e => setIdProofNumber(e.target.value)}
                       placeholder="e.g. 12-digit Aadhaar Number"
-                      className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                      className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
                   </div>
                   <div className="flex items-center pt-5">
                     <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -244,13 +244,13 @@ export default function AddStaffModal({ isOpen, onClose, onAdd }: AddStaffModalP
                     <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">PAN Card Number</label>
                     <input value={panNumber} onChange={e => setPanNumber(e.target.value)}
                       placeholder="e.g. ABCDE1234F"
-                      className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors uppercase" />
+                      className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors uppercase" />
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Bank Name</label>
                     <input value={bankName} onChange={e => setBankName(e.target.value)}
                       placeholder="e.g. State Bank of India"
-                      className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                      className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
                   </div>
                 </div>
 
@@ -259,13 +259,13 @@ export default function AddStaffModal({ isOpen, onClose, onAdd }: AddStaffModalP
                     <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Bank Account Number</label>
                     <input value={accountNumber} onChange={e => setAccountNumber(e.target.value)}
                       placeholder="e.g. 1002345678"
-                      className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                      className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">IFSC Code</label>
                     <input value={ifscCode} onChange={e => setIfscCode(e.target.value)}
                       placeholder="e.g. SBIN0001234"
-                      className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors uppercase" />
+                      className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors uppercase" />
                   </div>
                 </div>
 

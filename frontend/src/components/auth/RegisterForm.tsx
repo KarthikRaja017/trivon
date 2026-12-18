@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Eye, EyeOff, Home, AlertCircle, ArrowLeft } from "lucide-react";
+import { Eye, EyeOff, AlertCircle, ArrowLeft } from "lucide-react";
 
 import InputField from "../ui/InputField";
 import LoadingButton from "../ui/LoadingButton";
@@ -147,17 +147,17 @@ export default function RegisterForm() {
   };
 
   return (
-    <div className="bg-white p-8 md:p-10 rounded-card shadow-card border border-border flex flex-col relative w-full overflow-hidden">
+    <div className="card relative flex w-full flex-col overflow-hidden p-6 sm:p-7">
       
       {/* Progress metrics */}
-      <div className="w-full space-y-2 mb-6">
+      <div className="mb-5 w-full space-y-2">
         <div className="flex justify-between items-center text-xs font-bold text-primary uppercase tracking-wide">
           <span>{step === 1 ? "Step 1 of 2: Your Details" : "Step 2 of 2: PG Details"}</span>
           <span>{step === 1 ? "50%" : "100%"}</span>
         </div>
         <div className="w-full h-1.5 bg-border rounded-full overflow-hidden">
           <div 
-            className="h-full bg-primary transition-all duration-300"
+            className="h-full bg-gradient-to-r from-primary to-amber-500 transition-all duration-500"
             style={{ width: step === 1 ? "50%" : "100%" }}
           />
         </div>
@@ -292,7 +292,7 @@ export default function RegisterForm() {
             />
 
             <div className="space-y-1 text-left">
-              <label htmlFor="pg_address" className="text-xs font-semibold text-textPrimary tracking-wide">
+              <label htmlFor="pg_address" className="label !mb-0">
                 PG Property Address
               </label>
               <textarea
@@ -300,12 +300,10 @@ export default function RegisterForm() {
                 placeholder="Enter complete PG address"
                 rows={2}
                 {...register("pg_address")}
-                className={`w-full bg-inputBg border-1.5 border-border rounded-xl py-3 px-4 text-sm text-textPrimary placeholder:text-textSecondary/60 focus:bg-white focus:border-primary focus:shadow-input outline-none transition-all ${
-                  errors.pg_address ? "border-error focus:border-error focus:shadow-none" : ""
-                }`}
+                className={`input resize-none ${errors.pg_address ? "input-error" : ""}`}
               />
               {errors.pg_address?.message && (
-                <span className="text-xs font-medium text-error block animate-fadeIn">
+                <span className="field-error">
                   {errors.pg_address.message}
                 </span>
               )}

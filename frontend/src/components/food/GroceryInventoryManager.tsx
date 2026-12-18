@@ -479,7 +479,7 @@ export default function GroceryInventoryManager() {
                       setIsUsageModalOpen(true);
                       setIsMenuOpen(false);
                     }}
-                    className="flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-textSecondary hover:bg-[#FFB800]/10 hover:text-[#FFB800] transition-colors text-left">
+                    className="flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-textSecondary hover:bg-[#D97706]/10 hover:text-[#D97706] transition-colors text-left">
                     <Minus size={16} className="stroke-[2.5]" />
                     Log Single Usage
                   </button>
@@ -489,7 +489,7 @@ export default function GroceryInventoryManager() {
                       setIsPurchaseModalOpen(true);
                       setIsMenuOpen(false);
                     }}
-                    className="flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-textSecondary hover:bg-[#FF8C42]/10 hover:text-[#FF8C42] transition-colors text-left">
+                    className="flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-textSecondary hover:bg-[#FF8433]/10 hover:text-[#FF8433] transition-colors text-left">
                     <Plus size={16} className="stroke-[2.5]" />
                     Log Single Purchase
                   </button>
@@ -518,7 +518,7 @@ export default function GroceryInventoryManager() {
                       !groceryItems ||
                       groceryItems.length === 0
                     }
-                    className="flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-[#FF3B30] hover:bg-[#FFF1F0] transition-colors text-left disabled:opacity-50">
+                    className="flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-[#DC2626] hover:bg-[#FFEDEF] transition-colors text-left disabled:opacity-50">
                     {deleteAllMutation.isPending ? (
                       <Loader2 size={16} className="animate-spin" />
                     ) : (
@@ -537,13 +537,13 @@ export default function GroceryInventoryManager() {
         <div className="relative space-y-4 animate-fadeIn bg-white p-4 pt-10 rounded-card border border-border shadow-sm">
           <button 
             onClick={() => setIsBulkOpen(false)}
-            className="absolute top-3 right-3 p-1.5 bg-gray-100 hover:bg-[#FFF1F0] hover:text-[#FF3B30] text-textSecondary rounded-full transition-colors outline-none"
+            className="absolute top-3 right-3 p-1.5 bg-gray-100 hover:bg-[#FFEDEF] hover:text-[#DC2626] text-textSecondary rounded-full transition-colors outline-none"
             title="Close Bulk Operations"
           >
             <X size={16} className="stroke-[2.5]" />
           </button>
           
-          <div className="bg-[#EEF3FF] p-5 rounded-xl border border-primary/20 flex flex-col md:flex-row items-center justify-between gap-4 select-none">
+          <div className="bg-[#FFF3E8] p-5 rounded-xl border border-primary/20 flex flex-col md:flex-row items-center justify-between gap-4 select-none">
             <div>
               <h4 className="text-sm font-black text-textPrimary tracking-tight flex items-center gap-2">
                 <Upload size={16} className="text-primary" />
@@ -583,10 +583,10 @@ export default function GroceryInventoryManager() {
             </div>
           </div>
 
-          <div className="bg-[#FFF8ED] p-5 rounded-card border border-[#FFB800]/20 flex flex-col md:flex-row items-center justify-between gap-4 select-none">
+          <div className="bg-[#FFF6E0] p-5 rounded-card border border-[#D97706]/20 flex flex-col md:flex-row items-center justify-between gap-4 select-none">
             <div>
               <h4 className="text-sm font-black text-textPrimary tracking-tight flex items-center gap-2">
-                <Minus size={16} className="text-[#FFB800] stroke-[2.5]" />
+                <Minus size={16} className="text-[#D97706] stroke-[2.5]" />
                 Bulk Log Daily Usage
               </h4>
               <p className="text-[11px] text-textSecondary mt-1 leading-relaxed">
@@ -613,7 +613,7 @@ export default function GroceryInventoryManager() {
               <button
                 onClick={() => usageFileInputRef.current?.click()}
                 disabled={isUploading}
-                className="flex items-center gap-2 bg-[#FFB800] hover:bg-[#FFB800]/90 text-white px-4 py-2.5 rounded-xl font-bold text-[10px] uppercase tracking-wider transition-colors disabled:opacity-50 shadow-sm">
+                className="flex items-center gap-2 bg-[#D97706] hover:bg-[#D97706]/90 text-white px-4 py-2.5 rounded-xl font-bold text-[10px] uppercase tracking-wider transition-colors disabled:opacity-50 shadow-sm">
                 {isUploading ? (
                   <Loader2 size={14} className="animate-spin" />
                 ) : (
@@ -668,7 +668,7 @@ export default function GroceryInventoryManager() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[800px]">
               <thead>
-                <tr className="bg-[#F8F9FC] border-b border-border/80">
+                <tr className="bg-[#FFFDFB] border-b border-border/80">
                   <th className="p-4 text-[10px] font-extrabold text-textSecondary uppercase tracking-widest">
                     Item Name
                   </th>
@@ -714,13 +714,13 @@ export default function GroceryInventoryManager() {
                         </td>
                         <td className="p-4">
                           <div
-                            className={`font-black text-sm flex items-center gap-1.5 ${isLowStock ? 'text-[#FF3B30]' : 'text-textPrimary'}`}>
+                            className={`font-black text-sm flex items-center gap-1.5 ${isLowStock ? 'text-[#DC2626]' : 'text-textPrimary'}`}>
                             {item.current_stock}{' '}
                             <span className="text-[10px] font-bold uppercase tracking-wider text-textMuted">
                               {item.unit}
                             </span>
                             {isLowStock && (
-                              <span className="w-2 h-2 rounded-full bg-[#FF3B30] shadow-[0_0_8px_rgba(255,59,48,0.6)] animate-pulse" />
+                              <span className="w-2 h-2 rounded-full bg-[#DC2626] shadow-[0_0_8px_rgba(255,59,48,0.6)] animate-pulse" />
                             )}
                           </div>
                         </td>
@@ -811,7 +811,7 @@ export default function GroceryInventoryManager() {
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-black text-[#FF3B30]">
+                  <p className="text-sm font-black text-[#DC2626]">
                     - {u.quantity_used} {u.item_unit}
                   </p>
                   <p className="text-[9px] font-bold text-textMuted uppercase tracking-widest">

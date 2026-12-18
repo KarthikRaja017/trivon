@@ -25,16 +25,18 @@ import {
 } from "lucide-react";
 import { useSidebarStore } from "../../store/sidebarStore";
 import { useAuthStore } from "../../store/authStore";
-import { useResidentById } from "../../hooks/residents/useResidentById";
+import Logo from "../ui/Logo";
+import { ACCENT, type Accent } from "../ui/primitives";
 
 interface MobileNavItemProps {
   href: string;
   icon: LucideIcon;
   label: string;
   onClick: () => void;
+  accent?: Accent;
 }
 
-function MobileNavItem({ href, icon: Icon, label, onClick }: MobileNavItemProps) {
+function MobileNavItem({ href, icon: Icon, label, onClick, accent = "saffron" }: MobileNavItemProps) {
   const pathname = usePathname();
   const isActive = pathname === href || (href !== "/dashboard" && pathname.startsWith(href));
 
@@ -44,17 +46,16 @@ function MobileNavItem({ href, icon: Icon, label, onClick }: MobileNavItemProps)
       onClick={onClick}
       className={`flex items-center rounded-xl py-3 px-4 transition-colors relative ${
         isActive
-          ? "bg-primary/8 text-primary font-bold"
+          ? "bg-primary-50 text-primary-700 font-bold"
           : "text-textSecondary hover:bg-hoverBg hover:text-textPrimary"
       }`}
     >
       {isActive && (
         <span className="absolute left-0 top-[15%] bottom-[15%] w-[3px] bg-primary rounded-full" />
       )}
-      <Icon 
-        className={`shrink-0 ${isActive ? "text-primary" : "text-textSecondary"}`} 
-        size={20} 
-      />
+      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${ACCENT[accent].bg} ${ACCENT[accent].text}`}>
+        <Icon className="shrink-0" size={18} />
+      </span>
       <span className="ml-3.5 text-[15px] font-medium tracking-wide">
         {label}
       </span>
@@ -95,33 +96,33 @@ export default function MobileNav() {
     {
       title: "Overview",
       items: [
-        { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard", roles: ["owner", "staff", "resident"] }
+        { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard", accent: "saffron" as Accent, roles: ["owner", "staff", "resident"] }
       ]
     },
     {
       title: "Management",
       items: [
-        { href: "/dashboard/food", icon: Utensils, label: "Food", roles: ["owner", "staff", "resident"] },
-        { href: "/dashboard/financials", icon: IndianRupee, label: "Financials", roles: ["owner", "staff", "resident"] },
-        { href: "/dashboard/maintenance", icon: Wrench, label: "Maintenance", roles: ["owner", "staff", "resident"] },
-        { href: "/dashboard/residents", icon: Users, label: "Residents", roles: ["owner", "staff"] },
-        { href: "/dashboard/rooms", icon: Bed, label: "Rooms & Beds", roles: ["owner", "staff"] }
+        { href: "/dashboard/food", icon: Utensils, label: "Food", accent: "amber" as Accent, roles: ["owner", "staff", "resident"] },
+        { href: "/dashboard/financials", icon: IndianRupee, label: "Financials", accent: "green" as Accent, roles: ["owner", "staff", "resident"] },
+        { href: "/dashboard/maintenance", icon: Wrench, label: "Maintenance", accent: "blue" as Accent, roles: ["owner", "staff", "resident"] },
+        { href: "/dashboard/residents", icon: Users, label: "Residents", accent: "violet" as Accent, roles: ["owner", "staff"] },
+        { href: "/dashboard/rooms", icon: Bed, label: "Rooms & Beds", accent: "blue" as Accent, roles: ["owner", "staff"] }
       ]
     },
     {
       title: "Operations",
       items: [
-        { href: "/dashboard/inventory", icon: Package, label: "Inventory", roles: ["owner", "staff"] },
-        { href: "/dashboard/notifications", icon: Bell, label: "Notification Desk", roles: ["owner", "staff"] },
+        { href: "/dashboard/inventory", icon: Package, label: "Inventory", accent: "teal" as Accent, roles: ["owner", "staff"] },
+        { href: "/dashboard/notifications", icon: Bell, label: "Notification Desk", accent: "amber" as Accent, roles: ["owner", "staff"] },
         // { href: "/dashboard/security", icon: Shield, label: "Security", roles: ["owner", "staff", "resident"] },
-        { href: "/dashboard/staff", icon: UserCheck, label: "Staff", roles: ["owner"] }
+        { href: "/dashboard/staff", icon: UserCheck, label: "Staff", accent: "rose" as Accent, roles: ["owner"] }
       ]
     },
     {
       title: "Insights",
       items: [
-        { href: "/dashboard/analytics", icon: BarChart3, label: "Analytics", roles: ["owner", "staff"] },
-        { href: "/dashboard/multi-pg", icon: Building2, label: "Multi-PG", roles: ["owner"] }
+        { href: "/dashboard/analytics", icon: BarChart3, label: "Analytics", accent: "violet" as Accent, roles: ["owner", "staff"] },
+        { href: "/dashboard/multi-pg", icon: Building2, label: "Multi-PG", accent: "green" as Accent, roles: ["owner"] }
       ]
     }
   ];
@@ -156,14 +157,7 @@ export default function MobileNav() {
       >
         {/* Header brand logo and close buttons */}
         <div className="flex items-center justify-between h-16 border-b border-border px-5">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-primary/10 text-primary flex items-center justify-center rounded-lg shadow-sm">
-              <Home size={18} className="stroke-[2.5]" />
-            </div>
-            <span className="font-sans font-bold text-lg text-textPrimary tracking-tight">
-              Trivon
-            </span>
-          </div>
+          <Logo href="/dashboard" />
 
           <button
             onClick={() => setMobileOpen(false)}
@@ -188,6 +182,7 @@ export default function MobileNav() {
                     href={item.href}
                     icon={item.icon}
                     label={item.label}
+                      accent={item.accent}
                     onClick={() => setMobileOpen(false)}
                   />
                 ))}
@@ -204,7 +199,7 @@ export default function MobileNav() {
               onClick={() => setMobileOpen(false)}
               className={`flex items-center rounded-xl py-3 px-4 transition-colors relative ${
                 pathname === settingsHref || pathname.startsWith(settingsHref)
-                  ? "bg-primary/8 text-primary font-bold"
+                  ? "bg-primary-50 text-primary-700 font-bold"
                   : "text-textSecondary hover:bg-hoverBg hover:text-textPrimary"
               }`}
             >

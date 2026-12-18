@@ -210,7 +210,7 @@ export default function ElectricityBillManager() {
 
           <div className="flex flex-wrap items-center gap-2">
             {/* View Mode Toggle */}
-            <div className="bg-[#F8F9FC] border border-border/60 rounded-xl p-1 flex items-center">
+            <div className="bg-[#FFFDFB] border border-border/60 rounded-xl p-1 flex items-center">
               <button
                 type="button"
                 onClick={() => setViewMode("grid")}
@@ -242,7 +242,7 @@ export default function ElectricityBillManager() {
               <select
                 value={month}
                 onChange={(e) => setMonth(Number(e.target.value))}
-                className="bg-[#F8F9FC] border border-border/80 px-3.5 py-2.5 rounded-xl font-bold text-textSecondary uppercase tracking-wider outline-none focus:border-primary transition-colors cursor-pointer"
+                className="bg-[#FFFDFB] border border-border/80 px-3.5 py-2.5 rounded-xl font-bold text-textSecondary uppercase tracking-wider outline-none focus:border-primary transition-colors cursor-pointer"
               >
                 {months.map((m) => (
                   <option key={m.value} value={m.value}>
@@ -254,7 +254,7 @@ export default function ElectricityBillManager() {
               <select
                 value={year}
                 onChange={(e) => setYear(Number(e.target.value))}
-                className="bg-[#F8F9FC] border border-border/80 px-3.5 py-2.5 rounded-xl font-bold text-textSecondary uppercase tracking-wider outline-none focus:border-primary transition-colors cursor-pointer"
+                className="bg-[#FFFDFB] border border-border/80 px-3.5 py-2.5 rounded-xl font-bold text-textSecondary uppercase tracking-wider outline-none focus:border-primary transition-colors cursor-pointer"
               >
                 {years.map((y) => (
                   <option key={y} value={y}>
@@ -277,7 +277,7 @@ export default function ElectricityBillManager() {
               placeholder="e.g. 5000"
               value={commonBill}
               onChange={(e) => setCommonBill(e.target.value)}
-              className="w-full bg-[#F8F9FC] border border-border/80 px-3.5 py-2.5 rounded-xl text-textPrimary font-bold text-xs outline-none focus:border-primary transition-colors font-mono"
+              className="w-full bg-[#FFFDFB] border border-border/80 px-3.5 py-2.5 rounded-xl text-textPrimary font-bold text-xs outline-none focus:border-primary transition-colors font-mono"
             />
           </div>
 
@@ -345,7 +345,7 @@ export default function ElectricityBillManager() {
                       onClick={() => setSelectedRoom(room)}
                       className={`relative rounded-xl border p-4 text-center cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
                         room.has_bill
-                          ? "bg-[#EDFDF3]/40 border-[#34C759]/30 hover:border-[#34C759]/60 shadow-sm"
+                          ? "bg-[#E6F7EC]/40 border-[#16A34A]/30 hover:border-[#16A34A]/60 shadow-sm"
                           : "bg-white border-border/80 hover:border-primary/50"
                       }`}
                     >
@@ -362,7 +362,7 @@ export default function ElectricityBillManager() {
                             <div className="text-[10px] font-black text-success font-mono">
                               ₹{room.total_amount.toLocaleString("en-IN")}
                             </div>
-                            <span className="inline-flex items-center gap-0.5 text-[8px] font-extrabold uppercase tracking-widest px-1.5 py-0.5 rounded-full bg-[#EDFDF3] text-[#34C759]">
+                            <span className="inline-flex items-center gap-0.5 text-[8px] font-extrabold uppercase tracking-widest px-1.5 py-0.5 rounded-full bg-[#E6F7EC] text-[#16A34A]">
                               Saved
                             </span>
                           </>
@@ -371,7 +371,7 @@ export default function ElectricityBillManager() {
                             <div className="text-[10px] font-bold text-textMuted font-mono">
                               — Pending
                             </div>
-                            <span className="inline-flex items-center gap-0.5 text-[8px] font-extrabold uppercase tracking-widest px-1.5 py-0.5 rounded-full bg-[#FFF8ED] text-[#FFB800]">
+                            <span className="inline-flex items-center gap-0.5 text-[8px] font-extrabold uppercase tracking-widest px-1.5 py-0.5 rounded-full bg-[#FFF6E0] text-[#D97706]">
                               No Bill
                             </span>
                           </>
@@ -390,7 +390,7 @@ export default function ElectricityBillManager() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F8F9FC] border-b border-border/80 text-[10px] font-black text-textMuted uppercase tracking-widest">
+                <tr className="bg-[#FFFDFB] border-b border-border/80 text-[10px] font-black text-textMuted uppercase tracking-widest">
                   <th className="py-4 px-5">Room Number</th>
                   <th className="py-4 px-4 text-center">Floor</th>
                   <th className="py-4 px-4 text-center">Type</th>
@@ -414,7 +414,7 @@ export default function ElectricityBillManager() {
                           Room {room.room_number}
                         </span>
                         {room.has_bill && (
-                          <span className="ml-2.5 inline-flex items-center justify-center text-[8px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-full bg-[#EDFDF3] text-[#34C759]">
+                          <span className="ml-2.5 inline-flex items-center justify-center text-[8px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-full bg-[#E6F7EC] text-[#16A34A]">
                             Saved
                           </span>
                         )}
@@ -433,7 +433,7 @@ export default function ElectricityBillManager() {
                           onChange={(e) =>
                             handleInputChange(idx, "previous_reading", parseFloat(e.target.value) || 0)
                           }
-                          className="w-20 mx-auto block bg-[#F8F9FC] border border-border/80 px-2 py-1.5 rounded-lg text-center font-bold font-mono outline-none focus:border-primary transition-colors text-xs"
+                          className="w-20 mx-auto block bg-[#FFFDFB] border border-border/80 px-2 py-1.5 rounded-lg text-center font-bold font-mono outline-none focus:border-primary transition-colors text-xs"
                         />
                       </td>
                       <td className="py-4 px-4">
@@ -444,7 +444,7 @@ export default function ElectricityBillManager() {
                           onChange={(e) =>
                             handleInputChange(idx, "current_reading", parseFloat(e.target.value) || 0)
                           }
-                          className="w-20 mx-auto block bg-[#F8F9FC] border border-border/80 px-2 py-1.5 rounded-lg text-center font-bold font-mono outline-none focus:border-primary transition-colors text-xs"
+                          className="w-20 mx-auto block bg-[#FFFDFB] border border-border/80 px-2 py-1.5 rounded-lg text-center font-bold font-mono outline-none focus:border-primary transition-colors text-xs"
                         />
                       </td>
                       <td className="py-4 px-4 text-center text-textPrimary font-extrabold font-mono">
@@ -458,7 +458,7 @@ export default function ElectricityBillManager() {
                           onChange={(e) =>
                             handleInputChange(idx, "rate_per_unit", parseFloat(e.target.value) || 0)
                           }
-                          className="w-16 mx-auto block bg-[#F8F9FC] border border-border/80 px-2 py-1.5 rounded-lg text-center font-bold font-mono outline-none focus:border-primary transition-colors text-xs"
+                          className="w-16 mx-auto block bg-[#FFFDFB] border border-border/80 px-2 py-1.5 rounded-lg text-center font-bold font-mono outline-none focus:border-primary transition-colors text-xs"
                         />
                       </td>
                       <td className="py-4 px-4 text-right">
@@ -471,7 +471,7 @@ export default function ElectricityBillManager() {
                             onChange={(e) =>
                               handleInputChange(idx, "room_amount", parseFloat(e.target.value) || 0)
                             }
-                            className="w-24 bg-[#F8F9FC] border border-border/80 px-2 py-1.5 rounded-lg text-right font-bold font-mono outline-none focus:border-primary transition-colors text-xs"
+                            className="w-24 bg-[#FFFDFB] border border-border/80 px-2 py-1.5 rounded-lg text-right font-bold font-mono outline-none focus:border-primary transition-colors text-xs"
                           />
                         </div>
                       </td>
@@ -485,11 +485,11 @@ export default function ElectricityBillManager() {
                             onChange={(e) =>
                               handleInputChange(idx, "common_amount", parseFloat(e.target.value) || 0)
                             }
-                            className="w-24 bg-[#F8F9FC] border border-border/80 px-2 py-1.5 rounded-lg text-right font-bold font-mono outline-none focus:border-primary transition-colors text-xs"
+                            className="w-24 bg-[#FFFDFB] border border-border/80 px-2 py-1.5 rounded-lg text-right font-bold font-mono outline-none focus:border-primary transition-colors text-xs"
                           />
                         </div>
                       </td>
-                      <td className="py-4 px-5 text-right font-black text-[#4F7CFF] font-mono text-sm">
+                      <td className="py-4 px-5 text-right font-black text-[#FF6B00] font-mono text-sm">
                         ₹{room.total_amount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                       </td>
                     </tr>
@@ -579,7 +579,7 @@ export default function ElectricityBillManager() {
                         required
                         value={selectedRoom.previous_reading}
                         onChange={(e) => handleModalInputChange("previous_reading", parseFloat(e.target.value) || 0)}
-                        className="w-full bg-[#F8F9FC] border border-border/80 px-3.5 py-2.5 rounded-xl text-textPrimary font-bold font-mono outline-none focus:border-primary transition-colors"
+                        className="w-full bg-[#FFFDFB] border border-border/80 px-3.5 py-2.5 rounded-xl text-textPrimary font-bold font-mono outline-none focus:border-primary transition-colors"
                       />
                     </div>
                     <div>
@@ -592,7 +592,7 @@ export default function ElectricityBillManager() {
                         required
                         value={selectedRoom.current_reading}
                         onChange={(e) => handleModalInputChange("current_reading", parseFloat(e.target.value) || 0)}
-                        className="w-full bg-[#F8F9FC] border border-border/80 px-3.5 py-2.5 rounded-xl text-textPrimary font-bold font-mono outline-none focus:border-primary transition-colors"
+                        className="w-full bg-[#FFFDFB] border border-border/80 px-3.5 py-2.5 rounded-xl text-textPrimary font-bold font-mono outline-none focus:border-primary transition-colors"
                       />
                     </div>
                   </div>
@@ -608,14 +608,14 @@ export default function ElectricityBillManager() {
                         required
                         value={selectedRoom.rate_per_unit}
                         onChange={(e) => handleModalInputChange("rate_per_unit", parseFloat(e.target.value) || 0)}
-                        className="w-full bg-[#F8F9FC] border border-border/80 px-3.5 py-2.5 rounded-xl text-textPrimary font-bold font-mono outline-none focus:border-primary transition-colors"
+                        className="w-full bg-[#FFFDFB] border border-border/80 px-3.5 py-2.5 rounded-xl text-textPrimary font-bold font-mono outline-none focus:border-primary transition-colors"
                       />
                     </div>
                     <div>
                       <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">
                         Consumed Units
                       </label>
-                      <div className="w-full bg-[#F8F9FC] border border-border/60 px-3.5 py-2.5 rounded-xl text-textSecondary font-black font-mono h-10 flex items-center">
+                      <div className="w-full bg-[#FFFDFB] border border-border/60 px-3.5 py-2.5 rounded-xl text-textSecondary font-black font-mono h-10 flex items-center">
                         {Math.max(0, selectedRoom.current_reading - selectedRoom.previous_reading).toFixed(1)} units
                       </div>
                     </div>
@@ -631,7 +631,7 @@ export default function ElectricityBillManager() {
                         step="any"
                         value={selectedRoom.room_amount}
                         onChange={(e) => handleModalInputChange("room_amount", parseFloat(e.target.value) || 0)}
-                        className="w-full bg-[#F8F9FC] border border-border/80 px-3.5 py-2.5 rounded-xl text-textPrimary font-bold font-mono outline-none focus:border-primary transition-colors"
+                        className="w-full bg-[#FFFDFB] border border-border/80 px-3.5 py-2.5 rounded-xl text-textPrimary font-bold font-mono outline-none focus:border-primary transition-colors"
                       />
                     </div>
                     <div>
@@ -643,23 +643,23 @@ export default function ElectricityBillManager() {
                         step="any"
                         value={selectedRoom.common_amount}
                         onChange={(e) => handleModalInputChange("common_amount", parseFloat(e.target.value) || 0)}
-                        className="w-full bg-[#F8F9FC] border border-border/80 px-3.5 py-2.5 rounded-xl text-textPrimary font-bold font-mono outline-none focus:border-primary transition-colors"
+                        className="w-full bg-[#FFFDFB] border border-border/80 px-3.5 py-2.5 rounded-xl text-textPrimary font-bold font-mono outline-none focus:border-primary transition-colors"
                       />
                     </div>
                   </div>
 
-                  <div className="bg-[#4F7CFF]/5 border border-[#4F7CFF]/20 rounded-2xl p-4 flex justify-between items-center">
+                  <div className="bg-[#FF6B00]/5 border border-[#FF6B00]/20 rounded-2xl p-4 flex justify-between items-center">
                     <div>
-                      <p className="text-[10px] font-extrabold text-[#4F7CFF] uppercase tracking-widest">
+                      <p className="text-[10px] font-extrabold text-[#FF6B00] uppercase tracking-widest">
                         Total Electric Bill
                       </p>
-                      <p className="text-2xl font-black text-[#4F7CFF] font-mono mt-1">
+                      <p className="text-2xl font-black text-[#FF6B00] font-mono mt-1">
                         ₹{selectedRoom.total_amount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                       </p>
                     </div>
                     <div className="text-right">
                       <span className={`inline-flex items-center justify-center text-[9px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full ${
-                        selectedRoom.is_paid ? "bg-[#EDFDF3] text-[#34C759]" : "bg-red-50 text-red-500"
+                        selectedRoom.is_paid ? "bg-[#E6F7EC] text-[#16A34A]" : "bg-red-50 text-red-500"
                       }`}>
                         {selectedRoom.is_paid ? "Paid" : "Unpaid"}
                       </span>
@@ -707,7 +707,7 @@ export default function ElectricityBillManager() {
                         return (
                           <div
                             key={item.id}
-                            className="bg-[#F8F9FC] border border-border/60 rounded-xl p-3.5 flex justify-between items-center transition-all hover:border-primary/30"
+                            className="bg-[#FFFDFB] border border-border/60 rounded-xl p-3.5 flex justify-between items-center transition-all hover:border-primary/30"
                           >
                             <div className="space-y-1">
                               <p className="font-extrabold text-textPrimary text-xs">
@@ -725,7 +725,7 @@ export default function ElectricityBillManager() {
                                 ₹{item.total_amount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                               </p>
                               <span className={`inline-flex items-center justify-center text-[7px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${
-                                item.is_paid ? "bg-[#EDFDF3] text-[#34C759]" : "bg-red-50 text-red-500"
+                                item.is_paid ? "bg-[#E6F7EC] text-[#16A34A]" : "bg-red-50 text-red-500"
                               }`}>
                                 {item.is_paid ? "Paid" : "Unpaid"}
                               </span>

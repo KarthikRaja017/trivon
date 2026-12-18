@@ -193,7 +193,7 @@ export default function StaffProfileView({
         
         {/* Avatar Area */}
         <div className="relative group shrink-0">
-          <div className="w-24 h-24 rounded-2xl bg-[#F0F4FF] border border-border flex items-center justify-center overflow-hidden">
+          <div className="w-24 h-24 rounded-2xl bg-[#FFF9F3] border border-border flex items-center justify-center overflow-hidden">
             {profile.profile_photo ? (
               <img
                 src={`${process.env.NEXT_PUBLIC_API_URL?.replace("/api", "") || "http://localhost:5001"}${profile.profile_photo}`}
@@ -216,14 +216,14 @@ export default function StaffProfileView({
             <h3 className="text-xl font-black text-textPrimary tracking-tight">{profile.name}</h3>
             <span
               className={`inline-flex self-center px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-widest ${
-                profile.status === "active" ? "bg-[#EDFDF3] text-[#34C759]" : "bg-gray-100 text-gray-500"
+                profile.status === "active" ? "bg-[#E6F7EC] text-[#16A34A]" : "bg-gray-100 text-gray-500"
               }`}
             >
               {profile.status}
             </span>
             <span
               className={`inline-flex self-center px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-widest ${
-                profile.shift_status === "Present" ? "bg-[#E6F4FF] text-primary" : "bg-[#FFF1F0] text-[#FF3B30]"
+                profile.shift_status === "Present" ? "bg-[#E6F4FF] text-primary" : "bg-[#FFEDEF] text-[#DC2626]"
               }`}
             >
               {profile.shift_status}
@@ -317,12 +317,12 @@ export default function StaffProfileView({
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Full Name *</label>
                   <input required value={name} onChange={e => setName(e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Phone *</label>
                   <input required value={phone} onChange={e => setPhone(e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
                 </div>
               </div>
 
@@ -330,12 +330,12 @@ export default function StaffProfileView({
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Email</label>
                   <input type="email" value={email} onChange={e => setEmail(e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Role Title *</label>
                   <input required value={roleTitle} onChange={e => setRoleTitle(e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
                 </div>
               </div>
 
@@ -343,12 +343,12 @@ export default function StaffProfileView({
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Salary (₹) *</label>
                   <input type="number" required value={salary} onChange={e => setSalary(Number(e.target.value))}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Roster Status *</label>
                   <select value={status} onChange={e => setStatus(e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors">
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors">
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
                     <option value="suspended">Suspended</option>
@@ -364,7 +364,7 @@ export default function StaffProfileView({
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Identity Proof Type</label>
                   <select value={idProofType} onChange={e => setIdProofType(e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors">
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors">
                     <option value="aadhaar">Aadhaar Card</option>
                     <option value="pan">PAN Card</option>
                     <option value="voter">Voter ID</option>
@@ -373,7 +373,7 @@ export default function StaffProfileView({
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">ID Proof Number</label>
                   <input value={idProofNumber} onChange={e => setIdProofNumber(e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
                 </div>
               </div>
 
@@ -381,12 +381,12 @@ export default function StaffProfileView({
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">PAN Card Number</label>
                   <input value={panNumber} onChange={e => setPanNumber(e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors uppercase" />
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors uppercase" />
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Bank Name</label>
                   <input value={bankName} onChange={e => setBankName(e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
                 </div>
               </div>
 
@@ -394,12 +394,12 @@ export default function StaffProfileView({
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Account Number</label>
                   <input value={accountNumber} onChange={e => setAccountNumber(e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">IFSC Code</label>
                   <input value={ifscCode} onChange={e => setIfscCode(e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors uppercase" />
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors uppercase" />
                 </div>
               </div>
 
@@ -491,7 +491,7 @@ export default function StaffProfileView({
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Document Type</label>
                   <select value={docType} onChange={e => setDocType(e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors">
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors">
                     <option value="id_proof">Identity Document</option>
                     <option value="contract">Employment Contract</option>
                     <option value="certificate">Certification / Experience</option>
@@ -502,14 +502,14 @@ export default function StaffProfileView({
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Choose File</label>
                   <input type="file" required onChange={e => setDocFile(e.target.files?.[0] || null)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2 rounded-xl text-textSecondary font-semibold outline-none" />
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2 rounded-xl text-textSecondary font-semibold outline-none" />
                 </div>
 
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Notes (Optional)</label>
                   <input value={docNotes} onChange={e => setDocNotes(e.target.value)}
                     placeholder="e.g. Aadhaar Back side"
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
                 </div>
 
                 <button type="submit" disabled={uploading || !docFile}
@@ -529,7 +529,7 @@ export default function StaffProfileView({
                 ) : (
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="bg-[#F8F9FC] border-b border-border/70 text-[9px] font-extrabold uppercase text-textMuted tracking-widest">
+                      <tr className="bg-[#FFFDFB] border-b border-border/70 text-[9px] font-extrabold uppercase text-textMuted tracking-widest">
                         <th className="py-3 px-4">Document Details</th>
                         <th className="py-3 px-4">Type</th>
                         <th className="py-3 px-4">Uploaded</th>
@@ -538,7 +538,7 @@ export default function StaffProfileView({
                     </thead>
                     <tbody className="divide-y divide-border/60">
                       {documents.map((doc) => (
-                        <tr key={doc.id} className="hover:bg-[#F8F9FC]/60 transition-colors font-semibold text-textSecondary">
+                        <tr key={doc.id} className="hover:bg-[#FFFDFB]/60 transition-colors font-semibold text-textSecondary">
                           <td className="py-3.5 px-4 min-w-0">
                             <p className="text-textPrimary font-extrabold truncate max-w-[200px]">{doc.file_name}</p>
                             <p className="text-[9px] text-textMuted mt-0.5">{formatSize(doc.file_size)}</p>
@@ -567,7 +567,7 @@ export default function StaffProfileView({
                                     await onDeleteDoc(doc.id);
                                   }
                                 }}
-                                className="p-1.5 hover:bg-[#FFF1F0] text-danger hover:border-danger/30 rounded-lg transition-colors border border-border"
+                                className="p-1.5 hover:bg-[#FFEDEF] text-danger hover:border-danger/30 rounded-lg transition-colors border border-border"
                               >
                                 <Trash2 size={13} />
                               </button>
@@ -606,7 +606,7 @@ export default function StaffProfileView({
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Month</label>
                   <select value={salMonth} onChange={e => setSalMonth(Number(e.target.value))}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2 rounded-xl text-textPrimary font-semibold outline-none">
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2 rounded-xl text-textPrimary font-semibold outline-none">
                     {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
                       <option key={m} value={m}>{monthsList[m]}</option>
                     ))}
@@ -615,7 +615,7 @@ export default function StaffProfileView({
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Year</label>
                   <select value={salYear} onChange={e => setSalYear(Number(e.target.value))}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2 rounded-xl text-textPrimary font-semibold outline-none">
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2 rounded-xl text-textPrimary font-semibold outline-none">
                     <option value={new Date().getFullYear()}>{new Date().getFullYear()}</option>
                     <option value={new Date().getFullYear() - 1}>{new Date().getFullYear() - 1}</option>
                   </select>
@@ -623,17 +623,17 @@ export default function StaffProfileView({
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Amount Disbursed (₹)</label>
                   <input type="number" required value={salAmount} onChange={e => setSalAmount(Number(e.target.value))}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2 rounded-xl text-textPrimary font-bold" />
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2 rounded-xl text-textPrimary font-bold" />
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Date Paid</label>
                   <input type="date" required value={salDate} onChange={e => setSalDate(e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2 rounded-xl text-textPrimary font-semibold" />
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2 rounded-xl text-textPrimary font-semibold" />
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Method</label>
                   <select value={salMethod} onChange={e => setSalMethod(e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2 rounded-xl text-textPrimary font-semibold">
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2 rounded-xl text-textPrimary font-semibold">
                     <option value="upi">UPI</option>
                     <option value="bank_transfer">Bank Transfer</option>
                     <option value="cash">Cash</option>
@@ -643,7 +643,7 @@ export default function StaffProfileView({
                 <div className="col-span-2">
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Reference UTR / Transaction ID</label>
                   <input value={salRef} onChange={e => setSalRef(e.target.value)} placeholder="e.g. UTR1234567890"
-                    className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2 rounded-xl text-textPrimary font-semibold" />
+                    className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2 rounded-xl text-textPrimary font-semibold" />
                 </div>
                 <button type="submit" disabled={recordingSalary}
                   className="bg-accent hover:bg-accent/90 text-white py-2 rounded-xl font-bold uppercase tracking-wider disabled:opacity-60">
@@ -661,7 +661,7 @@ export default function StaffProfileView({
               ) : (
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#F8F9FC] border-b border-border/70 text-[9px] font-extrabold uppercase text-textMuted tracking-widest">
+                    <tr className="bg-[#FFFDFB] border-b border-border/70 text-[9px] font-extrabold uppercase text-textMuted tracking-widest">
                       <th className="py-3 px-4">Payroll Cycle</th>
                       <th className="py-3 px-4">Disbursement Date</th>
                       <th className="py-3 px-4">Amount Payout</th>
@@ -671,7 +671,7 @@ export default function StaffProfileView({
                   </thead>
                   <tbody className="divide-y divide-border/60">
                     {salary_history.map((sal) => (
-                      <tr key={sal.id} className="hover:bg-[#F8F9FC]/60 transition-colors font-semibold text-textSecondary">
+                      <tr key={sal.id} className="hover:bg-[#FFFDFB]/60 transition-colors font-semibold text-textSecondary">
                         <td className="py-3.5 px-4 font-extrabold text-textPrimary">
                           {monthsList[sal.month]} {sal.year}
                         </td>
@@ -694,7 +694,7 @@ export default function StaffProfileView({
                                 await onDeleteSalary(sal.id);
                               }
                             }}
-                            className="p-1.5 hover:bg-[#FFF1F0] text-danger hover:border-danger/30 rounded-lg transition-colors border border-border"
+                            className="p-1.5 hover:bg-[#FFEDEF] text-danger hover:border-danger/30 rounded-lg transition-colors border border-border"
                           >
                             <Trash2 size={13} />
                           </button>

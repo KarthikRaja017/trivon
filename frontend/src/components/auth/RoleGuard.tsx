@@ -7,6 +7,8 @@ import Forbidden from "../ui/Forbidden";
 
 interface RoleGuardProps {
   children: React.ReactNode;
+  /** When set, only these roles may view (e.g. ["superadmin"]). */
+  allowedRoles?: string[];
 }
 
 // Map restricted routes to allowed roles
@@ -22,7 +24,7 @@ const routePermissions: { [key: string]: ("owner" | "staff" | "resident")[] } = 
   "/dashboard/security": ["owner", "staff", "resident"],
 };
 
-export default function RoleGuard({ children }: RoleGuardProps) {
+export default function RoleGuard({ children, allowedRoles }: RoleGuardProps) {
   const { user, isAuthenticated } = useAuthStore();
   const router = useRouter();
   const pathname = usePathname();
@@ -43,6 +45,13 @@ export default function RoleGuard({ children }: RoleGuardProps) {
       return;
     }
 
+    // 2a. Explicit role allow-list (superadmin shell)
+    if (allowedRoles && !allowedRoles.includes(user.role as string)) {
+      setAuthorized(false);
+      setIsChecking(false);
+      return;
+    }
+
     // 2. Identify if the current path requires restricted privileges
     const matchedKey = Object.keys(routePermissions).find((route) => {
       return pathname === route || pathname.startsWith(route + "/");
@@ -59,15 +68,15 @@ export default function RoleGuard({ children }: RoleGuardProps) {
 
     setAuthorized(true);
     setIsChecking(false);
-  }, [user, pathname, isAuthenticated, router]);
+  }, [user, pathname, isAuthenticated, router, allowedRoles]);
 
   // Loading spinner during hydration and authorization calculations
   if (isChecking) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh] text-[#4F7CFF] select-none">
+      <div className="flex items-center justify-center min-h-[60vh] text-[#FF6B00] select-none">
         <div className="flex flex-col items-center gap-3">
-          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary" />
-          <span className="text-[10px] font-bold uppercase tracking-widest text-[#6B7280]">
+          <div className="h-9 w-9 animate-spin rounded-full border-[3px] border-primary-100 border-t-primary" />
+          <span className="text-[10px] font-bold uppercase tracking-widest text-[#5B6472]">
             Authorizing session...
           </span>
         </div>

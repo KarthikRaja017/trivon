@@ -110,7 +110,7 @@ export default function EditOwnerModal({
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full bg-[#F8F9FC] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10"
+              className="w-full bg-[#FFFDFB] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10"
             />
           </div>
           <div>
@@ -121,7 +121,7 @@ export default function EditOwnerModal({
               required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full bg-[#F8F9FC] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10"
+              className="w-full bg-[#FFFDFB] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10"
             />
           </div>
 
@@ -135,8 +135,8 @@ export default function EditOwnerModal({
                 onClick={() => setIsActive(true)}
                 className={`flex-1 py-3 rounded-xl border flex items-center justify-center gap-2 font-bold uppercase tracking-wider transition-colors outline-none ${
                   isActive
-                    ? 'bg-[#EDFDF3] border-[#34C759]/20 text-[#34C759]'
-                    : 'bg-[#F8F9FC] border-border text-textSecondary'
+                    ? 'bg-[#E6F7EC] border-[#16A34A]/20 text-[#16A34A]'
+                    : 'bg-[#FFFDFB] border-border text-textSecondary'
                 }`}>
                 <ShieldCheck size={16} /> Active
               </button>
@@ -145,8 +145,8 @@ export default function EditOwnerModal({
                 onClick={() => setIsActive(false)}
                 className={`flex-1 py-3 rounded-xl border flex items-center justify-center gap-2 font-bold uppercase tracking-wider transition-colors outline-none ${
                   !isActive
-                    ? 'bg-[#FFF1F0] border-[#FF3B30]/20 text-[#FF3B30]'
-                    : 'bg-[#F8F9FC] border-border text-textSecondary'
+                    ? 'bg-[#FFEDEF] border-[#DC2626]/20 text-[#DC2626]'
+                    : 'bg-[#FFFDFB] border-border text-textSecondary'
                 }`}>
                 <ShieldAlert size={16} /> Blocked
               </button>

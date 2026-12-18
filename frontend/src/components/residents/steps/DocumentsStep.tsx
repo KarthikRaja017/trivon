@@ -97,7 +97,7 @@ export default function DocumentsStep({
             Profile Photo
           </label>
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 bg-[#F8F9FC] border border-[#E5E7EB] rounded-full flex items-center justify-center overflow-hidden shrink-0">
+            <div className="w-16 h-16 bg-[#FFFDFB] border border-[#F0E2D6] rounded-full flex items-center justify-center overflow-hidden shrink-0">
               {profilePhoto ? (
                 <img src={profilePhoto} alt="Profile" className="w-full h-full object-cover" />
               ) : (
@@ -112,11 +112,11 @@ export default function DocumentsStep({
                     <span className="font-semibold text-textPrimary truncate max-w-[200px]">
                       {uploads["profile_photo"].name}
                     </span>
-                    <span className="text-[#4F7CFF] font-bold">{uploads["profile_photo"].progress}%</span>
+                    <span className="text-[#FF6B00] font-bold">{uploads["profile_photo"].progress}%</span>
                   </div>
                   <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#4F7CFF] transition-all duration-150"
+                      className="h-full bg-[#FF6B00] transition-all duration-150"
                       style={{ width: `${uploads["profile_photo"].progress}%` }}
                     />
                   </div>
@@ -132,7 +132,7 @@ export default function DocumentsStep({
                 </div>
               ) : (
                 <div>
-                  <label className="inline-block px-4 py-2.5 bg-white border border-border hover:bg-[#F8F9FC] text-textPrimary rounded-xl text-xs font-bold cursor-pointer transition-all shadow-sm">
+                  <label className="inline-block px-4 py-2.5 bg-white border border-border hover:bg-[#FFFDFB] text-textPrimary rounded-xl text-xs font-bold cursor-pointer transition-all shadow-sm">
                     Choose Photo
                     <input
                       type="file"
@@ -159,7 +159,7 @@ export default function DocumentsStep({
           </label>
 
           {idProofDoc ? (
-            <div className="p-4 rounded-xl border border-success/30 bg-[#EDFDF3]/50 flex items-center justify-between animate-fadeIn">
+            <div className="p-4 rounded-xl border border-success/30 bg-[#E6F7EC]/50 flex items-center justify-between animate-fadeIn">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 bg-success/10 text-success rounded-lg">
                   <FileText size={18} />
@@ -182,22 +182,22 @@ export default function DocumentsStep({
               </button>
             </div>
           ) : uploads["id_proof"] ? (
-            <div className="p-4 rounded-xl border border-border bg-[#F8F9FC] space-y-2">
+            <div className="p-4 rounded-xl border border-border bg-[#FFFDFB] space-y-2">
               <div className="flex justify-between items-center text-xs">
                 <span className="font-semibold text-textPrimary truncate max-w-[250px]">
                   {uploads["id_proof"].name}
                 </span>
-                <span className="text-[#4F7CFF] font-bold">{uploads["id_proof"].progress}%</span>
+                <span className="text-[#FF6B00] font-bold">{uploads["id_proof"].progress}%</span>
               </div>
               <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-[#4F7CFF] transition-all duration-150"
+                  className="h-full bg-[#FF6B00] transition-all duration-150"
                   style={{ width: `${uploads["id_proof"].progress}%` }}
                 />
               </div>
             </div>
           ) : (
-            <label className="flex flex-col items-center justify-center py-6 px-4 rounded-xl border-2 border-dashed border-[#E5E7EB] bg-[#F8F9FC] hover:bg-white hover:border-[#4F7CFF] cursor-pointer transition-all">
+            <label className="flex flex-col items-center justify-center py-6 px-4 rounded-xl border-2 border-dashed border-[#F0E2D6] bg-[#FFFDFB] hover:bg-white hover:border-[#FF6B00] cursor-pointer transition-all">
               <Upload className="text-textSecondary mb-2" size={24} />
               <span className="text-xs font-bold text-textPrimary">Click to upload ID Proof</span>
               <span className="text-[10px] text-textMuted mt-1">
@@ -220,7 +220,7 @@ export default function DocumentsStep({
           </label>
 
           {addressProofDoc ? (
-            <div className="p-4 rounded-xl border border-success/30 bg-[#EDFDF3]/50 flex items-center justify-between animate-fadeIn">
+            <div className="p-4 rounded-xl border border-success/30 bg-[#E6F7EC]/50 flex items-center justify-between animate-fadeIn">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 bg-success/10 text-success rounded-lg">
                   <FileText size={18} />
@@ -243,22 +243,22 @@ export default function DocumentsStep({
               </button>
             </div>
           ) : uploads["address_proof"] ? (
-            <div className="p-4 rounded-xl border border-border bg-[#F8F9FC] space-y-2">
+            <div className="p-4 rounded-xl border border-border bg-[#FFFDFB] space-y-2">
               <div className="flex justify-between items-center text-xs">
                 <span className="font-semibold text-textPrimary truncate max-w-[250px]">
                   {uploads["address_proof"].name}
                 </span>
-                <span className="text-[#4F7CFF] font-bold">{uploads["address_proof"].progress}%</span>
+                <span className="text-[#FF6B00] font-bold">{uploads["address_proof"].progress}%</span>
               </div>
               <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-[#4F7CFF] transition-all duration-150"
+                  className="h-full bg-[#FF6B00] transition-all duration-150"
                   style={{ width: `${uploads["address_proof"].progress}%` }}
                 />
               </div>
             </div>
           ) : (
-            <label className="flex flex-col items-center justify-center py-6 px-4 rounded-xl border-2 border-dashed border-[#E5E7EB] bg-[#F8F9FC] hover:bg-white hover:border-[#4F7CFF] cursor-pointer transition-all">
+            <label className="flex flex-col items-center justify-center py-6 px-4 rounded-xl border-2 border-dashed border-[#F0E2D6] bg-[#FFFDFB] hover:bg-white hover:border-[#FF6B00] cursor-pointer transition-all">
               <Upload className="text-textSecondary mb-2" size={24} />
               <span className="text-xs font-bold text-textPrimary">Click to upload Address Proof</span>
               <span className="text-[10px] text-textMuted mt-1">

@@ -45,40 +45,40 @@ export default function MaintenanceStatCards({ stats }: { stats: MaintenanceStat
         label="Open Requests"
         value={stats.open_count}
         sub="Awaiting action"
-        iconBg="#FFF1F0"
-        iconColor="#FF3B30"
+        iconBg="#FFEDEF"
+        iconColor="#DC2626"
       />
       <StatCard
         icon={Wrench}
         label="In Progress"
         value={stats.in_progress_count}
         sub="Being worked on"
-        iconBg="#EEF3FF"
-        iconColor="#4F7CFF"
+        iconBg="#FFF3E8"
+        iconColor="#FF6B00"
       />
       <StatCard
         icon={CheckCircle2}
         label="Resolved (Month)"
         value={stats.resolved_this_month}
         sub="Closed this month"
-        iconBg="#EDFDF3"
-        iconColor="#34C759"
+        iconBg="#E6F7EC"
+        iconColor="#16A34A"
       />
       <StatCard
         icon={Clock}
         label="Avg Resolution"
         value={`${stats.avg_resolution_hours}h`}
         sub="Average time taken"
-        iconBg="#FFF8ED"
-        iconColor="#FFB800"
+        iconBg="#FFF6E0"
+        iconColor="#D97706"
       />
       <StatCard
         icon={Star}
         label="Resident Rating"
         value={stats.avg_resident_rating.toFixed(1)}
         sub="Avg from feedback"
-        iconBg="#EDFDF3"
-        iconColor="#34C759"
+        iconBg="#E6F7EC"
+        iconColor="#16A34A"
       />
     </div>
   );

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Eye, EyeOff, Home, AlertCircle } from 'lucide-react';
+import { Eye, EyeOff, AlertCircle } from 'lucide-react';
 
 import InputField from '../ui/InputField';
 import LoadingButton from '../ui/LoadingButton';
@@ -74,16 +74,7 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="bg-white p-8 md:p-10 rounded-card shadow-card border border-border flex flex-col relative w-full overflow-hidden">
-      {/* Brand logo header (Mobile viewports only) */}
-      <div className="flex md:hidden items-center justify-center gap-2 mb-6 select-none">
-        <div className="w-8 h-8 bg-primary text-white flex items-center justify-center rounded-lg shadow-sm">
-          <Home size={16} className="stroke-[2.5]" />
-        </div>
-        <span className="font-sans font-bold text-xl text-textPrimary tracking-tight">
-          Trivon
-        </span>
-      </div>
+    <div className="card relative flex w-full flex-col overflow-hidden p-6 sm:p-7">
 
       {/* Success notification banner */}
       {successState && (
@@ -100,7 +91,7 @@ export default function LoginForm() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {/* Email or Phone field */}
         <InputField
           label="Email or Phone"
@@ -127,13 +118,6 @@ export default function LoginForm() {
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           }
-          hint={
-            <Link
-              href="/forgot-password"
-              className="text-xs font-semibold text-primary hover:text-primary-hover transition-colors">
-              Forgot password?
-            </Link>
-          }
         />
 
         {/* Submit CTA button */}
@@ -146,7 +130,7 @@ export default function LoginForm() {
       </form>
 
       {/* Center Divider */}
-      <div className="relative flex items-center justify-center my-6">
+      <div className="relative my-5 flex items-center justify-center">
         <div className="absolute inset-0 flex items-center">
           <div className="w-full border-t border-border"></div>
         </div>
@@ -157,11 +141,11 @@ export default function LoginForm() {
 
       {/* Reroute to register page link */}
       <div className="text-center text-sm font-medium text-textSecondary">
-        Don't have an account?{' '}
+        New to Trivon?{' '}
         <Link
-          href="/contact-support"
+          href="/register"
           className="text-primary hover:text-primary-hover font-semibold transition-colors">
-          Contact Support
+          Create owner account
         </Link>
       </div>
     </div>

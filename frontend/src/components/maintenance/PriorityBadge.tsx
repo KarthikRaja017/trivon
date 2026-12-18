@@ -10,7 +10,7 @@ export default function PriorityBadge({ priority }: PriorityBadgeProps) {
 
   switch (priority) {
     case "urgent":
-      bg = "bg-[#FFF1F0] text-[#FF3B30]";
+      bg = "bg-[#FFEDEF] text-[#DC2626]";
       label = "Urgent";
       break;
     case "high":
@@ -18,11 +18,11 @@ export default function PriorityBadge({ priority }: PriorityBadgeProps) {
       label = "High";
       break;
     case "medium":
-      bg = "bg-[#FFF8ED] text-[#FFB800]";
+      bg = "bg-[#FFF6E0] text-[#D97706]";
       label = "Medium";
       break;
     case "low":
-      bg = "bg-[#EDFDF3] text-[#34C759]";
+      bg = "bg-[#E6F7EC] text-[#16A34A]";
       label = "Low";
       break;
   }
