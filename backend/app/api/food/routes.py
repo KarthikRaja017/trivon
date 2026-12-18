@@ -16,7 +16,8 @@ from app.models.food import (
     GroceryPurchase,
     GroceryUsage,
     MealFeedback,
-    WeeklyFoodMenu
+    WeeklyFoodMenu,
+    GuestMealRequest
 )
 from app.models.notification import UserDeviceToken
 from app.api.food.schemas import (
@@ -32,6 +33,7 @@ from app.api.food.schemas import (
 )
 from app.utils.responses import success_response, error_response, created_response
 from app.utils.decorators import pg_member_required, role_required
+from app.utils.audit import log_audit
 
 food_bp = Blueprint("food", __name__)
 
@@ -336,7 +338,7 @@ def claim_token():
         return error_response(message="Invalid code. Token not found", status_code=404)
 
     if token.status == "claimed":
-        return error_response(message=f"Token already claimed at {token.claimed_at.strftime('%H:%M') if token.claimed_at else 'N/A'}", status_code=400)
+        return error_response(message=f"Duplicate claim rejected: token already claimed at {token.claimed_at.strftime('%H:%M') if token.claimed_at else 'N/A'}", status_code=409)
 
     if token.status == "cancelled":
         return error_response(message="Token cannot be claimed. This meal was cancelled by the resident", status_code=400)
@@ -350,6 +352,9 @@ def claim_token():
         token.claimed_by_staff_id = user.id
 
         db.session.add(token)
+        log_audit(user, "token_claimed", "meal_token", token.id,
+                  f"{token.meal_type.capitalize()} token claimed for {token.resident.name if token.resident else 'Guest/Outsider'}",
+                  pg_id=pg_id)
         db.session.commit()
 
         schema = MealTokenSchema()
@@ -1500,3 +1505,453 @@ def send_custom_notification():
     except Exception as e:
         return error_response(message="Failed to send custom notification", errors={"error": str(e)}, status_code=500)
 
+
+
+# ==========================================
+# DAILY OPERATIONS CONSOLE (industrial rebuild)
+# Headcount board, confirmations register, guest meals,
+# token verify, feedback log, cut-off settings, week menu.
+# ==========================================
+
+MEAL_TYPES = ("breakfast", "lunch", "dinner")
+# MealToken.status -> register status shown to operators
+REGISTER_STATUS = {"pending": "confirmed", "claimed": "claimed",
+                   "cancelled": "skipped", "missed": "missed"}
+
+
+def _ist_now():
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.datetime.now(ZoneInfo("Asia/Kolkata")).replace(tzinfo=None)
+    except Exception:
+        return datetime.datetime.utcnow() + datetime.timedelta(hours=5, minutes=30)
+
+
+def _parse_date(value, default=None):
+    if not value:
+        return default
+    try:
+        return datetime.datetime.strptime(value, "%Y-%m-%d").date()
+    except (ValueError, TypeError):
+        return None
+
+
+def _meal_plan_or_default(pg_id):
+    plan = MealPlan.query.filter_by(pg_id=pg_id).first()
+    if not plan:
+        plan = MealPlan(pg_id=pg_id, breakfast_time=datetime.time(8, 0),
+                        lunch_time=datetime.time(13, 0), dinner_time=datetime.time(20, 0),
+                        monthly_meal_cost=3000.0, per_meal_cost=50.0)
+        db.session.add(plan)
+        db.session.commit()
+    return plan
+
+
+def _cutoff_for(plan, meal_type):
+    """Configured cut-off, else meal time minus 2 hours."""
+    cutoff = getattr(plan, f"{meal_type}_cutoff", None)
+    if cutoff:
+        return cutoff
+    meal_time = getattr(plan, f"{meal_type}_time", None) or datetime.time(8, 0)
+    base = datetime.datetime.combine(datetime.date.today(), meal_time)
+    return (base - datetime.timedelta(hours=2)).time()
+
+
+def _guest_unit_charge(plan):
+    charge = float(plan.guest_meal_charge or 0)
+    return charge if charge > 0 else float(plan.per_meal_cost or 0)
+
+
+def _room_number_for(user_id):
+    from app.models.resident import ResidentProfile
+    profile = ResidentProfile.query.filter_by(user_id=user_id).first()
+    return profile.room.room_number if profile and profile.room else None
+
+
+@food_bp.route("/operations", methods=["GET"])
+@pg_member_required
+def get_operations_board():
+    """Cook's live headcount board + KPI totals for one date (default today IST)."""
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    target = _parse_date(request.args.get("date"), _ist_now().date())
+    if target is None:
+        return error_response(message="Invalid date. Use YYYY-MM-DD", status_code=400)
+    plan = _meal_plan_or_default(pg_id)
+    now = _ist_now()
+    meals = {}
+    totals = {"confirmed": 0, "claimed": 0, "skipped": 0, "missed": 0,
+              "guest_approved": 0, "guest_pending": 0, "remaining": 0}
+    for meal in MEAL_TYPES:
+        q = MealToken.query.filter_by(pg_id=pg_id, date=target, meal_type=meal)
+        if user.role == "resident":
+            q = q.filter_by(resident_id=user.id)
+        counts = {st: q.filter_by(status=st).count()
+                  for st in ("pending", "claimed", "cancelled", "missed")}
+        gq = GuestMealRequest.query.filter_by(pg_id=pg_id, date=target, meal_type=meal)
+        if user.role == "resident":
+            gq = gq.filter_by(resident_id=user.id)
+        guest_approved = sum(g.guest_count for g in gq.filter_by(status="approved").all())
+        guest_pending = gq.filter_by(status="pending").count()
+        cutoff = _cutoff_for(plan, meal)
+        cutoff_dt = datetime.datetime.combine(target, cutoff)
+        confirmed = counts["pending"] + counts["claimed"]
+        meals[meal] = {
+            "meal_type": meal,
+            "enabled": bool(getattr(plan, f"{meal}_enabled", True)),
+            "meal_time": (getattr(plan, f"{meal}_time").strftime("%H:%M")
+                          if getattr(plan, f"{meal}_time", None) else None),
+            "cutoff_time": cutoff.strftime("%H:%M"),
+            "cutoff_state": "closed" if now >= cutoff_dt else "open",
+            "confirmed": confirmed,
+            "claimed": counts["claimed"],
+            "remaining": counts["pending"],
+            "skipped": counts["cancelled"],
+            "missed": counts["missed"],
+            "guest_approved": guest_approved,
+            "guest_pending": guest_pending,
+            # Plates the kitchen must still produce for this meal.
+            "plates_to_prepare": counts["pending"] + guest_approved,
+        }
+        totals["confirmed"] += confirmed
+        totals["claimed"] += counts["claimed"]
+        totals["skipped"] += counts["cancelled"]
+        totals["missed"] += counts["missed"]
+        totals["guest_approved"] += guest_approved
+        totals["guest_pending"] += guest_pending
+        totals["remaining"] += counts["pending"]
+    return success_response(data={
+        "date": target.isoformat(), "meals": meals, "totals": totals,
+        "guest_unit_charge": _guest_unit_charge(plan),
+        "server_time_ist": now.strftime("%Y-%m-%d %H:%M"),
+    }, message="Operations board loaded")
+
+
+@food_bp.route("/confirmations", methods=["GET"])
+@pg_member_required
+def get_confirmations():
+    """Meal confirmations register: tokens + approved guest meals.
+    Filters: date / date_from / date_to, meal_type, status
+    (confirmed|skipped|claimed|missed|guest), search. Paginated."""
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    page = max(request.args.get("page", 1, type=int), 1)
+    per_page = min(max(request.args.get("per_page", 50, type=int), 1), 500)
+    meal = (request.args.get("meal_type") or "").strip().lower()
+    status = (request.args.get("status") or "").strip().lower()
+    search = (request.args.get("search") or "").strip().lower()
+    single = _parse_date(request.args.get("date"))
+    date_from = _parse_date(request.args.get("date_from"), single)
+    date_to = _parse_date(request.args.get("date_to"), single)
+    if (request.args.get("date") and single is None) or \
+       (request.args.get("date_from") and date_from is None) or \
+       (request.args.get("date_to") and date_to is None):
+        return error_response(message="Invalid date. Use YYYY-MM-DD", status_code=400)
+
+    rows = []
+    if status != "guest":
+        q = MealToken.query.filter_by(pg_id=pg_id)
+        if user.role == "resident":
+            q = q.filter_by(resident_id=user.id)
+        if date_from:
+            q = q.filter(MealToken.date >= date_from)
+        if date_to:
+            q = q.filter(MealToken.date <= date_to)
+        if meal in MEAL_TYPES:
+            q = q.filter_by(meal_type=meal)
+        token_status = {v: k for k, v in REGISTER_STATUS.items()}.get(status)
+        if token_status:
+            q = q.filter_by(status=token_status)
+        for t in q.order_by(MealToken.date.desc(), MealToken.meal_type).limit(2000).all():
+            name = t.resident.name if t.resident else "Guest/Outsider"
+            if search and search not in name.lower() and search not in (t.token_code or ""):
+                continue
+            rows.append({
+                "id": t.id, "kind": "token", "resident_id": t.resident_id,
+                "resident_name": name, "room_number": _room_number_for(t.resident_id) if t.resident_id else None,
+                "meal_type": t.meal_type, "date": t.date.isoformat(),
+                "status": REGISTER_STATUS.get(t.status, t.status),
+                "token_code": t.token_code,
+                "claimed_at": t.claimed_at.isoformat() if t.claimed_at else None,
+                "notes": t.notes, "guest_count": 0, "charge_amount": 0,
+            })
+    if status in ("", "guest"):
+        gq = GuestMealRequest.query.filter_by(pg_id=pg_id, status="approved")
+        if user.role == "resident":
+            gq = gq.filter_by(resident_id=user.id)
+        if date_from:
+            gq = gq.filter(GuestMealRequest.date >= date_from)
+        if date_to:
+            gq = gq.filter(GuestMealRequest.date <= date_to)
+        if meal in MEAL_TYPES:
+            gq = gq.filter_by(meal_type=meal)
+        for g in gq.order_by(GuestMealRequest.date.desc()).limit(500).all():
+            name = g.resident.name if g.resident else "Unknown"
+            if search and search not in name.lower() and search not in (g.guest_name or "").lower():
+                continue
+            rows.append({
+                "id": g.id, "kind": "guest", "resident_id": g.resident_id,
+                "resident_name": name, "room_number": _room_number_for(g.resident_id),
+                "meal_type": g.meal_type, "date": g.date.isoformat(),
+                "status": "guest", "token_code": None, "claimed_at": None,
+                "notes": g.guest_name or g.notes, "guest_count": g.guest_count,
+                "charge_amount": float(g.charge_amount or 0),
+            })
+    rows.sort(key=lambda r: (r["date"], r["meal_type"]), reverse=True)
+    total = len(rows)
+    start = (page - 1) * per_page
+    return success_response(data={
+        "items": rows[start:start + per_page], "total": total,
+        "page": page, "pages": max(1, (total + per_page - 1) // per_page),
+    }, message="Confirmations loaded")
+
+
+@food_bp.route("/tokens/verify", methods=["POST"])
+@role_required(["owner", "staff"])
+def verify_token():
+    """QR/code verify: enter or scan a token code -> marks claimed.
+    Duplicate claims are rejected with 409."""
+    return claim_token()
+
+
+@food_bp.route("/guest-meals", methods=["GET"])
+@pg_member_required
+def list_guest_meals():
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    q = GuestMealRequest.query.filter_by(pg_id=pg_id)
+    if user.role == "resident":
+        q = q.filter_by(resident_id=user.id)
+    status = (request.args.get("status") or "").strip().lower()
+    if status in ("pending", "approved", "rejected"):
+        q = q.filter_by(status=status)
+    rows = q.order_by(GuestMealRequest.date.desc(), GuestMealRequest.created_at.desc()).limit(300).all()
+    out = []
+    for g in rows:
+        d = g.to_dict()
+        d["room_number"] = _room_number_for(g.resident_id)
+        out.append(d)
+    return success_response(data=out, message="Guest meals loaded")
+
+
+@food_bp.route("/guest-meals", methods=["POST"])
+@pg_member_required
+def create_guest_meal():
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    data = request.get_json() or {}
+    meal = (data.get("meal_type") or "").strip().lower()
+    if meal not in MEAL_TYPES:
+        return error_response(message="meal_type must be breakfast, lunch, or dinner", status_code=400)
+    target = _parse_date(data.get("date"), _ist_now().date())
+    if target is None:
+        return error_response(message="Invalid date. Use YYYY-MM-DD", status_code=400)
+    try:
+        guest_count = int(data.get("guest_count") or 1)
+    except (TypeError, ValueError):
+        return error_response(message="guest_count must be a number", status_code=400)
+    if guest_count < 1 or guest_count > 20:
+        return error_response(message="guest_count must be between 1 and 20", status_code=400)
+    resident_id = user.id
+    if user.role in ("owner", "staff") and data.get("resident_id"):
+        resident = User.query.filter_by(id=data["resident_id"], pg_id=pg_id, role="resident").first()
+        if not resident:
+            return error_response(message="Resident not found in this PG", status_code=404)
+        resident_id = resident.id
+    plan = _meal_plan_or_default(pg_id)
+    guest = GuestMealRequest(
+        pg_id=pg_id, resident_id=resident_id,
+        guest_name=(data.get("guest_name") or "").strip() or None,
+        meal_type=meal, date=target, guest_count=guest_count,
+        charge_amount=Decimal(str(_guest_unit_charge(plan))) * guest_count,
+        status="pending", notes=(data.get("notes") or "").strip() or None,
+    )
+    db.session.add(guest)
+    db.session.flush()
+    log_audit(user, "guest_meal_requested", "guest_meal", guest.id,
+              f"Guest {meal} requested ({guest_count} guest(s)) for {target.isoformat()}",
+              pg_id=pg_id)
+    db.session.commit()
+    return created_response(data=guest.to_dict(), message="Guest meal request submitted for approval")
+
+
+def _decide_guest_meal(guest_id, approve):
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    guest = GuestMealRequest.query.filter_by(id=guest_id, pg_id=pg_id).first()
+    if not guest:
+        return error_response(message="Guest meal request not found", status_code=404)
+    if guest.status != "pending":
+        return error_response(
+            message=f"Guest meal already {guest.status}; it cannot be decided again",
+            status_code=409)
+    guest.status = "approved" if approve else "rejected"
+    guest.decided_by = user.id
+    guest.decided_at = datetime.datetime.utcnow()
+    charge = None
+    if approve:
+        from app.models.resident import ResidentProfile
+        from app.models.financials import OtherCharge
+        profile = ResidentProfile.query.filter_by(user_id=guest.resident_id, pg_id=pg_id).first()
+        if not profile:
+            db.session.rollback()
+            return error_response(
+                message="Resident profile not found; cannot post the guest charge",
+                status_code=400)
+        charge = OtherCharge(
+            pg_id=pg_id, resident_id=profile.id, charge_type="guest_fee",
+            description=(f"Guest {guest.meal_type} on {guest.date.isoformat()} "
+                         f"({guest.guest_count} guest(s)"
+                         f"{': ' + guest.guest_name if guest.guest_name else ''})"),
+            amount=guest.charge_amount, charge_date=guest.date, is_recurring=False,
+        )
+        db.session.add(charge)
+        db.session.flush()
+        guest.other_charge_id = charge.id
+    log_audit(user, "guest_meal_approved" if approve else "guest_meal_rejected",
+              "guest_meal", guest.id,
+              f"Guest {guest.meal_type} for {guest.resident.name if guest.resident else 'resident'} "
+              f"{'approved' if approve else 'rejected'}"
+              + (f"; charge ₹{float(guest.charge_amount):.0f} added" if approve else ""),
+              pg_id=pg_id)
+    db.session.commit()
+    data = guest.to_dict()
+    data["other_charge_id"] = charge.id if charge else guest.other_charge_id
+    return success_response(data=data, message=(
+        "Guest meal approved; charge added to the resident" if approve
+        else "Guest meal rejected"))
+
+
+@food_bp.route("/guest-meals/<guest_id>/approve", methods=["POST"])
+@role_required(["owner", "staff"])
+def approve_guest_meal(guest_id):
+    return _decide_guest_meal(guest_id, approve=True)
+
+
+@food_bp.route("/guest-meals/<guest_id>/reject", methods=["POST"])
+@role_required(["owner", "staff"])
+def reject_guest_meal(guest_id):
+    return _decide_guest_meal(guest_id, approve=False)
+
+
+@food_bp.route("/feedback", methods=["GET"])
+@pg_member_required
+def list_feedback():
+    """Feedback log with real average rating. Residents see only their own."""
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    q = MealFeedback.query.filter_by(pg_id=pg_id)
+    if user.role == "resident":
+        q = q.filter_by(resident_id=user.id)
+    meal = (request.args.get("meal_type") or "").strip().lower()
+    if meal in MEAL_TYPES:
+        q = q.filter_by(meal_type=meal)
+    page = max(request.args.get("page", 1, type=int), 1)
+    per_page = min(max(request.args.get("per_page", 50, type=int), 1), 500)
+    total = q.count()
+    avg = db.session.query(func.avg(MealFeedback.rating)).filter(
+        MealFeedback.pg_id == pg_id,
+        *([MealFeedback.meal_type == meal] if meal in MEAL_TYPES else []),
+        *([MealFeedback.resident_id == user.id] if user.role == "resident" else []),
+    ).scalar()
+    rows = q.order_by(MealFeedback.date.desc(), MealFeedback.created_at.desc()) \
+            .offset((page - 1) * per_page).limit(per_page).all()
+    items = [{
+        "id": f.id, "resident_id": f.resident_id,
+        "resident_name": f.resident.name if f.resident else "Unknown",
+        "room_number": _room_number_for(f.resident_id),
+        "date": f.date.isoformat(), "meal_type": f.meal_type,
+        "rating": f.rating, "comment": f.comment,
+        "created_at": f.created_at.isoformat() if f.created_at else None,
+    } for f in rows]
+    return success_response(data={
+        "items": items, "total": total, "page": page,
+        "average_rating": round(float(avg), 2) if avg is not None else None,
+    }, message="Feedback loaded")
+
+
+@food_bp.route("/settings/cutoffs", methods=["GET"])
+@pg_member_required
+def get_cutoff_settings():
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    plan = _meal_plan_or_default(pg_id)
+    return success_response(data={
+        **{f"{m}_cutoff": _cutoff_for(plan, m).strftime("%H:%M") for m in MEAL_TYPES},
+        **{f"{m}_time": (getattr(plan, f"{m}_time").strftime("%H:%M")
+                         if getattr(plan, f"{m}_time", None) else None) for m in MEAL_TYPES},
+        "guest_meal_charge": float(plan.guest_meal_charge or 0),
+        "per_meal_cost": float(plan.per_meal_cost or 0),
+        "effective_guest_charge": _guest_unit_charge(plan),
+    }, message="Cut-off settings loaded")
+
+
+@food_bp.route("/settings/cutoffs", methods=["PUT"])
+@role_required(["owner", "staff"])
+def update_cutoff_settings():
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    data = request.get_json() or {}
+    plan = _meal_plan_or_default(pg_id)
+    for meal in MEAL_TYPES:
+        value = data.get(f"{meal}_cutoff")
+        if value:
+            try:
+                parsed = datetime.datetime.strptime(str(value).strip(), "%H:%M").time()
+            except ValueError:
+                return error_response(message=f"{meal}_cutoff must be HH:MM", status_code=400)
+            setattr(plan, f"{meal}_cutoff", parsed)
+    if data.get("guest_meal_charge") is not None:
+        try:
+            charge = float(data["guest_meal_charge"])
+        except (TypeError, ValueError):
+            return error_response(message="guest_meal_charge must be a number", status_code=400)
+        if charge < 0:
+            return error_response(message="guest_meal_charge cannot be negative", status_code=400)
+        plan.guest_meal_charge = charge
+    log_audit(user, "cutoffs_updated", "meal_plan", plan.id,
+              "Meal confirmation cut-off settings updated", pg_id=pg_id)
+    db.session.commit()
+    return get_cutoff_settings()
+
+
+@food_bp.route("/menu/week", methods=["PUT"])
+@role_required(["owner", "staff"])
+def save_menu_week():
+    """Save the full 7-day menu grid in one call: {days: [{day_of_week, ...}]}"""
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    days = (request.get_json() or {}).get("days") or []
+    if not isinstance(days, list) or not days:
+        return error_response(message="days list is required", status_code=400)
+    saved = []
+    for entry in days:
+        try:
+            dow = int(entry.get("day_of_week"))
+        except (TypeError, ValueError):
+            return error_response(message="Each day needs day_of_week 0-6", status_code=400)
+        if dow < 0 or dow > 6:
+            return error_response(message="day_of_week must be 0 (Mon) to 6 (Sun)", status_code=400)
+        menu = WeeklyFoodMenu.query.filter_by(
+            pg_id=pg_id, day_of_week=dow, deleted_at=None).first()
+        if not menu:
+            menu = WeeklyFoodMenu(pg_id=pg_id, day_of_week=dow)
+            db.session.add(menu)
+        for field in ("breakfast_items", "lunch_items", "dinner_items"):
+            if field in entry:
+                setattr(menu, field, (entry.get(field) or "").strip() or None)
+        saved.append(menu)
+    log_audit(user, "menu_updated", "weekly_menu", pg_id,
+              f"Weekly menu saved ({len(saved)} day(s))", pg_id=pg_id)
+    db.session.commit()
+    schema = WeeklyFoodMenuSchema(many=True)
+    return success_response(data=schema.dump(saved), message="Weekly menu saved")

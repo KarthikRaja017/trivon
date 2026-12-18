@@ -27,6 +27,7 @@ class CreateInvoiceSchema(Schema):
     meal_amount = fields.Float(required=False, missing=0.0)
     other_charges = fields.Float(required=False, missing=0.0)
     discount = fields.Float(required=False, missing=0.0)
+    late_fee = fields.Float(required=False, missing=0.0)
     due_date = fields.Date(required=True)
     notes = fields.Str(allow_none=True, required=False)
 
@@ -118,7 +119,9 @@ class SecurityDepositSchema(Schema):
     created_at = fields.DateTime(dump_only=True)
 
 class RefundDepositSchema(Schema):
-    refund_amount = fields.Float(required=True)
+    class Meta:
+        unknown = EXCLUDE
+    refund_amount = fields.Float(required=False, missing=None, allow_none=True)
     refund_date = fields.Date(required=True)
     deduction_reason = fields.Str(required=False, allow_none=True)
 
@@ -130,6 +133,9 @@ class FinancialSettingsSchema(Schema):
     pg_id = fields.Str(dump_only=True)
     default_rent_due_day = fields.Int(required=False, missing=5)
     late_fee_percent = fields.Float(required=False, missing=0.0)
+    late_fee_type = fields.Str(required=False, missing="percent")
+    late_fee_flat = fields.Float(required=False, missing=0.0)
+    grace_days = fields.Int(required=False, missing=0)
     tax_percent = fields.Float(required=False, missing=0.0)
     show_net_profit = fields.Bool(required=False, missing=True)
     show_pending_dues = fields.Bool(required=False, missing=True)

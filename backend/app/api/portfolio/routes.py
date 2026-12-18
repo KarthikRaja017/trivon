@@ -70,14 +70,33 @@ def create_property():
             total_beds=int(data.get("total_beds", 0)),
             amenities=data.get("amenities", [])
         )
+        new_pg.approval_status = "active"  # owner self-serve creation
         db.session.add(new_pg)
         db.session.flush() # Populate ID
+
+        # Optional room setup: generate room rows so occupancy is real.
+        if data.get("generate_rooms") and new_pg.total_rooms > 0:
+            from app.models.room import Room
+            floors = max(1, new_pg.total_floors)
+            beds_per_room = max(1, -(-new_pg.total_beds // new_pg.total_rooms)) if new_pg.total_beds else 1
+            rent = int(data.get("default_monthly_rent") or 0)
+            for i in range(min(new_pg.total_rooms, 500)):
+                floor = (i % floors) + 1
+                db.session.add(Room(
+                    pg_id=new_pg.id, room_number=f"{floor}{i // floors + 1:02d}",
+                    floor=floor, room_type="double" if beds_per_room == 2 else
+                    ("single" if beds_per_room == 1 else "dormitory"),
+                    total_beds=beds_per_room, occupied_beds=0,
+                    monthly_rent=rent, amenities=[], status="available"))
 
         # Auto-associate if the user doesn't have an active PG
         if not user.pg_id:
             user.pg_id = new_pg.id
             db.session.add(user)
 
+        from app.utils.audit import log_audit
+        log_audit(user, "property.created", "property", new_pg.id,
+                  f"Property created: {new_pg.name}", pg_id=new_pg.id)
         db.session.commit()
 
         return created_response(
@@ -119,6 +138,8 @@ def select_property():
     # (Optional: If they are staff/resident, they are linked to it, but selection is usually for owners)
     if user.role == "owner" and pg.owner_id != user_id:
         return error_response(message="Access forbidden: You do not own this property", status_code=403)
+    if user.role != "owner" and user.pg_id != pg.id:
+        return error_response(message="Access forbidden: You are not a member of this property", status_code=403)
 
     try:
         user.pg_id = pg.id
@@ -242,3 +263,88 @@ def update_property(pg_id):
             errors={"error": str(e)},
             status_code=500
         )
+
+
+# ------------------------------------------------------------ aggregates
+from datetime import date as _date
+
+from sqlalchemy import func as _func
+
+from app.models.financials import RentInvoice, RentPayment
+from app.models.maintenance import MaintenanceRequest
+from app.models.resident import ResidentProfile
+from app.models.room import Room
+
+
+def _property_metrics(pg):
+    today = _date.today()
+    room_agg = db.session.query(
+        _func.coalesce(_func.sum(Room.total_beds), 0),
+        _func.coalesce(_func.sum(Room.occupied_beds), 0),
+        _func.count(Room.id),
+    ).filter(Room.pg_id == pg.id, Room.deleted_at.is_(None)).one()
+    total_beds = int(room_agg[0]) or pg.total_beds or 0
+    occupied = int(room_agg[1])
+    collected = float(db.session.query(_func.coalesce(_func.sum(RentPayment.amount_paid), 0)).filter(
+        RentPayment.pg_id == pg.id, RentPayment.deleted_at.is_(None),
+        _func.extract('month', RentPayment.payment_date) == today.month,
+        _func.extract('year', RentPayment.payment_date) == today.year).scalar() or 0)
+    billed = float(db.session.query(_func.coalesce(_func.sum(RentInvoice.total_amount), 0)).filter(
+        RentInvoice.pg_id == pg.id, RentInvoice.billing_month == today.month,
+        RentInvoice.billing_year == today.year, RentInvoice.deleted_at.is_(None),
+        RentInvoice.status.notin_(["cancelled", "waived"])).scalar() or 0)
+    open_tickets = MaintenanceRequest.query.filter(
+        MaintenanceRequest.pg_id == pg.id,
+        MaintenanceRequest.status.in_(["open", "assigned", "in_progress", "on_hold"]),
+        MaintenanceRequest.deleted_at.is_(None)).count()
+    residents = ResidentProfile.query.filter_by(
+        pg_id=pg.id, status="active", deleted_at=None).count()
+    return {
+        **pg.to_dict(),
+        "rooms_count": int(room_agg[2]),
+        "beds": total_beds, "occupied_beds": occupied,
+        "occupancy_rate": round(occupied / total_beds * 100) if total_beds else 0,
+        "active_residents": residents,
+        "collected_this_month": collected, "billed_this_month": billed,
+        "open_tickets": open_tickets,
+    }
+
+
+@portfolio_bp.route('/summary', methods=['GET'])
+@owner_required
+def portfolio_summary():
+    """GET /api/portfolio/summary — owner's properties with real metrics."""
+    user_id = get_jwt_identity()
+    properties = PGProperty.query.filter_by(
+        owner_id=user_id, deleted_at=None).order_by(PGProperty.created_at.asc()).all()
+    rows = [_property_metrics(p) for p in properties]
+    totals = {
+        "properties": len(rows),
+        "beds": sum(r["beds"] for r in rows),
+        "occupied_beds": sum(r["occupied_beds"] for r in rows),
+        "active_residents": sum(r["active_residents"] for r in rows),
+        "collected_this_month": sum(r["collected_this_month"] for r in rows),
+        "billed_this_month": sum(r["billed_this_month"] for r in rows),
+        "open_tickets": sum(r["open_tickets"] for r in rows),
+    }
+    totals["occupancy_rate"] = (round(totals["occupied_beds"] / totals["beds"] * 100)
+                                if totals["beds"] else 0)
+    return success_response(data={"totals": totals, "properties": rows})
+
+
+@portfolio_bp.route('/<pg_id>/summary', methods=['GET'])
+@owner_required
+def property_summary(pg_id):
+    """GET /api/portfolio/<pg_id>/summary — drill-down, owner-isolated."""
+    pg = PGProperty.query.filter_by(
+        id=pg_id, owner_id=get_jwt_identity(), deleted_at=None).first()
+    if not pg:
+        return error_response(message="PG property not found", status_code=404)
+    floors = db.session.query(
+        Room.floor, _func.coalesce(_func.sum(Room.total_beds), 0),
+        _func.coalesce(_func.sum(Room.occupied_beds), 0), _func.count(Room.id),
+    ).filter(Room.pg_id == pg.id, Room.deleted_at.is_(None)).group_by(Room.floor).order_by(Room.floor).all()
+    data = _property_metrics(pg)
+    data["floors"] = [{"floor": int(f[0]), "beds": int(f[1]), "occupied": int(f[2]),
+                       "rooms": int(f[3])} for f in floors]
+    return success_response(data=data)

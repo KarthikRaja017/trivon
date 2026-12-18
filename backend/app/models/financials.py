@@ -151,6 +151,7 @@ class SecurityDeposit(BaseModel):
     status = db.Column(db.String(20), default="held", nullable=False) # held, partially_refunded, fully_refunded
     
     refund_amount = db.Column(db.Numeric(10, 2), default=0.00, nullable=False)
+    deduction_amount = db.Column(db.Numeric(10, 2), default=0.00, nullable=False)
     refund_date = db.Column(db.Date, nullable=True)
     deduction_reason = db.Column(db.Text, nullable=True)
 
@@ -162,6 +163,8 @@ class SecurityDeposit(BaseModel):
         data = super().to_dict()
         data["amount"] = float(self.amount)
         data["refund_amount"] = float(self.refund_amount)
+        data["deduction_amount"] = float(self.deduction_amount or 0)
+        data["balance"] = round(float(self.amount) - float(self.refund_amount) - float(self.deduction_amount or 0), 2)
         if self.paid_date:
             data["paid_date"] = self.paid_date.isoformat()
         if self.refund_date:
@@ -178,6 +181,9 @@ class FinancialSettings(BaseModel):
     
     default_rent_due_day = db.Column(db.Integer, default=5, nullable=False) # 5th of the month
     late_fee_percent = db.Column(db.Numeric(5, 2), default=0.00, nullable=False)
+    late_fee_type = db.Column(db.String(10), default="percent", nullable=False)  # percent | flat
+    late_fee_flat = db.Column(db.Numeric(10, 2), default=0.00, nullable=False)
+    grace_days = db.Column(db.Integer, default=0, nullable=False)
     tax_percent = db.Column(db.Numeric(5, 2), default=0.00, nullable=False)
     
     # Customization flags for summary
@@ -196,6 +202,7 @@ class FinancialSettings(BaseModel):
     def to_dict(self) -> dict:
         data = super().to_dict()
         data["late_fee_percent"] = float(self.late_fee_percent)
+        data["late_fee_flat"] = float(self.late_fee_flat or 0)
         data["tax_percent"] = float(self.tax_percent)
         data["owner_upi_id"] = self.owner_upi_id
         data["owner_upi_name"] = self.owner_upi_name

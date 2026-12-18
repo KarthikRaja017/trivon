@@ -235,3 +235,294 @@ def get_dashboard_summary():
         "mealSummary": meal_summary,
         "liveStocks": live_stocks
     })
+
+
+# ============================================================
+# Today's operations board + owner home aggregate + settings
+# (industrial rebuild; dashboard-summary above kept for compat)
+# ============================================================
+from datetime import date as _date
+
+from app.models.audit import AuditLog
+from app.models.financials import FinancialSettings, RentPayment
+from app.models.food import GuestMealRequest, MealToken
+from app.models.resident_experience import PackageLog, PropertySettings  # noqa: F401
+from app.models.security import CurfewRequest, GatePass, SosEvent, VisitorLog
+from app.models.staff import StaffAttendance, StaffLeave
+from app.utils.audit import log_audit
+from app.utils.decorators import pg_member_required
+
+OPEN_TICKETS = ["open", "assigned", "in_progress", "on_hold"]
+UNPAID = ["draft", "sent", "partially_paid", "overdue"]
+
+
+def _scope_pg_ids(user, requested):
+    """(pg_ids, pg_or_None, error_response). Owner may pass pg_id=all."""
+    if user.role == "owner":
+        owned = PGProperty.query.filter_by(owner_id=user.id, deleted_at=None).all()
+        if requested and requested != "all":
+            pg = next((p for p in owned if p.id == requested), None)
+            if not pg:
+                return None, None, error_response(message="PG not found", status_code=404)
+            return [pg.id], pg, None
+        if requested == "all":
+            return [p.id for p in owned], None, None
+        pg = next((p for p in owned if p.id == user.pg_id), owned[0] if owned else None)
+        return ([pg.id] if pg else []), pg, None
+    if not user.pg_id or (requested and requested not in ("all", user.pg_id)):
+        return None, None, error_response(message="Active PG association required", status_code=403)
+    pg = PGProperty.query.filter_by(id=user.pg_id, deleted_at=None).first()
+    return ([pg.id] if pg else []), pg, None
+
+
+def _invoice_balance(inv):
+    paid = db.session.query(func.coalesce(func.sum(RentPayment.amount_paid), 0)).filter(
+        RentPayment.invoice_id == inv.id, RentPayment.deleted_at.is_(None)).scalar() or 0
+    return max(0.0, float(inv.total_amount) - float(paid)), float(paid)
+
+
+@operations_bp.route('/today', methods=['GET'])
+@role_required(["owner", "staff"])
+def operations_today():
+    """GET /api/operations/today?pg_id= — operations board + owner home."""
+    user = User.query.get(get_jwt_identity())
+    if not user or not user.is_active:
+        return error_response(message="User not found or inactive", status_code=403)
+    pg_ids, pg, err = _scope_pg_ids(user, request.args.get('pg_id'))
+    if err:
+        return err
+    today = _date.today()
+    if not pg_ids:
+        return success_response(data={"isEmpty": True})
+
+    rooms = db.session.query(
+        func.coalesce(func.sum(Room.total_beds), 0),
+        func.coalesce(func.sum(Room.occupied_beds), 0),
+    ).filter(Room.pg_id.in_(pg_ids), Room.deleted_at.is_(None)).one()
+    total_beds, occupied = int(rooms[0]), int(rooms[1])
+    if total_beds == 0:  # rooms not set up yet: fall back to declared beds
+        total_beds = int(db.session.query(func.coalesce(func.sum(PGProperty.total_beds), 0))
+                         .filter(PGProperty.id.in_(pg_ids)).scalar() or 0)
+    active_residents = ResidentProfile.query.filter(
+        ResidentProfile.pg_id.in_(pg_ids), ResidentProfile.status == 'active',
+        ResidentProfile.deleted_at.is_(None)).count()
+
+    # This month billed vs collected (payments actually received).
+    billed = float(db.session.query(func.coalesce(func.sum(RentInvoice.total_amount), 0)).filter(
+        RentInvoice.pg_id.in_(pg_ids), RentInvoice.billing_month == today.month,
+        RentInvoice.billing_year == today.year, RentInvoice.deleted_at.is_(None),
+        RentInvoice.status.notin_(["cancelled", "waived"])).scalar() or 0)
+    collected = float(db.session.query(func.coalesce(func.sum(RentPayment.amount_paid), 0)).filter(
+        RentPayment.pg_id.in_(pg_ids), RentPayment.deleted_at.is_(None),
+        func.extract('month', RentPayment.payment_date) == today.month,
+        func.extract('year', RentPayment.payment_date) == today.year).scalar() or 0)
+
+    tickets = MaintenanceRequest.query.filter(
+        MaintenanceRequest.pg_id.in_(pg_ids),
+        MaintenanceRequest.status.in_(OPEN_TICKETS),
+        MaintenanceRequest.deleted_at.is_(None)).all()
+    breached = [t for t in tickets if t.sla_breached()]
+
+    meals = {}
+    for meal in ("breakfast", "lunch", "dinner"):
+        rows = MealToken.query.filter_by(date=today, meal_type=meal, deleted_at=None).filter(
+            MealToken.pg_id.in_(pg_ids)).all()
+        meals[meal] = {
+            "expected": sum(1 for r in rows if r.status in ("pending", "claimed")),
+            "claimed": sum(1 for r in rows if r.status == "claimed"),
+            "skipped": sum(1 for r in rows if r.status == "cancelled"),
+        }
+
+    unpaid = RentInvoice.query.filter(
+        RentInvoice.pg_id.in_(pg_ids), RentInvoice.status.in_(UNPAID),
+        RentInvoice.deleted_at.is_(None)).all()
+    due_today, overdue = [], []
+    for inv in unpaid:
+        balance, _ = _invoice_balance(inv)
+        if balance <= 0:
+            continue
+        item = {**inv.to_dict(), "balance": balance}
+        profile = ResidentProfile.query.get(inv.resident_id)
+        ru = User.query.get(profile.user_id) if profile else None
+        item["resident_name"] = ru.name if ru else "Unknown"
+        if inv.due_date == today:
+            due_today.append(item)
+        elif inv.due_date < today:
+            overdue.append(item)
+    overdue.sort(key=lambda i: i["due_date"])
+
+    visitors_inside = VisitorLog.query.filter(
+        VisitorLog.pg_id.in_(pg_ids), VisitorLog.status == "checked_in",
+        VisitorLog.deleted_at.is_(None)).count()
+    staff_total = StaffProfile.query.filter(
+        StaffProfile.pg_id.in_(pg_ids), StaffProfile.status == 'active',
+        StaffProfile.deleted_at.is_(None)).count()
+    staff_present = StaffAttendance.query.filter(
+        StaffAttendance.pg_id.in_(pg_ids), StaffAttendance.attendance_date == today,
+        StaffAttendance.status.in_(["present", "half_day"]),
+        StaffAttendance.deleted_at.is_(None)).count()
+    staff_marked = StaffAttendance.query.filter(
+        StaffAttendance.pg_id.in_(pg_ids), StaffAttendance.attendance_date == today,
+        StaffAttendance.deleted_at.is_(None)).count()
+
+    approvals = {
+        "gate_passes": GatePass.query.filter(
+            GatePass.pg_id.in_(pg_ids), GatePass.status == "pending",
+            GatePass.deleted_at.is_(None)).count(),
+        "curfews": CurfewRequest.query.join(ResidentProfile).filter(
+            ResidentProfile.pg_id.in_(pg_ids), CurfewRequest.status == "pending",
+            CurfewRequest.deleted_at.is_(None)).count(),
+        "guest_meals": GuestMealRequest.query.filter(
+            GuestMealRequest.pg_id.in_(pg_ids), GuestMealRequest.status == "pending",
+            GuestMealRequest.deleted_at.is_(None)).count(),
+        "staff_leave": StaffLeave.query.filter(
+            StaffLeave.pg_id.in_(pg_ids), StaffLeave.status == "pending",
+            StaffLeave.deleted_at.is_(None)).count(),
+        "sos_open": SosEvent.query.filter(
+            SosEvent.pg_id.in_(pg_ids), SosEvent.status == "open",
+            SosEvent.deleted_at.is_(None)).count(),
+        "packages_waiting": PackageLog.query.filter(
+            PackageLog.pg_id.in_(pg_ids), PackageLog.status == "received",
+            PackageLog.deleted_at.is_(None)).count(),
+    }
+    activity = (AuditLog.query.filter(AuditLog.pg_id.in_(pg_ids))
+                .order_by(AuditLog.created_at.desc()).limit(10).all())
+
+    return success_response(data={
+        "pg_name": pg.name if pg else "All Properties",
+        "pg_id": pg.id if pg else None,
+        "kpis": {
+            "occupancy_rate": round(occupied / total_beds * 100) if total_beds else 0,
+            "occupied_beds": occupied, "total_beds": total_beds,
+            "active_residents": active_residents,
+            "billed_this_month": billed, "collected_this_month": collected,
+            "open_tickets": len(tickets), "breached_tickets": len(breached),
+            "meals_today_expected": sum(m["expected"] for m in meals.values()),
+            "meals_today_claimed": sum(m["claimed"] for m in meals.values()),
+        },
+        "meals": meals,
+        "tickets": {"open": len(tickets), "breached": len(breached),
+                    "breached_list": [t.to_dict() for t in breached[:5]],
+                    "open_list": [t.to_dict() for t in
+                                  sorted(tickets, key=lambda t: t.created_at, reverse=True)[:5]]},
+        "visitors_inside": visitors_inside,
+        "dues": {"due_today_count": len(due_today),
+                 "due_today_amount": sum(i["balance"] for i in due_today),
+                 "overdue_count": len(overdue),
+                 "overdue_amount": sum(i["balance"] for i in overdue),
+                 "overdue_list": overdue[:5]},
+        "staff": {"present_today": staff_present, "marked_today": staff_marked,
+                  "active_total": staff_total},
+        "approvals": approvals,
+        "recent_activity": [a.to_dict() for a in activity],
+    })
+
+
+# ------------------------------------------------------------ settings
+def _settings_payload(pg):
+    fin = FinancialSettings.query.filter_by(pg_id=pg.id, deleted_at=None).first()
+    prop = PropertySettings.query.filter_by(pg_id=pg.id, deleted_at=None).first()
+    trial_days_left = None
+    if pg.subscription_end_date:
+        trial_days_left = (pg.subscription_end_date.date() - _date.today()).days
+    return {
+        "property": pg.to_dict(),
+        "rules": prop.rules if prop else None,
+        "billing": {
+            "default_rent_due_day": fin.default_rent_due_day if fin else 5,
+            "late_fee_percent": float(fin.late_fee_percent) if fin else 0,
+            "tax_percent": float(fin.tax_percent) if fin else 0,
+            "owner_upi_id": fin.owner_upi_id if fin else None,
+            "owner_upi_name": fin.owner_upi_name if fin else None,
+            "grace_days": prop.grace_days if prop else 3,
+            "electricity_rate": float(prop.electricity_rate) if prop else 0,
+        },
+        "meal_cutoffs": {
+            "breakfast_cutoff": prop.breakfast_cutoff if prop else "21:00",
+            "lunch_cutoff": prop.lunch_cutoff if prop else "09:00",
+            "dinner_cutoff": prop.dinner_cutoff if prop else "15:00",
+        },
+        "subscription": {
+            "plan": pg.subscription_plan,
+            "start_date": pg.subscription_start_date.isoformat() if pg.subscription_start_date else None,
+            "end_date": pg.subscription_end_date.isoformat() if pg.subscription_end_date else None,
+            "days_left": trial_days_left,
+            "billing_connected": False,
+        },
+    }
+
+
+@operations_bp.route('/settings', methods=['GET'])
+@pg_member_required
+def get_settings():
+    user = User.query.get(get_jwt_identity())
+    if not user or not user.is_active:
+        return error_response(message="User not found or inactive", status_code=403)
+    pg_ids, pg, err = _scope_pg_ids(user, request.args.get('pg_id'))
+    if err:
+        return err
+    if not pg:
+        return error_response(message="Select a property first", status_code=400)
+    return success_response(data=_settings_payload(pg))
+
+
+@operations_bp.route('/settings', methods=['PUT'])
+@role_required(["owner"])
+def update_settings():
+    """Owner-only. Writes PG fields, FinancialSettings (same table the
+    financials settings API uses) and PropertySettings."""
+    user = User.query.get(get_jwt_identity())
+    data = request.get_json() or {}
+    pg_ids, pg, err = _scope_pg_ids(user, data.get('pg_id') or request.args.get('pg_id'))
+    if err:
+        return err
+    if not pg:
+        return error_response(message="Select a property first", status_code=400)
+
+    prop_in = data.get("property") or {}
+    for field in ("name", "address", "city", "pincode"):
+        if prop_in.get(field):
+            setattr(pg, field, str(prop_in[field]).strip())
+    if isinstance(prop_in.get("amenities"), list):
+        pg.amenities = [str(a).strip() for a in prop_in["amenities"] if str(a).strip()]
+
+    prop = PropertySettings.query.filter_by(pg_id=pg.id, deleted_at=None).first()
+    if not prop:
+        prop = PropertySettings(pg_id=pg.id)
+        db.session.add(prop)
+    if "rules" in data:
+        prop.rules = (data.get("rules") or "").strip() or None
+    billing = data.get("billing") or {}
+    if "grace_days" in billing:
+        prop.grace_days = max(0, min(31, int(billing["grace_days"] or 0)))
+    if "electricity_rate" in billing:
+        prop.electricity_rate = max(0, float(billing["electricity_rate"] or 0))
+    cutoffs = data.get("meal_cutoffs") or {}
+    for field in ("breakfast_cutoff", "lunch_cutoff", "dinner_cutoff"):
+        if cutoffs.get(field):
+            value = str(cutoffs[field]).strip()
+            try:
+                datetime.strptime(value, "%H:%M")
+            except ValueError:
+                return error_response(message=f"{field} must be HH:MM", status_code=400)
+            setattr(prop, field, value)
+
+    fin = FinancialSettings.query.filter_by(pg_id=pg.id, deleted_at=None).first()
+    if not fin:
+        fin = FinancialSettings(pg_id=pg.id)
+        db.session.add(fin)
+    if "default_rent_due_day" in billing:
+        fin.default_rent_due_day = max(1, min(28, int(billing["default_rent_due_day"] or 5)))
+    if "late_fee_percent" in billing:
+        fin.late_fee_percent = max(0, float(billing["late_fee_percent"] or 0))
+    if "tax_percent" in billing:
+        fin.tax_percent = max(0, float(billing["tax_percent"] or 0))
+    if "owner_upi_id" in billing:
+        fin.owner_upi_id = (billing.get("owner_upi_id") or "").strip() or None
+    if "owner_upi_name" in billing:
+        fin.owner_upi_name = (billing.get("owner_upi_name") or "").strip() or None
+
+    log_audit(user, "settings.updated", "property", pg.id,
+              f"Settings updated for {pg.name}", pg_id=pg.id)
+    db.session.commit()
+    return success_response(data=_settings_payload(pg), message="Settings saved")
