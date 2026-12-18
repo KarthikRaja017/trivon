@@ -6,16 +6,12 @@ import { Users, MoreVertical, ShieldCheck, Mail, Plus, Edit2, Trash2, Eye } from
 import AddOwnerModal from "../../../../components/superadmin/AddOwnerModal";
 import EditOwnerModal from "../../../../components/superadmin/EditOwnerModal";
 import ViewOwnerModal from "../../../../components/superadmin/ViewOwnerModal";
+import { useQueryClient } from "@tanstack/react-query";
+import { fetchOwners as fetchOwnerList, startViewAs, type OwnerSummary } from "../../../../lib/superadmin";
+import { titleCase } from "../../../../lib/format";
+import { Loader2 } from "lucide-react";
 
-interface Owner {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  is_active: boolean;
-  created_at: string;
-  pg_count: number;
-}
+type Owner = OwnerSummary;
 
 export default function OwnersAdminPage() {
   const [owners, setOwners] = useState<Owner[]>([]);
@@ -26,14 +22,26 @@ export default function OwnersAdminPage() {
   const [editingOwnerId, setEditingOwnerId] = useState<string | null>(null);
   const [viewingOwnerId, setViewingOwnerId] = useState<string | null>(null);
   const [deletingOwnerId, setDeletingOwnerId] = useState<string | null>(null);
+  const [viewingAsId, setViewingAsId] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+
+  const openOwnerScreens = async (owner: Owner) => {
+    if (viewingAsId) return;
+    setViewingAsId(owner.id);
+    setLoadError(null);
+    try {
+      queryClient.clear();
+      await startViewAs(owner); // lands on the owner's exact dashboard
+    } catch {
+      setViewingAsId(null);
+      setLoadError(`Could not open ${owner.name}'s screens. Please retry.`);
+    }
+  };
 
   const fetchOwners = async () => {
     setLoadError(null);
     try {
-      const res = await api.get("/superadmin/owners");
-      if (res.data.success) {
-        setOwners(res.data.data);
-      }
+      setOwners(await fetchOwnerList());
     } catch (err) {
       console.error(err);
       setLoadError("Owners could not be loaded. Please retry.");
@@ -135,8 +143,10 @@ export default function OwnersAdminPage() {
               <tr>
                 <th className="px-6 py-4">Owner Profile</th>
                 <th className="px-6 py-4">Contact</th>
+                <th className="px-6 py-4">Plan</th>
                 <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4">Total PGs</th>
+                <th className="px-6 py-4">Properties</th>
+                <th className="px-6 py-4">Residents</th>
                 <th className="px-6 py-4">Joined On</th>
                 <th className="px-6 py-4 text-right">Actions</th>
               </tr>
@@ -144,7 +154,7 @@ export default function OwnersAdminPage() {
             <tbody className="divide-y divide-border/80">
               {owners.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-textMuted font-medium">
+                  <td colSpan={8} className="px-6 py-8 text-center text-textMuted font-medium">
                     No owners registered yet.
                   </td>
                 </tr>
@@ -162,25 +172,41 @@ export default function OwnersAdminPage() {
                     <td className="px-6 py-4">
                       <div className="flex flex-col gap-1">
                         <span className="flex items-center gap-1.5 text-textSecondary"><Mail size={12}/> {o.email}</span>
-                        <span className="text-textSecondary text-xs">{o.phone}</span>
+                        {o.phone && <span className="text-textSecondary text-xs">{o.phone}</span>}
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      {o.is_active ? (
+                      {o.plan ? <span className="badge-saffron">{titleCase(o.plan)}</span> : <span className="text-textMuted">—</span>}
+                    </td>
+                    <td className="px-6 py-4">
+                      {(o.subscriptionStatus ?? "").toLowerCase() === "active" || o.isActive ? (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EDFDF3] text-[#34C759] text-[10px] font-black uppercase tracking-widest border border-[#34C759]/20">
-                          <ShieldCheck size={12} /> Active
+                          <ShieldCheck size={12} /> {o.subscriptionStatus ? titleCase(o.subscriptionStatus) : "Active"}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#FFF1F0] text-[#FF3B30] text-[10px] font-black uppercase tracking-widest border border-[#FF3B30]/20">
-                          Blocked
+                          {o.subscriptionStatus ? titleCase(o.subscriptionStatus) : "Blocked"}
                         </span>
                       )}
                     </td>
-                    <td className="px-6 py-4 font-bold text-textSecondary">{o.pg_count} Properties</td>
+                    <td className="px-6 py-4 font-bold text-textSecondary">{o.propertiesCount ?? "—"}</td>
+                    <td className="px-6 py-4 font-bold text-textSecondary">{o.residentsCount ?? "—"}</td>
                     <td className="px-6 py-4 text-textSecondary">
-                      {new Date(o.created_at).toLocaleDateString()}
+                      {o.createdAt ? new Date(o.createdAt).toLocaleDateString("en-IN") : "—"}
                     </td>
                     <td className="px-6 py-4 text-right relative">
+                      <button
+                        type="button"
+                        disabled={!!viewingAsId}
+                        onClick={() => openOwnerScreens(o)}
+                        title={`Open ${o.name}'s exact screens and data`}
+                        className="btn-secondary btn-sm mr-1 align-middle"
+                      >
+                        {viewingAsId === o.id
+                          ? <Loader2 size={13} className="animate-spin" aria-hidden />
+                          : <Eye size={13} aria-hidden />}
+                        View screens
+                      </button>
                       <button 
                         onClick={() => setActiveDropdown(activeDropdown === o.id ? null : o.id)}
                         className="p-1.5 text-textSecondary hover:text-textPrimary hover:bg-hoverBg rounded-lg transition-colors outline-none"
@@ -192,6 +218,12 @@ export default function OwnersAdminPage() {
                         <>
                           <div className="fixed inset-0 z-10" onClick={() => setActiveDropdown(null)} />
                           <div className="absolute right-8 top-8 z-20 w-40 bg-white border border-border shadow-lg rounded-xl overflow-hidden py-1 animate-fadeIn text-left">
+                            <button
+                              onClick={() => { setActiveDropdown(null); openOwnerScreens(o); }}
+                              className="w-full px-4 py-2 text-xs font-bold text-violet2-600 hover:bg-violet2-50 transition-colors flex items-center gap-2"
+                            >
+                              <Eye size={14} /> View Screens
+                            </button>
                             <button 
                               onClick={() => { setActiveDropdown(null); setViewingOwnerId(o.id); }}
                               className="w-full px-4 py-2 text-xs font-bold text-textSecondary hover:bg-hoverBg hover:text-primary transition-colors flex items-center gap-2"

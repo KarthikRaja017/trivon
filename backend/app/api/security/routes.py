@@ -1,7 +1,7 @@
 import random
 from datetime import datetime, date, time, timedelta
 from flask import Blueprint, request
-from flask_jwt_extended import jwt_required, get_jwt, get_jwt_identity
+from flask_jwt_extended import jwt_required
 from app.extensions import db
 from app.models.user import User
 from app.models.resident import ResidentProfile
@@ -9,11 +9,12 @@ from app.models.security import VisitorLog, AccessLog, CurfewRequest, GatePass, 
 from app.utils.responses import success_response, error_response, created_response
 from app.utils.decorators import pg_member_required, role_required
 from app.utils.audit import log_audit
+from app.utils.context import effective_user_id, effective_role
 
 security_bp = Blueprint('security', __name__)
 
 def get_current_user_and_pg():
-    user_id = get_jwt_identity()
+    user_id = effective_user_id()
     user = User.query.get(user_id)
     if not user or user.deleted_at is not None or not user.is_active:
         return None, None
@@ -37,8 +38,7 @@ def permissions():
     if not user:
         return error_response(message="Active session required", status_code=401)
         
-    claims = get_jwt()
-    role = claims.get("role", "resident")
+    role = effective_role() or "resident"
     
     # Define module accessibility lists based on role
     accessible_modules = []

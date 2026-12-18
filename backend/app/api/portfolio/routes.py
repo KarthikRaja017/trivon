@@ -1,11 +1,12 @@
 from flask import Blueprint, request
 from datetime import datetime
-from flask_jwt_extended import jwt_required, get_jwt_identity
+from flask_jwt_extended import jwt_required
 from app.extensions import db
 from app.models.pg_property import PGProperty
 from app.models.user import User
 from app.utils.responses import success_response, error_response, created_response
 from app.utils.decorators import owner_required
+from app.utils.context import effective_user_id
 
 portfolio_bp = Blueprint('portfolio', __name__)
 
@@ -23,7 +24,7 @@ def list_properties():
     GET /api/portfolio
     Retrieves all PG properties owned by the current authenticated owner.
     """
-    user_id = get_jwt_identity()
+    user_id = effective_user_id()
     properties = PGProperty.query.filter(
         PGProperty.owner_id == user_id,
         PGProperty.deleted_at.is_(None)
@@ -41,7 +42,7 @@ def create_property():
     Creates a new PG property. If the user doesn't have an active PG associated,
     automatically activates this new property.
     """
-    user_id = get_jwt_identity()
+    user_id = effective_user_id()
     user = User.query.get(user_id)
     if not user:
         return error_response(message="User not found", status_code=404)
@@ -118,7 +119,7 @@ def select_property():
     POST /api/portfolio/select
     Updates the current user's active pg_id selection.
     """
-    user_id = get_jwt_identity()
+    user_id = effective_user_id()
     user = User.query.get(user_id)
     if not user:
         return error_response(message="User not found", status_code=404)
@@ -165,7 +166,7 @@ def deselect_property():
     POST /api/portfolio/deselect
     Clears the current user's active pg_id selection.
     """
-    user_id = get_jwt_identity()
+    user_id = effective_user_id()
     user = User.query.get(user_id)
     if not user:
         return error_response(message="User not found", status_code=404)
@@ -194,7 +195,7 @@ def delete_property(pg_id):
     DELETE /api/portfolio/<pg_id>
     Soft deletes a PG property and clears active pg_id for the owner if it matches.
     """
-    user_id = get_jwt_identity()
+    user_id = effective_user_id()
     pg = PGProperty.query.filter_by(id=pg_id, owner_id=user_id, deleted_at=None).first()
     
     if not pg:
@@ -227,7 +228,7 @@ def update_property(pg_id):
     PUT /api/portfolio/<pg_id>
     Updates an existing PG property.
     """
-    user_id = get_jwt_identity()
+    user_id = effective_user_id()
     pg = PGProperty.query.filter_by(id=pg_id, owner_id=user_id, deleted_at=None).first()
     
     if not pg:
@@ -314,7 +315,7 @@ def _property_metrics(pg):
 @owner_required
 def portfolio_summary():
     """GET /api/portfolio/summary — owner's properties with real metrics."""
-    user_id = get_jwt_identity()
+    user_id = effective_user_id()
     properties = PGProperty.query.filter_by(
         owner_id=user_id, deleted_at=None).order_by(PGProperty.created_at.asc()).all()
     rows = [_property_metrics(p) for p in properties]
@@ -337,7 +338,7 @@ def portfolio_summary():
 def property_summary(pg_id):
     """GET /api/portfolio/<pg_id>/summary — drill-down, owner-isolated."""
     pg = PGProperty.query.filter_by(
-        id=pg_id, owner_id=get_jwt_identity(), deleted_at=None).first()
+        id=pg_id, owner_id=effective_user_id(), deleted_at=None).first()
     if not pg:
         return error_response(message="PG property not found", status_code=404)
     floors = db.session.query(

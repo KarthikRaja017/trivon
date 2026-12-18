@@ -1,4 +1,5 @@
 import axios from "axios";
+import { getViewAs } from "./viewAs";
 
 /**
  * Central API client. Base URL from NEXT_PUBLIC_API_URL
@@ -11,7 +12,7 @@ const api = axios.create({
   headers: { "Content-Type": "application/json" },
 });
 
-function readAuth(): { accessToken?: string; refreshToken?: string } {
+function readAuth(): { accessToken?: string; refreshToken?: string; user?: { role?: string } } {
   try {
     const raw = localStorage.getItem("trivon_auth_storage");
     if (!raw) return {};
@@ -23,8 +24,17 @@ function readAuth(): { accessToken?: string; refreshToken?: string } {
 }
 
 api.interceptors.request.use((config) => {
-  const { accessToken } = readAuth();
+  const { accessToken, user } = readAuth();
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+  // Superadmin support mode: scope owner endpoints to the selected
+  // owner. Only for a superadmin session (a stale selection must never
+  // leak into an owner login on the same browser) and never on
+  // /superadmin/* endpoints, which must stay platform-wide.
+  const viewAs = user?.role === "superadmin" ? getViewAs() : null;
+  const url = config.url || "";
+  if (viewAs && !url.includes("/superadmin/")) {
+    config.headers["X-View-As-Owner"] = viewAs.id;
+  }
   return config;
 });
 

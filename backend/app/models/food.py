@@ -211,9 +211,9 @@ class WeeklyFoodMenu(BaseModel):
     def to_dict(self) -> dict:
         data = super().to_dict()
         data["day_of_week"] = self.day_of_week
-        data["breakfast_price"] = float(self.breakfast_price)
-        data["lunch_price"] = float(self.lunch_price)
-        data["dinner_price"] = float(self.dinner_price)
+        data["breakfast_price"] = float(self.breakfast_price or 0)
+        data["lunch_price"] = float(self.lunch_price or 0)
+        data["dinner_price"] = float(self.dinner_price or 0)
         return data
 
 

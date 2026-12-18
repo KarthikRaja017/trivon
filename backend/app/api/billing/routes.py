@@ -5,7 +5,6 @@ records. Online collection (Razorpay) is not connected yet, so paying
 online is honestly disabled; manual UPI/cash recorded by the PG is real.
 """
 from flask import Blueprint
-from flask_jwt_extended import get_jwt_identity
 
 from app.models.user import User
 from app.models.financials import RentInvoice, RentPayment, FinancialSettings
@@ -14,12 +13,13 @@ from app.api.financials.routes import (
 )
 from app.utils.responses import success_response, error_response
 from app.utils.decorators import pg_member_required
+from app.utils.context import effective_user_id
 
 billing_bp = Blueprint("billing", __name__)
 
 
 def _resident_context():
-    user = User.query.get(get_jwt_identity())
+    user = User.query.get(effective_user_id())
     if not user or not user.pg_id or user.deleted_at is not None or not user.is_active:
         return None, None
     return user, own_profile(user)

@@ -1,13 +1,14 @@
 import csv
 import io
 from flask import Blueprint, request, Response
-from flask_jwt_extended import jwt_required, get_jwt_identity
+from flask_jwt_extended import jwt_required
 from app.extensions import db
 from app.models.room import Room
 from app.models.pg_property import PGProperty
 from app.models.user import User
 from app.utils.responses import success_response, error_response, created_response
 from app.utils.decorators import owner_required
+from app.utils.context import effective_user_id
 
 rooms_bp = Blueprint('rooms', __name__)
 
@@ -20,7 +21,7 @@ def download_room_template(pg_id):
     GET /api/rooms/<pg_id>/template?rooms_per_floor=5
     Downloads a dynamic floor-aware CSV template pre-filled with room numbers.
     """
-    user_id = get_jwt_identity()
+    user_id = effective_user_id()
     pg = PGProperty.query.filter_by(id=pg_id, deleted_at=None).first()
 
     if not pg:
@@ -82,7 +83,7 @@ def bulk_upload_rooms(pg_id):
     POST /api/rooms/<pg_id>/bulk
     Accepts a CSV file and bulk-imports rooms, with row-level validation feedback.
     """
-    user_id = get_jwt_identity()
+    user_id = effective_user_id()
     pg = PGProperty.query.filter_by(id=pg_id, deleted_at=None).first()
 
     if not pg:
@@ -236,7 +237,7 @@ def get_rooms_by_pg(pg_id):
     GET /api/rooms/<pg_id>
     Retrieves all rooms for a specific PG property.
     """
-    user_id = get_jwt_identity()
+    user_id = effective_user_id()
     pg = PGProperty.query.filter_by(id=pg_id, deleted_at=None).first()
     
     if not pg:
@@ -259,7 +260,7 @@ def add_room(pg_id):
     POST /api/rooms/<pg_id>
     Adds a new room to a specific PG property.
     """
-    user_id = get_jwt_identity()
+    user_id = effective_user_id()
     pg = PGProperty.query.filter_by(id=pg_id, deleted_at=None).first()
     
     if not pg:
@@ -318,7 +319,7 @@ def update_room(pg_id, room_id):
     PUT /api/rooms/<pg_id>/<room_id>
     Updates an existing room.
     """
-    user_id = get_jwt_identity()
+    user_id = effective_user_id()
     pg = PGProperty.query.filter_by(id=pg_id, deleted_at=None).first()
     
     if not pg or pg.owner_id != user_id:
@@ -372,7 +373,7 @@ def delete_room(pg_id, room_id):
     DELETE /api/rooms/<pg_id>/<room_id>
     Deletes a room.
     """
-    user_id = get_jwt_identity()
+    user_id = effective_user_id()
     pg = PGProperty.query.filter_by(id=pg_id, deleted_at=None).first()
     
     if not pg or pg.owner_id != user_id:
@@ -417,7 +418,7 @@ from app.api.residents.occupancy import (
 
 
 def _caller():
-    user = User.query.get(get_jwt_identity())
+    user = User.query.get(effective_user_id())
     if not user or user.deleted_at is not None or not user.is_active or not user.pg_id:
         return None, None
     return user, user.pg_id

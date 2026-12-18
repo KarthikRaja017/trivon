@@ -8,7 +8,6 @@ module's GatePass/SosEvent tables (no duplicate tables).
 from datetime import date, datetime
 
 from flask import Blueprint, request
-from flask_jwt_extended import get_jwt_identity
 from sqlalchemy import func, or_
 
 from app.extensions import db
@@ -27,6 +26,7 @@ from app.models.user import User
 from app.utils.audit import log_audit
 from app.utils.decorators import pg_member_required, role_required
 from app.utils.responses import created_response, error_response, success_response
+from app.utils.context import effective_user_id
 
 resident_exp_bp = Blueprint("resident_experience", __name__)
 
@@ -35,7 +35,7 @@ UNPAID_STATUSES = ["draft", "sent", "partially_paid", "overdue"]
 
 
 def current_user():
-    user = User.query.get(get_jwt_identity())
+    user = User.query.get(effective_user_id())
     if not user or user.deleted_at is not None or not user.is_active:
         return None
     return user

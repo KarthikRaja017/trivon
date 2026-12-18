@@ -31,12 +31,12 @@ class RentInvoice(BaseModel):
 
     def to_dict(self) -> dict:
         data = super().to_dict()
-        data["rent_amount"] = float(self.rent_amount)
-        data["meal_amount"] = float(self.meal_amount)
-        data["other_charges"] = float(self.other_charges)
-        data["discount"] = float(self.discount)
-        data["late_fee"] = float(self.late_fee)
-        data["total_amount"] = float(self.total_amount)
+        data["rent_amount"] = float(self.rent_amount or 0)
+        data["meal_amount"] = float(self.meal_amount or 0)
+        data["other_charges"] = float(self.other_charges or 0)
+        data["discount"] = float(self.discount or 0)
+        data["late_fee"] = float(self.late_fee or 0)
+        data["total_amount"] = float(self.total_amount or 0)
         if self.due_date:
             data["due_date"] = self.due_date.isoformat()
         return data
@@ -70,7 +70,7 @@ class RentPayment(BaseModel):
 
     def to_dict(self) -> dict:
         data = super().to_dict()
-        data["amount_paid"] = float(self.amount_paid)
+        data["amount_paid"] = float(self.amount_paid or 0)
         data["receipt_screenshot"] = self.receipt_screenshot
         data["is_verified"] = self.is_verified
         if self.payment_date:
@@ -101,7 +101,7 @@ class OtherCharge(BaseModel):
 
     def to_dict(self) -> dict:
         data = super().to_dict()
-        data["amount"] = float(self.amount)
+        data["amount"] = float(self.amount or 0)
         if self.charge_date:
             data["charge_date"] = self.charge_date.isoformat()
         return data
@@ -130,7 +130,7 @@ class ExpenseRecord(BaseModel):
 
     def to_dict(self) -> dict:
         data = super().to_dict()
-        data["amount"] = float(self.amount)
+        data["amount"] = float(self.amount or 0)
         data["paid_by"] = self.payer.name if self.payer else "Admin"
         if self.expense_date:
             data["expense_date"] = self.expense_date.isoformat()
@@ -161,10 +161,10 @@ class SecurityDeposit(BaseModel):
 
     def to_dict(self) -> dict:
         data = super().to_dict()
-        data["amount"] = float(self.amount)
-        data["refund_amount"] = float(self.refund_amount)
+        data["amount"] = float(self.amount or 0)
+        data["refund_amount"] = float(self.refund_amount or 0)
         data["deduction_amount"] = float(self.deduction_amount or 0)
-        data["balance"] = round(float(self.amount) - float(self.refund_amount) - float(self.deduction_amount or 0), 2)
+        data["balance"] = round(float(self.amount or 0) - float(self.refund_amount or 0) - float(self.deduction_amount or 0), 2)
         if self.paid_date:
             data["paid_date"] = self.paid_date.isoformat()
         if self.refund_date:
@@ -201,9 +201,9 @@ class FinancialSettings(BaseModel):
 
     def to_dict(self) -> dict:
         data = super().to_dict()
-        data["late_fee_percent"] = float(self.late_fee_percent)
+        data["late_fee_percent"] = float(self.late_fee_percent or 0)
         data["late_fee_flat"] = float(self.late_fee_flat or 0)
-        data["tax_percent"] = float(self.tax_percent)
+        data["tax_percent"] = float(self.tax_percent or 0)
         data["owner_upi_id"] = self.owner_upi_id
         data["owner_upi_name"] = self.owner_upi_name
         return data

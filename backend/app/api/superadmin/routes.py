@@ -1,5 +1,9 @@
-from flask import Blueprint, request
-from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
+import csv
+import io
+from datetime import datetime
+
+from flask import Blueprint, request, Response
+from flask_jwt_extended import get_jwt_identity
 from sqlalchemy import func
 from app.extensions import db
 from app.models.user import User
@@ -8,6 +12,8 @@ from app.models.resident import ResidentProfile
 from app.models.owner_profile import OwnerProfile
 from app.utils.responses import success_response, error_response
 from app.utils.decorators import role_required
+from app.utils.audit import log_audit
+from app.utils.subscription import owner_plan_and_status
 
 superadmin_bp = Blueprint('superadmin', __name__)
 
@@ -27,24 +33,41 @@ def get_dashboard_stats():
         "total_residents": total_residents
     })
 
+def _owner_summary(owner):
+    properties = PGProperty.query.filter_by(
+        owner_id=owner.id, deleted_at=None).all()
+    plan, status = owner_plan_and_status(properties)
+    pg_ids = [p.id for p in properties]
+    residents_count = ResidentProfile.query.filter(
+        ResidentProfile.pg_id.in_(pg_ids),
+        ResidentProfile.status == 'active',
+        ResidentProfile.deleted_at.is_(None)).count() if pg_ids else 0
+    return {
+        "id": owner.id,
+        "name": owner.name,
+        "email": owner.email,
+        "phone": owner.phone,
+        "is_active": owner.is_active,
+        "plan": plan,
+        "subscription_status": status,
+        "properties_count": len(properties),
+        "pg_count": len(properties),  # legacy alias
+        "residents_count": residents_count,
+        "created_at": owner.created_at.isoformat() if owner.created_at else None,
+        "last_login": owner.last_login.isoformat() if owner.last_login else None,
+    }
+
+
 @superadmin_bp.route('/owners', methods=['GET'])
 @role_required(["superadmin"])
 def get_owners():
-    """List all PG Owners."""
-    owners = User.query.filter_by(role='owner', deleted_at=None).all()
-    data = []
-    for o in owners:
-        pg_count = PGProperty.query.filter_by(owner_id=o.id, deleted_at=None).count()
-        data.append({
-            "id": o.id,
-            "name": o.name,
-            "email": o.email,
-            "phone": o.phone,
-            "is_active": o.is_active,
-            "created_at": o.created_at.isoformat() if o.created_at else None,
-            "pg_count": pg_count,
-        })
-    return success_response(data=data)
+    """List all PG owners with plan, subscription status and counts.
+
+    Used by the superadmin console and the view-as-owner picker.
+    """
+    owners = User.query.filter_by(role='owner', deleted_at=None) \
+        .order_by(User.created_at.desc()).all()
+    return success_response(data=[_owner_summary(o) for o in owners])
 
 import string
 import random
@@ -294,3 +317,95 @@ def delete_owner(owner_id):
         return error_response(message="Failed to delete owner", status_code=500)
         
     return success_response(message="Owner deleted successfully")
+
+
+# ---------------------------------------------------------------------------
+# View-as-owner + platform reports (2026-12-18)
+# ---------------------------------------------------------------------------
+
+def _superadmin_actor():
+    return User.query.get(get_jwt_identity())
+
+
+@superadmin_bp.route('/view-as/start', methods=['POST'])
+@role_required(["superadmin"])
+def view_as_start():
+    """Begin viewing the app as an owner. Stateless: the client then sends
+    ``X-View-As-Owner: <owner_id>`` on owner-endpoint requests (see
+    app.utils.context). This call validates the target and audit-logs it."""
+    req = request.get_json(silent=True) or {}
+    owner_id = req.get("owner_id")
+    if not owner_id:
+        return error_response(message="owner_id is required", status_code=400)
+    owner = User.query.filter_by(id=owner_id, role='owner',
+                                 deleted_at=None).first()
+    if not owner:
+        return error_response(message="Owner not found", status_code=404)
+    actor = _superadmin_actor()
+    log_audit(actor, "view_as_start", "user", owner.id,
+              f"Superadmin started viewing as owner {owner.name} ({owner.email})",
+              pg_id=owner.pg_id,
+              meta={"view_as_owner_id": owner.id,
+                    "effective_owner_id": owner.id})
+    db.session.commit()
+    return success_response(data={
+        "view_as": {"active": True, "owner_id": owner.id,
+                    "owner_name": owner.name, "owner_email": owner.email,
+                    "actor_id": actor.id if actor else None},
+        "header": "X-View-As-Owner",
+        "owner": _owner_summary(owner),
+    }, message=f"Now viewing as {owner.name}. Send X-View-As-Owner: {owner.id} "
+               "on owner-endpoint requests.")
+
+
+@superadmin_bp.route('/view-as/stop', methods=['POST'])
+@role_required(["superadmin"])
+def view_as_stop():
+    """End a view-as session (client drops the header). Audit-logged.
+    Accepts {owner_id} optionally; also reads the X-View-As-Owner header."""
+    req = request.get_json(silent=True) or {}
+    owner_id = req.get("owner_id") or request.headers.get("X-View-As-Owner")
+    owner = User.query.filter_by(id=owner_id, role='owner').first() \
+        if owner_id else None
+    actor = _superadmin_actor()
+    log_audit(actor, "view_as_stop", "user", owner.id if owner else None,
+              "Superadmin stopped viewing as owner"
+              + (f" {owner.name} ({owner.email})" if owner else ""),
+              pg_id=owner.pg_id if owner else None,
+              meta={"view_as_owner_id": owner.id if owner else owner_id,
+                    "effective_owner_id": owner.id if owner else owner_id})
+    db.session.commit()
+    return success_response(data={"view_as": {"active": False}},
+                            message="View-as stopped. Drop the X-View-As-Owner header.")
+
+
+@superadmin_bp.route('/reports', methods=['GET'])
+@role_required(["superadmin"])
+def superadmin_reports():
+    """Platform reports. Query: ?from=YYYY-MM-DD&to=YYYY-MM-DD&plan=starter"""
+    from app.api.superadmin.reports import build_report, parse_range
+    from_date, to_date, plan, err = parse_range(request.args)
+    if err:
+        return error_response(message=err, status_code=400)
+    return success_response(data=build_report(from_date, to_date, plan))
+
+
+@superadmin_bp.route('/reports/export.csv', methods=['GET'])
+@role_required(["superadmin"])
+def superadmin_reports_export():
+    """Owners summary CSV. Same from/to/plan filters as /reports."""
+    from app.api.superadmin.reports import owners_summary, parse_range
+    from_date, to_date, plan, err = parse_range(request.args)
+    if err:
+        return error_response(message=err, status_code=400)
+    rows = owners_summary(plan=plan, from_date=from_date, to_date=to_date)
+    fields = ["id", "name", "email", "phone", "plan", "subscription_status",
+              "properties", "residents", "collected", "total_due",
+              "created_at", "last_activity"]
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=fields, extrasaction="ignore")
+    writer.writeheader()
+    writer.writerows(rows)
+    return Response(buf.getvalue(), mimetype="text/csv", headers={
+        "Content-Disposition":
+            "attachment; filename=trivon-owners-summary.csv"})

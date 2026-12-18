@@ -1,5 +1,6 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime, time
+from decimal import Decimal
 from app.extensions import db
 
 class BaseModel(db.Model):
@@ -41,8 +42,13 @@ class BaseModel(db.Model):
             if column.name == "deleted_at":
                 continue
             val = getattr(self, column.name)
-            if isinstance(val, datetime):
-                data[column.name] = val.isoformat() if val else None
+            # Postgres returns Decimal/date/time objects that jsonify
+            # cannot serialize (SQLite masks this by returning floats/str),
+            # so normalise every non-JSON-native type here, once.
+            if isinstance(val, (datetime, date, time)):
+                data[column.name] = val.isoformat()
+            elif isinstance(val, Decimal):
+                data[column.name] = float(val)
             else:
                 data[column.name] = val
         return data

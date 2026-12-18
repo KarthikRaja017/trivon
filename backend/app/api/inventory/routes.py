@@ -1,5 +1,5 @@
 from flask import Blueprint, request
-from flask_jwt_extended import jwt_required, get_jwt_identity
+from flask_jwt_extended import jwt_required
 from marshmallow import ValidationError
 from datetime import datetime, date
 
@@ -17,12 +17,13 @@ from app.utils.responses import success_response, error_response, created_respon
 from app.utils.decorators import pg_member_required, role_required
 from app.utils.storage import upload_file_to_supabase, delete_file_from_supabase
 from app.utils.audit import log_audit
+from app.utils.context import effective_user_id
 
 inventory_bp = Blueprint("inventory", __name__)
 
 # Helper to load current user and verify active status
 def get_current_user_and_pg():
-    user_id = get_jwt_identity()
+    user_id = effective_user_id()
     user = User.query.get(user_id)
     if not user or user.deleted_at is not None or not user.is_active:
         return None, None

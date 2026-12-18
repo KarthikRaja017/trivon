@@ -94,8 +94,9 @@ no fake success):
 1. **Rotate the Firebase service-account key** in Firebase console — it was
    committed in git history (file removed + gitignored; history still has it).
 2. Set strong `SECRET_KEY`/`JWT_SECRET_KEY` in production (boot fails without).
-3. Existing DBs: drop legacy `users.plain_password` column (plaintext storage
-   removed from code + API) and force password resets if it held real passwords.
+3. Existing DBs: run the schema sync below (it drops the legacy
+   `users.plain_password` column; plaintext storage is removed from code +
+   API) and force password resets if it held real passwords.
 4. Never seed demo data in production; use Postgres (`DATABASE_URL`) in prod.
 
 ## Industrial core workflows (2026-12-18 rebuild)
@@ -140,5 +141,82 @@ and an audit trail (`GET /api/audit`) for key actions.
 **Database note:** this rebuild added tables/columns (gate passes, SOS,
 staff attendance/tasks/leave, notices/polls/packages, guest meals, audit log,
 and columns on existing tables). Fresh databases via `create_all` + the rich
-demo seed (`seed_demo.py`, dev only) work as-is; an existing production
-database needs an Alembic migration before deploying.
+demo seed (`seed_demo.py`, dev only) work as-is; an existing database
+(e.g. the Supabase Postgres created before the rebuild) must be synced
+first — see below. Symptoms of an unsynced DB: `column
+resident_profiles.notice_reason does not exist` and similar 500s.
+
+## Schema sync for an existing database (Supabase)
+
+The sync is generated from the SQLAlchemy models, is idempotent (safe to
+run repeatedly), only adds missing tables/columns/indexes/foreign keys, and
+drops the legacy `users.plain_password` column. It never deletes data.
+Pick **one** of the two ways to apply it:
+
+**Option A — Supabase SQL Editor (no local DB connection needed)**
+1. Open the Supabase dashboard → your project → **SQL Editor** → New query.
+2. Paste the entire contents of
+   `backend/migrations/manual/2026-12-18-sync-schema.sql` and click **Run**.
+   (Guarded unique-index/FK steps may print `NOTICE: skipped ...` if legacy
+   duplicate/orphan rows exist — the sync still completes; clean those rows
+   and re-run to add them.)
+3. Restart the backend. The missing-column errors are gone.
+
+**Option B — Python runner against `DATABASE_URL`**
+```powershell
+cd backend
+.venv\Scripts\Activate.ps1
+python sync_schema.py --dry-run   # optional: print what would change
+python sync_schema.py             # uses DATABASE_URL from backend\.env
+```
+It prints every change, or `Already in sync — nothing to do.` Works for
+Postgres and SQLite. Restart the backend afterwards.
+
+After changing any model, regenerate the SQL so it stays correct:
+`python generate_sync_sql.py` (from `backend\`), then apply as above.
+
+## Superadmin: view-as-owner + reports (backend)
+
+- `GET /api/superadmin/owners` — owners with `plan`, `subscription_status`
+  (`trial`/`active`/`expired`, derived from the property plan + end date),
+  `properties_count`, `residents_count`, `created_at`.
+- **View as owner:** `POST /api/superadmin/view-as/start {"owner_id": ...}`
+  (audit-logged as `view_as_start`), then the client sends header
+  `X-View-As-Owner: <owner_id>` on owner-endpoint requests; every owner
+  endpoint then returns that owner's data (role checks included), while
+  `/api/superadmin/*` keeps acting as the superadmin.
+  `POST /api/superadmin/view-as/stop` ends it (audit-logged `view_as_stop`;
+  client drops the header). The header is honoured **only** for superadmin
+  accounts — anyone else sending it gets 403, an unknown owner id gets 404.
+  Actions taken while viewing-as are audit-logged with the superadmin as
+  actor and the effective owner in `meta.effective_owner_id`.
+  `GET /api/auth/me` returns the owner's user/property plus a `view_as`
+  block naming the real actor.
+- **Reports:** `GET /api/superadmin/reports?from=YYYY-MM-DD&to=YYYY-MM-DD&plan=starter`
+  returns `overview`, `subscriptions` (by plan/status, `mrr_estimate` from
+  proposal prices — Starter ₹1,499 / Professional ₹3,499, Enterprise custom
+  excluded), `collections` (total collected/due, by month), `dues_ageing`
+  (`0_7`/`8_15`/`16_30`/`30_plus` + `not_due`), `growth` (owners/residents
+  by month), `top_properties`, `inactive_owners` (no activity in 30 days)
+  and `module_usage` (records created per module in range). Defaults: last
+  12 months, all plans. `GET /api/superadmin/reports/export.csv` (same
+  filters) downloads the owners summary CSV. Superadmin-only; real data
+  only, empty-safe.
+
+### Using view-as + reports in the app (superadmin)
+Log in as superadmin → use the **owner switcher in the header** (search by
+name/email/plan) or the **View screens** button on any owner row. The app
+opens that owner's exact dashboard/screens/data with a persistent
+"Viewing as <Owner> — Support mode" banner; **Exit** in the banner returns
+to the superadmin console. Switching to another owner from the same header
+dropdown reloads that owner's data immediately.
+**Reports** lives at `/superadmin/reports`: date-range + plan filters,
+platform overview, subscriptions/MRR, collections, dues ageing, growth,
+top properties, inactive owners, module usage, and **Export CSV**.
+
+## Website pages (public site)
+The public site is no longer one long page — each header menu is its own
+page: `/` Home, `/modules` + `/modules/<slug>` (9 module detail pages),
+`/how-it-works`, `/pricing` (monthly/annual toggle + comparison table),
+`/faq`, `/contact` (honest mailto form — nothing is submitted from the
+page). Header/footer nav route to these pages with active states.

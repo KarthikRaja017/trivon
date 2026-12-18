@@ -1,9 +1,9 @@
 from flask import Blueprint, request
-from flask_jwt_extended import get_jwt_identity
 from app.models.user import User
 from app.models.audit import AuditLog
 from app.utils.responses import success_response, error_response
 from app.utils.decorators import pg_member_required
+from app.utils.context import effective_user_id
 
 audit_bp = Blueprint("audit", __name__)
 
@@ -14,7 +14,7 @@ audit_bp = Blueprint("audit", __name__)
 def list_audit():
     """Audit trail for the caller's PG. Filters: entity, entity_id, action.
     Residents only see entries where they are the actor."""
-    user = User.query.get(get_jwt_identity())
+    user = User.query.get(effective_user_id())
     if not user or not user.pg_id:
         return error_response(message="Active PG association required", status_code=403)
     q = AuditLog.query.filter(AuditLog.pg_id == user.pg_id)

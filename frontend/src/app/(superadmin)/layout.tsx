@@ -8,7 +8,11 @@ import { useLogout } from "../../hooks/useAuth";
 import RoleGuard from "../../components/auth/RoleGuard";
 import Logo from "../../components/ui/Logo";
 import { ACCENT, type Accent } from "../../components/ui/primitives";
-import { LayoutDashboard, Users, Building2, LogOut, ChevronDown } from "lucide-react";
+import { LayoutDashboard, Users, Building2, BarChart3, LogOut, ChevronDown } from "lucide-react";
+import OwnerSwitcher from "../../components/layout/OwnerSwitcher";
+import ViewAsBanner from "../../components/layout/ViewAsBanner";
+import { clearViewAs } from "../../lib/viewAs";
+import { usePGStore } from "../../store/pgStore";
 
 /** Superadmin shell: light sidebar (nav only) + header with the
  *  profile/logout dropdown, matching the dashboard shell pattern. */
@@ -35,6 +39,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
     { name: "Overview", icon: LayoutDashboard, path: "/superadmin", accent: "saffron" },
     { name: "Owners", icon: Users, path: "/superadmin/owners", accent: "violet" },
     { name: "Properties", icon: Building2, path: "/superadmin/properties", accent: "teal" },
+    { name: "Reports", icon: BarChart3, path: "/superadmin/reports", accent: "blue" },
   ];
   const displayName = user?.name || "Super Admin";
   const initials = displayName.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
@@ -50,7 +55,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
           <nav className="flex-1 space-y-1 px-3 py-5" aria-label="Superadmin">
             <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-textMuted">Platform</p>
             {menu.map((item) => {
-              const isActive = pathname === item.path || pathname?.startsWith(item.path + "/");
+              const isActive = item.path === "/superadmin" ? pathname === item.path : pathname === item.path || pathname?.startsWith(item.path + "/");
               return (
                 <Link
                   key={item.name}
@@ -74,10 +79,12 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
           <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border bg-white/90 px-4 backdrop-blur-md sm:px-6">
             <div className="flex items-center gap-3 md:hidden">
               <Logo href="/superadmin" />
-              <span className="badge-violet">Admin</span>
+              <span className="badge-violet hidden min-[560px]:inline-flex">Admin</span>
             </div>
             <p className="hidden font-display text-base font-bold md:block">Platform administration</p>
 
+            <div className="flex items-center gap-2 sm:gap-3">
+              <OwnerSwitcher compact />
             <div className="relative" ref={profileRef}>
               <button
                 onClick={() => setProfileOpen((v) => !v)}
@@ -101,7 +108,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
                     <span className="badge-violet mt-1.5">Superadmin</span>
                   </div>
                   <button
-                    onClick={() => { setProfileOpen(false); logoutMutation.mutate(); }}
+                    onClick={() => { setProfileOpen(false); clearViewAs(); usePGStore.getState().clearPG(); logoutMutation.mutate(); }}
                     className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-xs font-bold text-error transition-colors hover:bg-rose2-50"
                   >
                     <LogOut size={16} aria-hidden /> Sign Out
@@ -109,12 +116,13 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
                 </div>
               )}
             </div>
+            </div>
           </header>
 
           {/* Mobile nav */}
           <nav className="flex gap-2 overflow-x-auto border-b border-border bg-white px-4 py-2.5 md:hidden" aria-label="Superadmin mobile">
             {menu.map((item) => {
-              const isActive = pathname === item.path || pathname?.startsWith(item.path + "/");
+              const isActive = item.path === "/superadmin" ? pathname === item.path : pathname === item.path || pathname?.startsWith(item.path + "/");
               return (
                 <Link key={item.name} href={item.path}
                   className={`flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold ${isActive ? "bg-primary text-white shadow-primary" : "bg-hoverBg text-textSecondary"}`}>
@@ -124,7 +132,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
             })}
           </nav>
 
-          <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-6 md:p-8">{children}</main>
+          <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-6 md:p-8"><ViewAsBanner />{children}</main>
         </div>
       </div>
     </RoleGuard>
