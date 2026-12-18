@@ -50,6 +50,7 @@ def create_app(config_name=None):
     from app.models.inventory import InventoryItem, InventoryAllocation, ProcurementRequest
     from app.models.security import VisitorLog, AccessLog, CurfewRequest
     from app.models.financials import RentInvoice, RentPayment, OtherCharge, ExpenseRecord, SecurityDeposit
+    from app.models.audit import AuditLog
     from app.models.maintenance import MaintenanceRequest, MaintenanceComment, MaintenanceStatusLog, VendorContact, RoomElectricityBill, CleaningSchedule, WeeklyCleaningSchedule
     
     # Heartbeat endpoint
