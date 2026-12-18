@@ -1,201 +1,140 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+/** Rooms & beds — floor-wise occupancy board + rooms table. */
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { BedDouble, Building2, Info, Plus, Search, Users, Wrench, X } from "lucide-react";
-import { useRooms } from "../../../../hooks/rooms/useRooms";
-import RoomFloorGrid from "../../../../components/rooms/RoomFloorGrid";
-import { useAuthStore } from "../../../../store/authStore";
-import type { Room } from "../../../../types";
+import { BedDouble, Plus, Timer, Wrench } from "lucide-react";
+import api from "../../../../lib/axios";
+import { inr, titleCase } from "../../../../lib/format";
+import { Button, PageHeader } from "../../../../components/ui/primitives";
+import { DataTable, KpiStrip, StatusPill, Tabs, type Column } from "../../../../components/ui/industrial";
+import { BedLegend, RoomBedCard } from "../../../../components/rooms/BedMap";
+import { apiError, type RoomRow } from "../../../../components/residents/types";
 
-/**
- * Rooms & Beds — linked from the sidebar/mobile nav. Room data currently
- * comes from the resident store, which is seeded with demo rooms until the
- * rooms API is wired; the page says so instead of presenting seed data as
- * live inventory.
- */
+interface Board {
+  floors: { floor: number; rooms: RoomRow[] }[];
+  rooms: RoomRow[];
+  kpis: { total_beds: number; occupied: number; vacant: number;
+          on_notice: number; maintenance: number; occupancy_rate: number };
+}
+
 export default function RoomsPage() {
-  const { user } = useAuthStore();
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("all");
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
-  const [form, setForm] = useState({ room_number: "", floor: 1, total_beds: 2, monthly_rent: 6500 });
+  const [board, setBoard] = useState<Board | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState("board");
 
-  const { rooms, stats, residents, addRoom } = useRooms({ search, status });
-  const canManage = user?.role === "owner" || user?.role === "staff";
-  const totalFloors = useMemo(
-    () => Math.max(1, ...rooms.map((r) => (r.floor ?? 0) + 1)),
-    [rooms]
-  );
+  const load = useCallback(async () => {
+    setLoading(true); setError(null);
+    try {
+      const res = await api.get("/rooms/bed-map");
+      setBoard(res.data.data);
+    } catch (e) { setError(apiError(e, "Could not load rooms.")); }
+    finally { setLoading(false); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
-  const handleAddRoom = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.room_number.trim()) return;
-    addRoom({ ...form, room_number: form.room_number.trim() });
-    setForm({ room_number: "", floor: 1, total_beds: 2, monthly_rent: 6500 });
-    setShowAddForm(false);
-  };
+  const columns: Column<RoomRow>[] = useMemo(() => [
+    { key: "room_number", header: "Room", sortable: true,
+      render: (r) => <span className="font-semibold text-textPrimary">Room {r.room_number}</span> },
+    { key: "floor", header: "Floor", sortable: true, value: (r) => r.floor,
+      render: (r) => (r.floor === 0 ? "Ground" : r.floor) },
+    { key: "room_type", header: "Type", render: (r) => titleCase(r.room_type) },
+    { key: "total_beds", header: "Beds", sortable: true, value: (r) => r.total_beds },
+    { key: "occupied_beds", header: "Occupied", sortable: true, value: (r) => r.occupied_beds,
+      render: (r) => `${r.occupied_beds} / ${r.total_beds}` },
+    { key: "vacant", header: "Vacant beds", value: (r) => r.vacant_beds.join(", "),
+      render: (r) => r.vacant_beds.length ? r.vacant_beds.join(", ") : "—" },
+    { key: "monthly_rent", header: "Rent / bed", sortable: true, value: (r) => r.monthly_rent,
+      render: (r) => inr(r.monthly_rent) },
+    { key: "status", header: "Status", render: (r) => <StatusPill status={r.status} /> },
+  ], []);
 
-  const inputCls =
-    "w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 outline-none focus:bg-white focus:border-orange-400";
+  const floors = useMemo(() => Array.from(new Set((board?.rooms ?? []).map((r) => r.floor))).sort((a, b) => a - b), [board]);
 
   return (
-    <div className="space-y-6 animate-fadeIn max-w-7xl mx-auto pb-12">
-      <nav aria-label="Breadcrumb" className="text-xs font-semibold text-slate-500">
-        <Link href="/dashboard" className="hover:text-orange-600">Dashboard</Link>
-        <span className="mx-1.5">/</span>
-        <span className="text-slate-800">Rooms &amp; Beds</span>
-      </nav>
+    <div>
+      <PageHeader eyebrow="Rooms & beds" title="Occupancy board"
+        subtitle="Every bed at a glance — occupied, vacant, on notice or under maintenance."
+        illustration="rooms"
+        actions={<Link href="/dashboard/rooms/new"><Button><Plus size={16} aria-hidden /> Add room</Button></Link>} />
 
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="font-extrabold text-3xl text-slate-900 tracking-tight flex items-center gap-2">
-            <BedDouble size={26} className="text-orange-500" /> Rooms &amp; Beds
-          </h1>
-          <p className="text-slate-600 text-sm">
-            Floor-wise room layout, bed occupancy and availability.
-          </p>
-        </div>
-        {canManage && (
-          <button
-            type="button"
-            onClick={() => setShowAddForm((v) => !v)}
-            className="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-xl shadow-sm shrink-0"
-          >
-            {showAddForm ? <X size={14} /> : <Plus size={14} />}
-            {showAddForm ? "Close Form" : "Add Room"}
-          </button>
-        )}
-      </div>
+      <KpiStrip kpis={[
+        { label: "Occupancy", value: board ? `${board.kpis.occupancy_rate}%` : "—",
+          sub: board ? `${board.kpis.occupied} of ${board.kpis.total_beds} beds` : undefined,
+          icon: <BedDouble size={16} className="text-blue2-600" aria-hidden /> },
+        { label: "Vacant beds", value: board?.kpis.vacant ?? "—", sub: "Ready to allot" },
+        { label: "On notice", value: board?.kpis.on_notice ?? "—", sub: "Freeing up soon",
+          icon: <Timer size={16} className="text-amber2-600" aria-hidden /> },
+        { label: "Maintenance", value: board?.kpis.maintenance ?? "—", sub: "Beds blocked",
+          icon: <Wrench size={16} className="text-textMuted" aria-hidden /> },
+      ]} />
 
-      <div className="flex gap-3 p-4 bg-teal-50 border border-teal-200 rounded-2xl text-teal-900">
-        <Info size={18} className="shrink-0 mt-0.5" />
-        <p className="text-xs font-semibold leading-relaxed">
-          Rooms are currently seeded with demo data in this browser until the
-          rooms API is connected. For live property setup, use{" "}
-          <Link href="/dashboard/multi-pg" className="underline font-bold">Multi-PG portfolio</Link>.
-        </p>
-      </div>
+      <Tabs active={tab} onChange={setTab} tabs={[
+        { key: "board", label: "Bed map" },
+        { key: "table", label: "Rooms table", count: board?.rooms.length },
+      ]} />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          { label: "Total Rooms", value: stats.totalRooms, icon: Building2, cls: "bg-orange-50 text-orange-600" },
-          { label: "Occupied Beds", value: `${stats.occupiedBeds}/${stats.totalBeds}`, icon: Users, cls: "bg-teal-50 text-teal-600" },
-          { label: "Available Beds", value: stats.availableBeds, icon: BedDouble, cls: "bg-violet-50 text-violet-600" },
-          { label: "Under Maintenance", value: stats.maintenanceRooms, icon: Wrench, cls: "bg-red-50 text-red-600" },
-        ].map((card) => (
-          <div key={card.label} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex items-center gap-3">
-            <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${card.cls}`}>
-              <card.icon size={18} />
-            </span>
-            <div className="min-w-0">
-              <p className="text-lg font-black text-slate-900 leading-none">{card.value}</p>
-              <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500 mt-1">{card.label}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {showAddForm && canManage && (
-        <form onSubmit={handleAddRoom} className="bg-white rounded-2xl border border-orange-200 shadow-sm p-5 space-y-4">
-          <h2 className="font-bold text-base text-slate-900">Add a Room</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="space-y-1">
-              <label className="block text-xs font-semibold text-slate-700" htmlFor="room_number">Room Number</label>
-              <input id="room_number" required value={form.room_number}
-                onChange={(e) => setForm({ ...form, room_number: e.target.value })}
-                placeholder="101" className={inputCls} />
-            </div>
-            <div className="space-y-1">
-              <label className="block text-xs font-semibold text-slate-700" htmlFor="room_floor">Floor (0 = Ground)</label>
-              <input id="room_floor" type="number" min={0} value={form.floor}
-                onChange={(e) => setForm({ ...form, floor: Number(e.target.value) })} className={inputCls} />
-            </div>
-            <div className="space-y-1">
-              <label className="block text-xs font-semibold text-slate-700" htmlFor="room_beds">Total Beds</label>
-              <input id="room_beds" type="number" min={1} value={form.total_beds}
-                onChange={(e) => setForm({ ...form, total_beds: Number(e.target.value) })} className={inputCls} />
-            </div>
-            <div className="space-y-1">
-              <label className="block text-xs font-semibold text-slate-700" htmlFor="room_rent">Monthly Rent (₹)</label>
-              <input id="room_rent" type="number" min={0} value={form.monthly_rent}
-                onChange={(e) => setForm({ ...form, monthly_rent: Number(e.target.value) })} className={inputCls} />
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <button type="submit" className="bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-xl">
-              Save Room
-            </button>
-            <button type="button" onClick={() => setShowAddForm(false)}
-              className="bg-white border border-slate-200 text-slate-600 font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-xl">
-              Cancel
-            </button>
-          </div>
-        </form>
-      )}
-
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search room number..."
-            aria-label="Search room number"
-            className="w-full bg-white border border-slate-200 rounded-xl py-2.5 pl-10 pr-4 text-sm font-semibold text-slate-900 outline-none focus:border-orange-400"
-          />
-        </div>
-        <select
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          aria-label="Filter by room status"
-          className="bg-white border border-slate-200 rounded-xl py-2.5 px-4 text-sm font-semibold text-slate-900 outline-none focus:border-orange-400"
-        >
-          <option value="all">All statuses</option>
-          <option value="available">Available</option>
-          <option value="occupied">Occupied</option>
-          <option value="maintenance">Maintenance</option>
-        </select>
-      </div>
-
-      {selectedRoom && (
-        <div className="bg-gradient-to-r from-orange-50 via-white to-teal-50 border border-orange-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="font-bold text-slate-900">Room {selectedRoom.room_number}</h2>
-            <p className="text-xs font-semibold text-slate-600 mt-1">
-              Floor {selectedRoom.floor} • {selectedRoom.occupied_beds}/{selectedRoom.total_beds} beds occupied • Status: {selectedRoom.status}
-            </p>
-          </div>
-          <div className="flex gap-2 shrink-0">
-            <Link href="/dashboard/residents" className="bg-white border border-slate-200 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-xl">
-              View Residents
-            </Link>
-            <button type="button" onClick={() => setSelectedRoom(null)}
-              className="bg-slate-900 text-white font-bold text-xs px-4 py-2.5 rounded-xl">
-              Close
-            </button>
-          </div>
+      {loading && <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {[1, 2, 3].map((i) => <div key={i} className="skeleton h-40 w-full" />)}</div>}
+      {!loading && error && (
+        <div className="card px-5 py-8 text-center" role="alert">
+          <p className="font-semibold text-error">{error}</p>
+          <Button variant="secondary" size="sm" className="mt-3" onClick={load}>Try again</Button>
         </div>
       )}
 
-      {rooms.length === 0 ? (
-        <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-12 text-center space-y-2">
-          <BedDouble size={32} className="mx-auto text-slate-300" />
-          <p className="font-bold text-slate-900">No rooms match your filters</p>
-          <p className="text-sm text-slate-500">Try a different search, or add a room above.</p>
+      {!loading && !error && tab === "board" && (
+        <div>
+          <BedLegend />
+          {(board?.floors ?? []).length === 0 && (
+            <div className="card px-5 py-10 text-center text-sm text-textSecondary">
+              No rooms yet. <Link className="font-semibold text-primary-700 hover:underline" href="/dashboard/rooms/new">Add your first room</Link>.
+            </div>
+          )}
+          {(board?.floors ?? []).map(({ floor, rooms }) => (
+            <section key={floor} className="mb-6" aria-label={`Floor ${floor}`}>
+              <h2 className="mb-3 font-display text-base font-extrabold text-textPrimary">
+                {floor === 0 ? "Ground floor" : `Floor ${floor}`}
+                <span className="ml-2 text-sm font-semibold text-textSecondary">
+                  {rooms.reduce((n, r) => n + r.occupied_beds, 0)}/
+                  {rooms.reduce((n, r) => n + r.total_beds, 0)} beds occupied
+                </span>
+              </h2>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {rooms.map((room) => <RoomBedCard key={room.id} room={room} />)}
+              </div>
+            </section>
+          ))}
         </div>
-      ) : (
-        <RoomFloorGrid
-          rooms={rooms}
-          residents={residents}
-          totalFloors={totalFloors}
-          onRoomClick={setSelectedRoom}
-          onAddRoom={(floor) => {
-            setForm((f) => ({ ...f, floor }));
-            setShowAddForm(true);
-          }}
-        />
+      )}
+
+      {!loading && tab === "table" && (
+        <DataTable rows={board?.rooms ?? []} columns={columns} loading={loading}
+          error={error} onRetry={load}
+          searchKeys={(r) => `${r.room_number} ${r.room_type} ${r.amenities.join(" ")}`}
+          filters={[
+            { key: "floor", label: "Floor", options: floors.map((f) => ({
+              value: String(f), label: f === 0 ? "Ground" : `Floor ${f}` })) },
+            { key: "type", label: "Type", options: ["single", "double", "triple", "dormitory"]
+              .map((t) => ({ value: t, label: titleCase(t) })) },
+            { key: "status", label: "Status", options: [
+              { value: "available", label: "Available" },
+              { value: "fully_occupied", label: "Fully occupied" },
+              { value: "maintenance", label: "Maintenance" },
+              { value: "reserved", label: "Reserved" }] },
+            { key: "vacancy", label: "Vacancy", options: [
+              { value: "has_vacant", label: "Has vacant beds" },
+              { value: "full", label: "Full" }] },
+          ]}
+          filterFn={(r, f) =>
+            (!f.floor || String(r.floor) === f.floor) &&
+            (!f.type || r.room_type === f.type) &&
+            (!f.status || r.status === f.status) &&
+            (!f.vacancy || (f.vacancy === "has_vacant" ? r.vacant_beds.length > 0 : r.vacant_beds.length === 0))}
+          rowHref={(r) => `/dashboard/rooms/${r.id}`}
+          exportName="rooms.csv"
+          emptyTitle="No rooms yet" emptyMessage="Add a room to start allotting beds." />
       )}
     </div>
   );

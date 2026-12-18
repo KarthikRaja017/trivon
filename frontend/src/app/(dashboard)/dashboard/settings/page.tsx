@@ -1,760 +1,346 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+/** Settings: Property | Billing rules | Meal cut-offs | Roles & permissions
+ * | Subscription. Persists via GET/PUT /api/operations/settings (writes the
+ * same FinancialSettings table as the financials settings API). Owner edits;
+ * staff/resident read-only. Upgrade honestly disabled (no billing keys). */
+import React, { useCallback, useEffect, useState } from "react";
+import { Check, Lock } from "lucide-react";
+import api from "../../../../lib/axios";
+import { fmtDate, inr, titleCase } from "../../../../lib/format";
 import { useAuthStore } from "../../../../store/authStore";
 import { usePGStore } from "../../../../store/pgStore";
-import api from "../../../../lib/axios";
-import {
-  User,
-  Building2,
-  Shield,
-  KeyRound,
-  Save,
-  Loader2,
-  Phone,
-  Mail,
-  Lock,
-  Eye,
-  EyeOff,
-  ShieldCheck,
-  Bell,
-  Camera,
-  ImagePlus,
-  CheckCircle2,
-} from "lucide-react";
-import { useResidentById } from "../../../../hooks/residents/useResidentById";
-import LoadingSpinner from "../../../../components/ui/LoadingSpinner";
+import { Badge, Button, Card, ErrorState, PageHeader } from "../../../../components/ui/primitives";
+import { Breadcrumbs, Field, FormSection, Tabs } from "../../../../components/ui/industrial";
+import { errMsg } from "../../../../components/dashboard/types";
+
+interface Settings {
+  property: {
+    id: string; name: string; address: string; city: string; pincode: string;
+    amenities: string[]; total_floors: number; total_rooms: number; total_beds: number;
+    approval_status?: string;
+  };
+  rules: string | null;
+  billing: {
+    default_rent_due_day: number; late_fee_percent: number; tax_percent: number;
+    owner_upi_id: string | null; owner_upi_name: string | null;
+    grace_days: number; electricity_rate: number;
+  };
+  meal_cutoffs: { breakfast_cutoff: string; lunch_cutoff: string; dinner_cutoff: string };
+  subscription: {
+    plan: string; start_date: string | null; end_date: string | null;
+    days_left: number | null; billing_connected: boolean;
+  };
+}
+
+const PLANS = [
+  { key: "starter", name: "Starter", price: 1499, blurb: "For a single PG getting organised.",
+    features: ["1 property", "Residents, rooms & beds", "Rent invoicing & dues", "Meal tokens & menu", "Maintenance tickets"] },
+  { key: "professional", name: "Professional", price: 3499, blurb: "For growing PGs that run on Trivon daily.",
+    features: ["Multi-PG portfolio", "Everything in Starter", "Staff, payroll & attendance", "Inventory & grocery", "Analytics & reports", "Notices, polls & packages"] },
+  { key: "enterprise", name: "Enterprise", price: null, blurb: "Custom pricing for chains and large operators.",
+    features: ["Unlimited properties", "Everything in Professional", "Custom onboarding", "Priority support"] },
+];
+
+const PERMISSIONS: { area: string; owner: string; staff: string; resident: string }[] = [
+  { area: "Dashboard & operations board", owner: "Full", staff: "View + act", resident: "Own home only" },
+  { area: "Residents & rooms", owner: "Full", staff: "Manage", resident: "Own profile" },
+  { area: "Invoices & collections", owner: "Full", staff: "Record payments", resident: "Own bills only" },
+  { area: "Food, menu & meal tokens", owner: "Full", staff: "Manage & claim tokens", resident: "Confirm / skip own meals" },
+  { area: "Maintenance tickets", owner: "Full", staff: "Assign & resolve", resident: "Raise & track own" },
+  { area: "Notices, polls & packages", owner: "Post & manage", staff: "Post & log", resident: "Read, vote, collect own" },
+  { area: "Gate passes & visitors", owner: "Approve", staff: "Approve", resident: "Request own" },
+  { area: "Staff & payroll", owner: "Full", staff: "No access", resident: "No access" },
+  { area: "Analytics & multi-PG", owner: "Full", staff: "No access", resident: "No access" },
+  { area: "Settings & subscription", owner: "Edit", staff: "Read-only", resident: "Read-only (rules)" },
+];
+
 export default function SettingsPage() {
-  const { user, updateUser } = useAuthStore();
-  const { currentPG, setPG } = usePGStore();
+  const { user } = useAuthStore();
+  const { currentPG } = usePGStore();
+  const isOwner = user?.role === "owner";
+  const [tab, setTab] = useState("property");
+  const [data, setData] = useState<Settings | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const isResident = user?.role === "resident";
-  const { data: residentData, isLoading: isResidentLoading } = useResidentById(isResident ? (user?.id || "") : "");
+  const [property, setProperty] = useState({ name: "", address: "", city: "", pincode: "", amenities: "" });
+  const [rules, setRules] = useState("");
+  const [billing, setBilling] = useState({
+    default_rent_due_day: 5, late_fee_percent: 0, grace_days: 3,
+    electricity_rate: 0, owner_upi_id: "", owner_upi_name: "",
+  });
+  const [cutoffs, setCutoffs] = useState({ breakfast_cutoff: "21:00", lunch_cutoff: "09:00", dinner_cutoff: "15:00" });
 
-  if (isResident) {
-    if (isResidentLoading) {
-      return (
-        <div className="flex flex-col items-center justify-center min-h-[400px] gap-2">
-          <LoadingSpinner size="lg" />
-          <span className="text-xs font-bold text-textSecondary uppercase tracking-widest animate-pulse">
-            Loading Profile Details...
-          </span>
-        </div>
-      );
-    }
+  const apply = (s: Settings) => {
+    setData(s);
+    setProperty({
+      name: s.property.name, address: s.property.address, city: s.property.city,
+      pincode: s.property.pincode, amenities: (s.property.amenities ?? []).join(", "),
+    });
+    setRules(s.rules ?? "");
+    setBilling({
+      default_rent_due_day: s.billing.default_rent_due_day,
+      late_fee_percent: s.billing.late_fee_percent,
+      grace_days: s.billing.grace_days,
+      electricity_rate: s.billing.electricity_rate,
+      owner_upi_id: s.billing.owner_upi_id ?? "",
+      owner_upi_name: s.billing.owner_upi_name ?? "",
+    });
+    setCutoffs(s.meal_cutoffs);
+  };
 
-    const profile = residentData?.profile;
-    const room = residentData?.room;
-
-    return (
-      <div className="space-y-6 select-none pb-8 text-left">
-        <div>
-          <h1 className="text-2xl font-black text-textPrimary tracking-tight flex items-center gap-2">
-            <User size={22} className="text-primary stroke-[2.5]" />
-            My Profile
-          </h1>
-          <p className="text-[11px] font-bold text-textMuted uppercase tracking-wider mt-1">
-            Personal registration information and checked-in PG details
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Column 1: Basic Card Profile Info */}
-          <div className="md:col-span-1 space-y-6">
-            <div className="bg-white rounded-[24px] border border-border/80 shadow-[0_4px_20px_rgba(0,0,0,0.015)] p-6 text-center space-y-4">
-              <div className="w-24 h-24 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-3xl mx-auto shadow-sm select-none">
-                {(user?.name || "R").substring(0, 2).toUpperCase()}
-              </div>
-              <div>
-                <h3 className="font-extrabold text-base text-textPrimary">{user?.name}</h3>
-                <span className="inline-block text-[9px] font-extrabold uppercase tracking-widest px-2.5 py-1 bg-[#EEF3FF] text-primary rounded-full mt-1 border border-primary/10">
-                  Resident Member
-                </span>
-              </div>
-              
-              <div className="pt-4 border-t border-border/60 text-left space-y-3.5">
-                <div className="flex items-center gap-2.5 text-xs font-semibold text-textSecondary">
-                  <Mail size={14} className="text-textMuted" />
-                  <span>{user?.email}</span>
-                </div>
-                <div className="flex items-center gap-2.5 text-xs font-semibold text-textSecondary">
-                  <Phone size={14} className="text-textMuted" />
-                  <span>{user?.phone}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Check-in Details card */}
-            <div className="bg-white rounded-[24px] border border-border/80 shadow-[0_4px_20px_rgba(0,0,0,0.015)] p-5 space-y-3">
-              <span className="block text-[10px] text-textMuted font-bold uppercase tracking-widest">
-                Check-in Records
-              </span>
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between font-semibold">
-                  <span className="text-textMuted">Check-in Date</span>
-                  <span className="text-textPrimary">{profile?.check_in_date ? new Date(profile.check_in_date).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—"}</span>
-                </div>
-                <div className="flex justify-between font-semibold">
-                  <span className="text-textMuted">Notice Period</span>
-                  <span className="text-textPrimary">{profile?.notice_period_days || 30} Days</span>
-                </div>
-                <div className="flex justify-between font-semibold">
-                  <span className="text-textMuted">Purpose of Stay</span>
-                  <span className="text-textPrimary capitalize">{profile?.purpose_of_stay || "Student"}</span>
-                </div>
-                <div className="flex justify-between font-semibold">
-                  <span className="text-textMuted">Organisation</span>
-                  <span className="text-textPrimary truncate max-w-[120px]">{profile?.company_or_college || "—"}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Column 2: Detailed Tabs */}
-          <div className="md:col-span-2 space-y-6">
-            {/* Room & Room Type information */}
-            <div className="bg-white rounded-[24px] border border-border/80 shadow-[0_4px_20px_rgba(0,0,0,0.015)] p-6 space-y-4">
-              <h4 className="font-extrabold text-sm text-textPrimary uppercase tracking-wider flex items-center gap-1.5">
-                🏠 My Room Allocation
-              </h4>
-
-              <div className="grid grid-cols-2 gap-4 text-xs">
-                <div className="p-3 bg-[#F8F9FC] rounded-xl border border-border/60">
-                  <span className="block text-[9px] text-textMuted font-bold uppercase tracking-widest">Room Number</span>
-                  <p className="font-bold text-textPrimary text-sm mt-0.5">Room {room?.room_number || "—"}</p>
-                </div>
-                <div className="p-3 bg-[#F8F9FC] rounded-xl border border-border/60">
-                  <span className="block text-[9px] text-textMuted font-bold uppercase tracking-widest">Floor Level</span>
-                  <p className="font-bold text-textPrimary text-sm mt-0.5">{room?.floor || 0}th Floor</p>
-                </div>
-                <div className="p-3 bg-[#F8F9FC] rounded-xl border border-border/60">
-                  <span className="block text-[9px] text-textMuted font-bold uppercase tracking-widest">Bed Allocation</span>
-                  <p className="font-bold text-textPrimary text-sm mt-0.5">Bed {profile?.bed_number || "—"}</p>
-                </div>
-                <div className="p-3 bg-[#F8F9FC] rounded-xl border border-border/60">
-                  <span className="block text-[9px] text-textMuted font-bold uppercase tracking-widest">Room Sharing</span>
-                  <p className="font-bold text-textPrimary text-sm mt-0.5 capitalize">{room?.room_type || "—"} Occupancy</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Verification Documents & Address info */}
-            <div className="bg-white rounded-[24px] border border-border/80 shadow-[0_4px_20px_rgba(0,0,0,0.015)] p-6 space-y-4">
-              <h4 className="font-extrabold text-sm text-textPrimary uppercase tracking-wider flex items-center gap-1.5">
-                🪪 Identity Verification details
-              </h4>
-
-              <div className="space-y-4 text-xs font-semibold">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <span className="block text-[9px] text-textMuted font-extrabold uppercase tracking-widest mb-1">ID Document Type</span>
-                    <p className="text-textSecondary capitalize">{profile?.id_proof_type || "Aadhar Card"}</p>
-                  </div>
-                  <div>
-                    <span className="block text-[9px] text-textMuted font-extrabold uppercase tracking-widest mb-1">Document Number</span>
-                    <p className="text-textSecondary font-mono">{profile?.id_proof_number || "—"}</p>
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-border/50">
-                  <span className="block text-[9px] text-textMuted font-extrabold uppercase tracking-widest mb-1">Permanent Address</span>
-                  <p className="text-textSecondary leading-relaxed">{profile?.permanent_address || "—"}</p>
-                  <p className="text-textSecondary mt-0.5">{profile?.city_of_origin}, {profile?.state_of_origin}</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Emergency Contacts */}
-            <div className="bg-white rounded-[24px] border border-border/80 shadow-[0_4px_20px_rgba(0,0,0,0.015)] p-6 space-y-4">
-              <h4 className="font-extrabold text-sm text-textPrimary uppercase tracking-wider flex items-center gap-1.5">
-                🚨 Emergency Contact
-              </h4>
-
-              <div className="grid grid-cols-3 gap-4 text-xs font-semibold">
-                <div>
-                  <span className="block text-[9px] text-textMuted font-extrabold uppercase tracking-widest mb-1">Contact Name</span>
-                  <p className="text-textSecondary">{profile?.emergency_contact_name || "—"}</p>
-                </div>
-                <div>
-                  <span className="block text-[9px] text-textMuted font-extrabold uppercase tracking-widest mb-1">Relationship</span>
-                  <p className="text-textSecondary capitalize">{profile?.emergency_contact_relation || "Parent"}</p>
-                </div>
-                <div>
-                  <span className="block text-[9px] text-textMuted font-extrabold uppercase tracking-widest mb-1">Phone Number</span>
-                  <p className="text-textSecondary font-mono">{profile?.emergency_contact_phone || "—"}</p>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ─── Profile Photo ───────────────────────────────────────────────
-  const [ownerPhoto, setOwnerPhoto] = useState<string | null>(user?.profile_photo || null);
-  const [isUploadingOwnerPhoto, setIsUploadingOwnerPhoto] = useState(false);
-  const ownerPhotoRef = useRef<HTMLInputElement>(null);
-
-  const handleOwnerPhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    // Optimistic preview
-    const preview = URL.createObjectURL(file);
-    setOwnerPhoto(preview);
-    setIsUploadingOwnerPhoto(true);
+  const load = useCallback(async () => {
+    setLoading(true); setError(null);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await api.post("/auth/me/photo", fd, {
-        headers: { "Content-Type": "multipart/form-data" },
+      const res = await api.get("/operations/settings", {
+        params: currentPG?.id ? { pg_id: currentPG.id } : {},
       });
-      const url = res.data?.data?.profile_photo;
-      if (url) {
-        setOwnerPhoto(url);
-        if (user) updateUser({ ...user, profile_photo: url });
-      }
-    } catch {
-      setOwnerPhoto(user?.profile_photo || null);
-    } finally {
-      setIsUploadingOwnerPhoto(false);
-    }
-  };
+      apply(res.data.data);
+    } catch (e) {
+      setError(errMsg(e, "Could not load settings. Try again."));
+    } finally { setLoading(false); }
+  }, [currentPG?.id]);
 
-  // ─── PG Cover Photo ───────────────────────────────────────────────
-  const [pgPhoto, setPgPhoto] = useState<string | null>(null);
-  const [isUploadingPgPhoto, setIsUploadingPgPhoto] = useState(false);
-  const pgPhotoRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { load(); }, [load]);
 
-  const handlePgPhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const preview = URL.createObjectURL(file);
-    setPgPhoto(preview);
-    setIsUploadingPgPhoto(true);
+  const save = async (payload: Record<string, unknown>, message: string) => {
+    setBusy(true); setFlash(null);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      await api.post("/auth/pg/photo", fd, {
-        headers: { "Content-Type": "multipart/form-data" },
+      const res = await api.put("/operations/settings", {
+        ...payload, ...(currentPG?.id ? { pg_id: currentPG.id } : {}),
       });
-    } catch {
-      setPgPhoto(null);
-    } finally {
-      setIsUploadingPgPhoto(false);
-    }
+      apply(res.data.data);
+      setFlash(message);
+    } catch (e) {
+      setFlash(errMsg(e, "Could not save. Try again."));
+    } finally { setBusy(false); }
   };
 
-  // ─── Profile Form ───────────────────────────────────────────────
-  const [profileForm, setProfileForm] = useState({ name: user?.name || "", phone: user?.phone || "" });
-  const [isSavingProfile, setIsSavingProfile] = useState(false);
-  const [profileSaved, setProfileSaved] = useState(false);
-  const [profileError, setProfileError] = useState<string | null>(null);
+  if (loading) return <div className="space-y-4" aria-label="Loading settings">
+    <div className="skeleton h-16 w-1/2" /><div className="skeleton h-64 w-full" /></div>;
+  if (error || !data) return <ErrorState message={error ?? undefined} onRetry={load} />;
 
-  const handleSaveProfile = async () => {
-    setIsSavingProfile(true);
-    setProfileError(null);
-    try {
-      const res = await api.patch("/auth/me", profileForm);
-      const updated = res.data?.data?.user;
-      if (updated && user) updateUser({ ...user, ...updated });
-      setProfileSaved(true);
-      setTimeout(() => setProfileSaved(false), 2500);
-    } catch (e: any) {
-      setProfileError(e?.response?.data?.message || "Failed to save profile.");
-    } finally {
-      setIsSavingProfile(false);
-    }
-  };
-
-  // ─── PG Settings ────────────────────────────────────────────────
-  const [pgForm, setPgForm] = useState({ name: currentPG?.name || "" });
-  const [ownerUpiId, setOwnerUpiId] = useState("");
-  const [ownerUpiName, setOwnerUpiName] = useState("");
-  const [isSavingPG, setIsSavingPG] = useState(false);
-  const [pgSaved, setPgSaved] = useState(false);
-
-  React.useEffect(() => {
-    const fetchUpiSettings = async () => {
-      try {
-        const res = await api.get("/financials/settings");
-        if (res.data?.data) {
-          setOwnerUpiId(res.data.data.owner_upi_id || "");
-          setOwnerUpiName(res.data.data.owner_upi_name || "");
-        }
-      } catch (err) {
-        console.error("Failed to load UPI settings", err);
-      }
-    };
-    fetchUpiSettings();
-  }, []);
-
-  const handleSavePG = async () => {
-    setIsSavingPG(true);
-    try {
-      // Save UPI details to financials settings
-      await api.put("/financials/settings", {
-        owner_upi_id: ownerUpiId,
-        owner_upi_name: ownerUpiName
-      });
-      setPgSaved(true);
-      setTimeout(() => setPgSaved(false), 2500);
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to save PG settings");
-    } finally {
-      setIsSavingPG(false);
-    }
-  };
-
-  // ─── Password ────────────────────────────────────────────────────
-  const [passwordForm, setPasswordForm] = useState({ current: "", newPass: "", confirm: "" });
-  const [showPasswords, setShowPasswords] = useState(false);
-  const [isSavingPassword, setIsSavingPassword] = useState(false);
-
-  const [passwordNotice, setPasswordNotice] = useState<string | null>(null);
-
-  const handleSavePassword = async () => {
-    if (passwordForm.newPass !== passwordForm.confirm) {
-      setPasswordNotice("New password and confirm password do not match.");
-      return;
-    }
-    // No change-password endpoint is wired yet; never fake a success here.
-    setPasswordNotice(
-      "Password change is not live yet. Use 'Forgot password' on the sign-in page to reset your password."
-    );
-  };
-
-  // ─── Security Prefs ──────────────────────────────────────────────
-
-  const initials = (user?.name || "OW").split(" ").map((n) => n[0]).join("").toUpperCase().substring(0, 2);
+  const sub = data.subscription;
+  const onTrial = ["free", "trial"].includes((sub.plan || "").toLowerCase());
 
   return (
-    <div className="space-y-8 animate-fadeIn">
-      {/* Page Header */}
-      <div className="space-y-1">
-        <span className="text-[10px] font-bold text-accent uppercase tracking-widest">Configurations</span>
-        <h1 className="font-black text-3xl text-textPrimary tracking-tight">Property & User Settings</h1>
-        <p className="text-sm text-textSecondary max-w-xl">
-          Manage your profile photo, PG property cover, personal details, and security preferences.
+    <div>
+      <Breadcrumbs items={[{ label: "Home", href: "/dashboard" }, { label: "Settings" }]} />
+      <PageHeader title="Settings" illustration="portfolio"
+        subtitle={`Configuration for ${data.property.name}.`}
+        actions={!isOwner ? <Badge accent="neutral"><Lock size={12} aria-hidden /> Read-only for your role</Badge> : undefined} />
+
+      {flash && (
+        <p className="mb-4 rounded-xl border border-green2-100 bg-green2-50 px-4 py-3 text-sm font-medium text-textPrimary" role="status">
+          {flash}
         </p>
-      </div>
+      )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* ─── LEFT COLUMN ─── */}
-        <div className="lg:col-span-2 space-y-6">
+      <Tabs active={tab} onChange={setTab} tabs={[
+        { key: "property", label: "Property" },
+        { key: "billing", label: "Billing rules" },
+        { key: "meals", label: "Meal cut-offs" },
+        { key: "roles", label: "Roles & permissions" },
+        { key: "subscription", label: "Subscription" },
+      ]} />
 
-          {/* Owner Profile Card */}
-          <div className="bg-white p-6 rounded-[24px] border border-border/80 shadow-[0_4px_20px_rgba(0,0,0,0.015)]">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="w-10 h-10 bg-primary/10 text-primary rounded-xl flex items-center justify-center">
-                <User size={18} />
-              </div>
-              <div>
-                <h3 className="font-black text-textPrimary text-base">Owner Profile</h3>
-                <p className="text-[10px] text-textMuted font-bold uppercase tracking-widest mt-0.5">
-                  Your personal account information & photo
-                </p>
-              </div>
-            </div>
+      {tab === "property" && (
+        <>
+          <FormSection title="Property details"
+            description={`${data.property.total_floors} floor(s) · ${data.property.total_rooms} room(s) · ${data.property.total_beds} bed(s) declared. Rooms and beds are managed in the Rooms module.`}>
+            <Field label="Property name" required>
+              <input className="input" disabled={!isOwner} value={property.name}
+                onChange={(e) => setProperty({ ...property, name: e.target.value })} />
+            </Field>
+            <Field label="City" required>
+              <input className="input" disabled={!isOwner} value={property.city}
+                onChange={(e) => setProperty({ ...property, city: e.target.value })} />
+            </Field>
+            <Field label="Address" required full>
+              <textarea className="input" rows={2} disabled={!isOwner} value={property.address}
+                onChange={(e) => setProperty({ ...property, address: e.target.value })} />
+            </Field>
+            <Field label="Pincode" required>
+              <input className="input" disabled={!isOwner} value={property.pincode}
+                onChange={(e) => setProperty({ ...property, pincode: e.target.value })} />
+            </Field>
+            <Field label="Amenities" hint="Comma separated, e.g. WiFi, Food, Laundry, Power backup">
+              <input className="input" disabled={!isOwner} value={property.amenities}
+                onChange={(e) => setProperty({ ...property, amenities: e.target.value })} />
+            </Field>
+          </FormSection>
+          <FormSection title="House rules" description="Shown to residents in their app.">
+            <Field label="Rules" full>
+              <textarea className="input" rows={6} disabled={!isOwner} value={rules}
+                placeholder={"Gate closes at 10 PM.\nVisitors only in the common area.\nQuiet hours after 11 PM."}
+                onChange={(e) => setRules(e.target.value)} />
+            </Field>
+          </FormSection>
+          {isOwner && (
+            <Button loading={busy} onClick={() => save({
+              property: {
+                name: property.name, address: property.address, city: property.city,
+                pincode: property.pincode,
+                amenities: property.amenities.split(",").map((a) => a.trim()).filter(Boolean),
+              },
+              rules,
+            }, "Property settings saved.")}>
+              Save property settings
+            </Button>
+          )}
+        </>
+      )}
 
-            {/* Photo Upload Area */}
-            <div className="flex items-start gap-6 mb-8 p-5 rounded-2xl bg-[#F8F9FC] border border-border/60">
-              {/* Avatar */}
-              <div className="relative group shrink-0">
-                <div className="w-24 h-24 rounded-2xl border-2 border-border bg-[#EEF3FF] flex items-center justify-center overflow-hidden">
-                  {ownerPhoto ? (
-                    <img src={ownerPhoto} alt="Owner" className="w-full h-full object-cover" />
-                  ) : (
-                    <span className="text-2xl font-black text-primary">{initials}</span>
-                  )}
-                  {isUploadingOwnerPhoto && (
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center rounded-2xl">
-                      <Loader2 size={20} className="animate-spin text-white" />
-                    </div>
-                  )}
-                </div>
-                <label className="absolute inset-0 bg-black/45 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl cursor-pointer">
-                  <Camera size={20} />
-                  <input
-                    ref={ownerPhotoRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleOwnerPhotoChange}
-                  />
-                </label>
-              </div>
+      {tab === "billing" && (
+        <>
+          <FormSection title="Billing rules"
+            description="Applied when invoices are generated. Due day and late fee are shared with Financials settings.">
+            <Field label="Rent due day of month" hint="1–28">
+              <input type="number" min={1} max={28} className="input" disabled={!isOwner}
+                value={billing.default_rent_due_day}
+                onChange={(e) => setBilling({ ...billing, default_rent_due_day: Number(e.target.value) })} />
+            </Field>
+            <Field label="Grace period (days)" hint="Days after due date before late fee applies">
+              <input type="number" min={0} max={31} className="input" disabled={!isOwner}
+                value={billing.grace_days}
+                onChange={(e) => setBilling({ ...billing, grace_days: Number(e.target.value) })} />
+            </Field>
+            <Field label="Late fee (% of invoice)">
+              <input type="number" min={0} step="0.1" className="input" disabled={!isOwner}
+                value={billing.late_fee_percent}
+                onChange={(e) => setBilling({ ...billing, late_fee_percent: Number(e.target.value) })} />
+            </Field>
+            <Field label="Electricity rate (₹ per unit)">
+              <input type="number" min={0} step="0.1" className="input" disabled={!isOwner}
+                value={billing.electricity_rate}
+                onChange={(e) => setBilling({ ...billing, electricity_rate: Number(e.target.value) })} />
+            </Field>
+            <Field label="Owner UPI ID" hint="Shown to residents for manual UPI payment">
+              <input className="input" disabled={!isOwner} value={billing.owner_upi_id}
+                placeholder="yourname@okhdfcbank"
+                onChange={(e) => setBilling({ ...billing, owner_upi_id: e.target.value })} />
+            </Field>
+            <Field label="UPI display name">
+              <input className="input" disabled={!isOwner} value={billing.owner_upi_name}
+                onChange={(e) => setBilling({ ...billing, owner_upi_name: e.target.value })} />
+            </Field>
+          </FormSection>
+          {isOwner && (
+            <Button loading={busy} onClick={() => save({ billing }, "Billing rules saved.")}>
+              Save billing rules
+            </Button>
+          )}
+          <p className="mt-3 text-sm text-textSecondary">
+            Online collection (Razorpay) is not connected yet — residents pay at office/UPI
+            and payments are recorded in Financials.
+          </p>
+        </>
+      )}
 
-              {/* Upload Instructions */}
-              <div className="flex-1 space-y-3">
-                <div>
-                  <p className="text-sm font-bold text-textPrimary">{user?.name || "Your Name"}</p>
-                  <p className="text-[10px] font-bold text-textMuted uppercase tracking-wider mt-0.5">{user?.role?.toUpperCase()} · {user?.email}</p>
-                </div>
-                <p className="text-[11px] text-textSecondary font-medium leading-relaxed">
-                  Hover over your avatar and click to upload a new profile photo. Recommended: square image, at least 200×200 px. JPG, PNG, or WebP.
-                </p>
-                <button
-                  onClick={() => ownerPhotoRef.current?.click()}
-                  disabled={isUploadingOwnerPhoto}
-                  className="flex items-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-xl text-[10px] font-extrabold uppercase tracking-wider transition-all outline-none disabled:opacity-50"
-                >
-                  {isUploadingOwnerPhoto ? <Loader2 size={13} className="animate-spin" /> : <Camera size={13} />}
-                  {isUploadingOwnerPhoto ? "Uploading..." : "Change Photo"}
-                </button>
-              </div>
-            </div>
+      {tab === "meals" && (
+        <>
+          <FormSection title="Meal RSVP cut-offs"
+            description="Residents confirm or skip a meal before its cut-off so the kitchen cooks the right quantity.">
+            <Field label="Breakfast cut-off" hint="Previous evening">
+              <input type="time" className="input" disabled={!isOwner} value={cutoffs.breakfast_cutoff}
+                onChange={(e) => setCutoffs({ ...cutoffs, breakfast_cutoff: e.target.value })} />
+            </Field>
+            <Field label="Lunch cut-off">
+              <input type="time" className="input" disabled={!isOwner} value={cutoffs.lunch_cutoff}
+                onChange={(e) => setCutoffs({ ...cutoffs, lunch_cutoff: e.target.value })} />
+            </Field>
+            <Field label="Dinner cut-off">
+              <input type="time" className="input" disabled={!isOwner} value={cutoffs.dinner_cutoff}
+                onChange={(e) => setCutoffs({ ...cutoffs, dinner_cutoff: e.target.value })} />
+            </Field>
+          </FormSection>
+          {isOwner && (
+            <Button loading={busy} onClick={() => save({ meal_cutoffs: cutoffs }, "Meal cut-offs saved.")}>
+              Save meal cut-offs
+            </Button>
+          )}
+        </>
+      )}
 
-            {/* Profile Form */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="space-y-4">
-                <h4 className="font-bold text-sm text-textPrimary border-b border-border/60 pb-2">Basic Details</h4>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-bold text-textSecondary uppercase tracking-wider">Full Name</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <User size={14} className="text-textMuted" />
-                    </div>
-                    <input
-                      type="text"
-                      value={profileForm.name}
-                      onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-                      className="w-full bg-[#F8F9FC] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-primary transition-colors"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-bold text-textSecondary uppercase tracking-wider">Phone Number</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Phone size={14} className="text-textMuted" />
-                    </div>
-                    <input
-                      type="text"
-                      value={profileForm.phone}
-                      onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
-                      className="w-full bg-[#F8F9FC] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-primary transition-colors"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <h4 className="font-bold text-sm text-textPrimary border-b border-border/60 pb-2">Account Info</h4>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-bold text-textSecondary uppercase tracking-wider">Email Address</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Mail size={14} className="text-textMuted" />
-                    </div>
-                    <input
-                      type="email"
-                      value={user?.email || ""}
-                      disabled
-                      className="w-full bg-gray-50 border border-border/40 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold text-textMuted cursor-not-allowed"
-                    />
-                  </div>
-                  <p className="text-[10px] text-textMuted font-medium">Email cannot be changed. Contact support if needed.</p>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-bold text-textSecondary uppercase tracking-wider">Access Role</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <ShieldCheck size={14} className="text-textMuted" />
-                    </div>
-                    <input
-                      type="text"
-                      value={user?.role?.toUpperCase() || "OWNER"}
-                      disabled
-                      className="w-full bg-gray-50 border border-border/40 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold text-textMuted cursor-not-allowed"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {profileError && (
-              <p className="mt-4 text-xs text-danger font-bold">{profileError}</p>
-            )}
-            <div className="mt-8 pt-6 border-t border-border/60 flex justify-end">
-              <button
-                onClick={handleSaveProfile}
-                disabled={isSavingProfile}
-                className="flex items-center gap-2 px-6 py-3 bg-accent hover:bg-accent/90 text-white rounded-xl text-xs font-extrabold uppercase tracking-widest transition-all outline-none disabled:opacity-50 shadow-[0_4px_15px_rgba(255,140,66,0.2)]"
-              >
-                {isSavingProfile ? <Loader2 size={16} className="animate-spin" /> : profileSaved ? <CheckCircle2 size={16} /> : <Save size={16} />}
-                {profileSaved ? "Saved!" : "Save Profile"}
-              </button>
-            </div>
+      {tab === "roles" && (
+        <Card className="overflow-hidden">
+          <div className="table-wrap !border-0">
+            <table className="table">
+              <thead><tr><th>Area</th><th>Owner</th><th>Staff</th><th>Resident</th></tr></thead>
+              <tbody>
+                {PERMISSIONS.map((row) => (
+                  <tr key={row.area}>
+                    <td className="font-semibold text-textPrimary">{row.area}</td>
+                    <td>{row.owner}</td><td>{row.staff}</td><td>{row.resident}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
+          <p className="border-t border-border px-4 py-3 text-xs text-textMuted">
+            Read-only reference — enforced server-side on every API. Residents only ever see their own data.
+          </p>
+        </Card>
+      )}
 
-          {/* PG Property Card */}
-          <div className="bg-white p-6 rounded-[24px] border border-border/80 shadow-[0_4px_20px_rgba(0,0,0,0.015)]">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="w-10 h-10 bg-[#EDFDF3] text-[#34C759] rounded-xl flex items-center justify-center">
-                <Building2 size={18} />
-              </div>
+      {tab === "subscription" && (
+        <div>
+          <Card className="mb-4 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="font-black text-textPrimary text-base">PG Property Configuration</h3>
-                <p className="text-[10px] text-textMuted font-bold uppercase tracking-widest mt-0.5">
-                  Property details, payment identifiers, and cover photo
+                <p className="text-[11px] font-bold uppercase tracking-wider text-textMuted">Current plan</p>
+                <p className="mt-1 font-display text-2xl font-extrabold text-textPrimary">
+                  {onTrial ? "Free trial" : titleCase(sub.plan)}
+                </p>
+                <p className="mt-1 text-sm text-textSecondary">
+                  {sub.end_date
+                    ? `${onTrial ? "Trial" : "Plan"} ends ${fmtDate(sub.end_date)}${sub.days_left !== null ? ` · ${Math.max(0, sub.days_left)} day(s) left` : ""}`
+                    : "No subscription end date recorded for this property yet. New properties start with a 30-day free trial."}
                 </p>
               </div>
+              <Badge accent={onTrial ? "amber" : "green"} dot>{onTrial ? "Trial" : "Active"}</Badge>
             </div>
+          </Card>
 
-            {/* PG Cover Photo Upload */}
-            <div className="mb-8">
-              <p className="text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-3">PG Cover Photo</p>
-              <div
-                onClick={() => pgPhotoRef.current?.click()}
-                className="group relative w-full h-36 rounded-2xl border-2 border-dashed border-border/60 bg-[#F8F9FC] hover:border-primary/40 hover:bg-[#EEF3FF]/30 transition-all cursor-pointer overflow-hidden flex items-center justify-center"
-              >
-                {pgPhoto ? (
-                  <>
-                    <img src={pgPhoto} alt="PG Cover" className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                      <div className="flex items-center gap-2 text-white text-xs font-bold">
-                        <Camera size={18} /> Change Photo
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <div className="text-center space-y-2">
-                    <div className="w-12 h-12 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto">
-                      {isUploadingPgPhoto ? <Loader2 size={22} className="animate-spin" /> : <ImagePlus size={22} />}
-                    </div>
-                    <p className="text-xs font-bold text-textSecondary">
-                      {isUploadingPgPhoto ? "Uploading cover photo..." : "Click to upload PG cover photo"}
-                    </p>
-                    <p className="text-[10px] text-textMuted font-medium">Recommended: 1200×400 px, JPG or PNG</p>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {PLANS.map((plan) => {
+              const current = sub.plan?.toLowerCase() === plan.key;
+              return (
+                <Card key={plan.key} className={`p-5 ${plan.key === "professional" ? "ring-2 ring-primary-100" : ""}`}>
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-display text-lg font-extrabold text-textPrimary">{plan.name}</h3>
+                    {plan.key === "professional" && <Badge accent="saffron">Popular</Badge>}
+                    {current && <Badge accent="green">Current</Badge>}
                   </div>
-                )}
-                <input
-                  ref={pgPhotoRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handlePgPhotoChange}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="space-y-4">
-                <h4 className="font-bold text-sm text-textPrimary border-b border-border/60 pb-2">Property Info</h4>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-bold text-textSecondary uppercase tracking-wider">PG Property Name</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Building2 size={14} className="text-textMuted" />
-                    </div>
-                    <input
-                      type="text"
-                      value={pgForm.name}
-                      onChange={(e) => setPgForm({ ...pgForm, name: e.target.value })}
-                      className="w-full bg-[#F8F9FC] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-primary transition-colors"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <h4 className="font-bold text-sm text-textPrimary border-b border-border/60 pb-2">Payment Settings</h4>
-                
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-bold text-textSecondary uppercase tracking-wider">UPI / VPA ID</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <KeyRound size={14} className="text-textMuted" />
-                    </div>
-                    <input
-                      type="text"
-                      placeholder="e.g. owner@okaxis"
-                      value={ownerUpiId}
-                      onChange={(e) => setOwnerUpiId(e.target.value)}
-                      className="w-full bg-[#F8F9FC] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-primary transition-colors"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-1.5 mt-2">
-                  <label className="text-[10px] font-bold text-textSecondary uppercase tracking-wider">Payee Merchant Name</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <User size={14} className="text-textMuted" />
-                    </div>
-                    <input
-                      type="text"
-                      placeholder="e.g. Iyer Premium PG"
-                      value={ownerUpiName}
-                      onChange={(e) => setOwnerUpiName(e.target.value)}
-                      className="w-full bg-[#F8F9FC] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-primary transition-colors"
-                    />
-                  </div>
-                  <p className="text-[10px] text-textMuted font-medium">Both fields are required to automatically generate PhonePe, GPay & Paytm QR Codes for rent payments.</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-8 pt-6 border-t border-border/60 flex justify-end">
-              <button
-                onClick={handleSavePG}
-                disabled={isSavingPG}
-                className="flex items-center gap-2 px-6 py-3 bg-accent hover:bg-accent/90 text-white rounded-xl text-xs font-extrabold uppercase tracking-widest transition-all outline-none disabled:opacity-50 shadow-[0_4px_15px_rgba(255,140,66,0.2)]"
-              >
-                {isSavingPG ? <Loader2 size={16} className="animate-spin" /> : pgSaved ? <CheckCircle2 size={16} /> : <Save size={16} />}
-                {pgSaved ? "Saved!" : "Save PG Settings"}
-              </button>
-            </div>
+                  <p className="mt-2 font-display text-3xl font-extrabold text-textPrimary">
+                    {plan.price ? <>{inr(plan.price)}<span className="text-sm font-semibold text-textSecondary">/month</span></> : "Custom"}
+                  </p>
+                  <p className="mt-1 text-sm text-textSecondary">{plan.blurb} 30-day free trial on paid plans.</p>
+                  <ul className="mt-4 space-y-2 text-sm text-textSecondary">
+                    {plan.features.map((f) => (
+                      <li key={f} className="flex items-start gap-2">
+                        <Check size={15} className="mt-0.5 shrink-0 text-green2-600" aria-hidden />{f}
+                      </li>
+                    ))}
+                  </ul>
+                  <Button className="mt-5 w-full" disabled={current || !isOwner}
+                    variant={plan.key === "professional" ? "primary" : "secondary"}
+                    title="Subscription billing is not connected yet">
+                    {current ? "Current plan" : plan.price ? `Upgrade to ${plan.name}` : "Talk to us"}
+                  </Button>
+                </Card>
+              );
+            })}
           </div>
-
-          {/* Change Password */}
-          <div className="bg-white p-6 rounded-[24px] border border-border/80 shadow-[0_4px_20px_rgba(0,0,0,0.015)]">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="w-10 h-10 bg-[#FFF1F0] text-[#FF3B30] rounded-xl flex items-center justify-center">
-                <Lock size={18} />
-              </div>
-              <div>
-                <h3 className="font-black text-textPrimary text-base">Change Password</h3>
-                <p className="text-[10px] text-textMuted font-bold uppercase tracking-widest mt-0.5">
-                  Update your account login password
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {[
-                { label: "Current Password", key: "current", placeholder: "Enter current password" },
-                { label: "New Password", key: "newPass", placeholder: "Enter new password" },
-                { label: "Confirm New Password", key: "confirm", placeholder: "Repeat new password" },
-              ].map(({ label, key, placeholder }) => (
-                <div key={key} className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-bold text-textSecondary uppercase tracking-wider">{label}</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Lock size={14} className="text-textMuted" />
-                    </div>
-                    <input
-                      type={showPasswords ? "text" : "password"}
-                      placeholder={placeholder}
-                      value={(passwordForm as any)[key]}
-                      onChange={(e) => setPasswordForm({ ...passwordForm, [key]: e.target.value })}
-                      className="w-full bg-[#F8F9FC] border border-border/80 pl-10 pr-10 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-primary transition-colors"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPasswords(!showPasswords)}
-                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-textMuted hover:text-textSecondary"
-                    >
-                      {showPasswords ? <EyeOff size={14} /> : <Eye size={14} />}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {passwordNotice && (
-              <div className="mt-6 p-3.5 bg-orange-50 border border-orange-200 rounded-xl text-xs font-semibold text-orange-900">
-                {passwordNotice}
-              </div>
-            )}
-            <div className="mt-8 pt-6 border-t border-border/60 flex justify-end">
-              <button
-                onClick={handleSavePassword}
-                disabled={isSavingPassword || !passwordForm.current || !passwordForm.newPass}
-                className="flex items-center gap-2 px-6 py-3 bg-[#FF3B30] hover:bg-[#FF3B30]/90 text-white rounded-xl text-xs font-extrabold uppercase tracking-widest transition-all outline-none disabled:opacity-40 shadow-[0_4px_15px_rgba(255,59,48,0.2)]"
-              >
-                {isSavingPassword ? <Loader2 size={16} className="animate-spin" /> : <Lock size={16} />}
-                Update Password
-              </button>
-            </div>
-          </div>
+          <p className="mt-4 rounded-xl border border-amber2-100 bg-amber2-50 px-4 py-3 text-sm text-textSecondary">
+            Subscription billing is not connected yet (Razorpay keys pending) — upgrades are
+            disabled and no charge will be made. Your trial and data are unaffected.
+          </p>
         </div>
-
-        {/* ─── RIGHT COLUMN ─── */}
-        <div className="space-y-6">
-          {/* Security Preferences */}
-          <div className="bg-white p-6 rounded-[24px] border border-border/80 shadow-[0_4px_20px_rgba(0,0,0,0.015)]">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-[#EEF3FF] text-primary rounded-xl flex items-center justify-center">
-                <Shield size={18} />
-              </div>
-              <div>
-                <h3 className="font-black text-textPrimary text-sm">Security</h3>
-                <p className="text-[10px] text-textMuted font-bold uppercase tracking-widest mt-0.5">Preferences & access control</p>
-              </div>
-            </div>
-            <div className="space-y-3">
-              <label className="flex items-start gap-3 p-3 rounded-xl border border-dashed border-slate-300 opacity-70">
-                <input type="checkbox" checked={false} disabled className="mt-1 w-4 h-4" />
-                <div>
-                  <span className="block text-xs font-bold text-textPrimary">Force 2FA Verification <span className="text-[9px] uppercase tracking-widest text-slate-400">(not live yet)</span></span>
-                  <span className="block text-[10px] font-semibold text-textMuted mt-0.5">OTP on every login turns on once an OTP provider is connected.</span>
-                </div>
-              </label>
-              <label className="flex items-start gap-3 p-3 rounded-xl border border-dashed border-slate-300 opacity-70">
-                <input type="checkbox" checked={false} disabled className="mt-1 w-4 h-4" />
-                <div>
-                  <span className="block text-xs font-bold text-textPrimary">Email Security Alerts <span className="text-[9px] uppercase tracking-widest text-slate-400">(not live yet)</span></span>
-                  <span className="block text-[10px] font-semibold text-textMuted mt-0.5">Login/password email alerts turn on once email sending is connected.</span>
-                </div>
-              </label>
-            </div>
-          </div>
-
-          {/* Account Summary */}
-          <div className="bg-white p-6 rounded-[24px] border border-border/80 shadow-[0_4px_20px_rgba(0,0,0,0.015)]">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-[#FFF8ED] text-[#FFB800] rounded-xl flex items-center justify-center">
-                <ShieldCheck size={18} />
-              </div>
-              <div>
-                <h3 className="font-black text-textPrimary text-sm">Account Summary</h3>
-                <p className="text-[10px] text-textMuted font-bold uppercase tracking-widest mt-0.5">Current session details</p>
-              </div>
-            </div>
-            <div className="space-y-3">
-              {[
-                { label: "Name", value: user?.name || "—" },
-                { label: "Email", value: user?.email || "—" },
-                { label: "Role", value: user?.role?.toUpperCase() || "—" },
-                { label: "PG Property", value: currentPG?.name || "—" },
-              ].map(({ label, value }) => (
-                <div key={label} className="flex justify-between items-center py-2 border-b border-border/40 last:border-0">
-                  <span className="text-[10px] font-bold text-textMuted uppercase tracking-wider">{label}</span>
-                  <span className="text-xs font-bold text-textPrimary max-w-[55%] text-right truncate">{value}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Notifications */}
-          <div className="bg-white p-6 rounded-[24px] border border-border/80 shadow-[0_4px_20px_rgba(0,0,0,0.015)]">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-[#EDFDF3] text-[#34C759] rounded-xl flex items-center justify-center">
-                <Bell size={18} />
-              </div>
-              <div>
-                <h3 className="font-black text-textPrimary text-sm">Notifications</h3>
-                <p className="text-[10px] text-textMuted font-bold uppercase tracking-widest mt-0.5">Alert preferences</p>
-              </div>
-            </div>
-            <div className="space-y-3 text-xs text-textSecondary">
-              {["Rent due reminders", "New resident check-ins", "Low stock grocery alerts", "Maintenance request updates"].map((item) => (
-                <label key={item} className="flex items-center gap-3 cursor-pointer p-2.5 rounded-lg hover:bg-[#F8F9FC] transition-colors">
-                  <input type="checkbox" defaultChecked className="accent-primary w-4 h-4" />
-                  <span className="font-semibold">{item}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -254,7 +254,7 @@ export default function Header() {
       )}
 
       {/* RIGHT SIDE: Widgets controls */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 sm:gap-4">
         
         {/* Notification Bell Dropdown */}
         <div className="relative" ref={notifRef}>
@@ -328,7 +328,7 @@ export default function Header() {
         {isResident ? (
           <div className="flex items-center gap-2 bg-[#FFF9F3] border border-[#FF6B00]/15 text-primary rounded-xl py-1.5 px-3 select-none">
             <Building2 size={16} className="text-primary" />
-            <span className="text-[13px] font-extrabold text-textPrimary max-w-[150px] truncate uppercase tracking-wider">
+            <span className="text-[13px] font-extrabold text-textPrimary max-w-[84px] sm:max-w-[150px] truncate uppercase tracking-wider">
               {currentPGName}
             </span>
           </div>
@@ -339,7 +339,7 @@ export default function Header() {
               className="flex items-center gap-2 bg-inputBg border border-border hover:bg-hoverBg rounded-xl py-1.5 px-3 select-none transition-colors outline-none cursor-pointer"
             >
               <Building2 size={16} className="text-primary" />
-              <span className="text-[13px] font-bold text-textPrimary max-w-[150px] truncate">
+              <span className="text-[13px] font-bold text-textPrimary max-w-[84px] sm:max-w-[150px] truncate">
                 {currentPG ? currentPG.name : "Select PG Property"}
               </span>
               <ChevronDown size={14} className="text-textMuted" />

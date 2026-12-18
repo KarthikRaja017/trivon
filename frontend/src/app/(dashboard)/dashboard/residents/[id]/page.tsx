@@ -1,364 +1,398 @@
 "use client";
 
-import React, { useState } from "react";
+/** Resident 360 — overview, billing, KYC, complaints, gate passes, activity. */
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { useResidentById } from "../../../../../hooks/residents/useResidentById";
-import ResidentProfileCard from "../../../../../components/residents/ResidentProfileCard";
-import EmergencyContactCard from "../../../../../components/residents/EmergencyContactCard";
-import ResidentDocumentsTab from "../../../../../components/residents/ResidentDocumentsTab";
-import ResidentPaymentTab from "../../../../../components/residents/ResidentPaymentTab";
-import ResidentActivityTab from "../../../../../components/residents/ResidentActivityTab";
+import { useParams } from "next/navigation";
+import { ArrowRightLeft, DoorOpen, Pencil, Timer } from "lucide-react";
 import api from "../../../../../lib/axios";
-import { useResidentStore } from "../../../../../store/residentStore";
-import { ArrowLeft, User, FileText, IndianRupee, Clock, ChevronRight, Edit2, Calendar, ClipboardCheck, AlertTriangle, Trash2 } from "lucide-react";
+import { fmtDate, inr, titleCase } from "../../../../../lib/format";
+import { Badge, Button, Card, ErrorState, PageHeader } from "../../../../../components/ui/primitives";
+import {
+  AuditTimeline, Breadcrumbs, DataTable, Field, FormSection, KpiStrip,
+  StatusPill, Tabs, type AuditEntry, type Column,
+} from "../../../../../components/ui/industrial";
+import {
+  apiError, displayStatus, type Invoice, type Payment, type Resident360, type RoomRow,
+} from "../../../../../components/residents/types";
 
-export default function ResidentProfilePage() {
-  const router = useRouter();
+function Detail({ label, value }: { label: string; value?: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-[11px] font-bold uppercase tracking-wider text-textMuted">{label}</dt>
+      <dd className="mt-0.5 text-sm font-medium text-textPrimary">{value ?? "—"}</dd>
+    </div>
+  );
+}
+
+export default function Resident360Page() {
   const { id } = useParams() as { id: string };
-  const { data: resident, isLoading, giveNotice, checkout, refetch } = useResidentById(id);
+  const [data, setData] = useState<Resident360 | null>(null);
+  const [audit, setAudit] = useState<AuditEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState("overview");
+  const [action, setAction] = useState<"notice" | "transfer" | null>(null);
+  const [banner, setBanner] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<"overview" | "documents" | "payments" | "activity">("overview");
-  const [showNoticeModal, setShowNoticeModal] = useState(false);
-  const [noticeDate, setNoticeDate] = useState(new Date().toISOString().split("T")[0]);
+  const [noticeForm, setNoticeForm] = useState({ notice_date: new Date().toISOString().slice(0, 10), reason: "", notice_period_days: 30 });
+  const [rooms, setRooms] = useState<RoomRow[]>([]);
+  const [transfer, setTransfer] = useState({ room_id: "", bed_number: "" });
+  const [docForm, setDocForm] = useState({ document_type: "id_proof", file_name: "", file_url: "" });
+  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
 
-  if (isLoading) {
-    return (
-      <div className="bg-white rounded-2xl border border-border p-12 text-center text-textSecondary font-bold animate-pulse">
-        Loading profile details...
-      </div>
-    );
-  }
+  const load = useCallback(async () => {
+    setLoading(true); setError(null);
+    try {
+      const [res, aud] = await Promise.all([
+        api.get(`/residents/${id}`),
+        api.get("/audit", { params: { entity: "resident", entity_id: id } }).catch(() => null),
+      ]);
+      setData(res.data.data);
+      setAudit(aud?.data?.data?.items ?? []);
+    } catch (e) { setError(apiError(e, "Could not load this resident.")); }
+    finally { setLoading(false); }
+  }, [id]);
+  useEffect(() => { load(); }, [load]);
 
-  if (!resident) {
-    return (
-      <div className="space-y-4 text-center py-12">
-        <h2 className="text-xl font-bold text-textPrimary">Resident Not Found</h2>
-        <p className="text-xs text-textSecondary">
-          The resident ID you requested does not exist or has been removed.
-        </p>
-        <Link
-          href="/dashboard/residents"
-          className="inline-flex items-center gap-1 bg-[#4F7CFF] text-white px-4 py-2 rounded-xl text-xs font-bold shadow-sm"
-        >
-          Back to Residents
-        </Link>
-      </div>
-    );
-  }
-
-  const { user, profile } = resident;
-
-  const handleGiveNotice = (e: React.FormEvent) => {
-    e.preventDefault();
-    giveNotice(noticeDate);
-    setShowNoticeModal(false);
+  const openTransfer = async () => {
+    setAction("transfer"); setBanner(null);
+    try {
+      const res = await api.get("/residents/rooms/available");
+      setRooms(res.data.data ?? []);
+    } catch (e) { setBanner(apiError(e)); }
   };
 
-  const handleCheckout = () => {
-    if (confirm(`Are you sure you want to check out ${user.name}? This will mark their profile as checked out and free up Bed ${profile.bed_number} in Room ${resident.room.room_number}.`)) {
-      checkout();
-      router.push("/dashboard/residents");
-    }
+  const run = async (fn: () => Promise<string>) => {
+    setBusy(true); setBanner(null);
+    try { setBanner(await fn()); setAction(null); await load(); }
+    catch (e) { setBanner(apiError(e)); }
+    finally { setBusy(false); }
   };
+
+  if (loading) return <div className="space-y-3">{[1, 2, 3].map((i) => <div key={i} className="skeleton h-24 w-full" />)}</div>;
+  if (error || !data) return <ErrorState message={error ?? "Resident not found."} onRetry={load} />;
+
+  const p = data.profile;
+  const vacated = p.status === "checked_out";
+  const transferRoom = rooms.find((r) => r.id === transfer.room_id);
+
+  const invoiceCols: Column<Invoice>[] = [
+    { key: "invoice_number", header: "Invoice", render: (i) => (
+      <Link className="font-semibold text-primary-700 hover:underline"
+        href={`/dashboard/financials?invoice=${i.id}`}>{i.invoice_number}</Link>) },
+    { key: "period", header: "Period", value: (i) => `${i.billing_year}-${i.billing_month}`,
+      render: (i) => `${titleCase(new Date(i.billing_year, i.billing_month - 1).toLocaleString("en-IN", { month: "long" }))} ${i.billing_year}` },
+    { key: "total_amount", header: "Total", sortable: true, value: (i) => i.total_amount, render: (i) => inr(i.total_amount) },
+    { key: "due_date", header: "Due", render: (i) => fmtDate(i.due_date) },
+    { key: "status", header: "Status", render: (i) => <StatusPill status={i.status} /> },
+  ];
+  const paymentCols: Column<Payment>[] = [
+    { key: "receipt_number", header: "Receipt" },
+    { key: "payment_date", header: "Date", render: (pay) => fmtDate(pay.payment_date) },
+    { key: "payment_method", header: "Method", render: (pay) => titleCase(pay.payment_method) },
+    { key: "amount_paid", header: "Amount", sortable: true, value: (pay) => pay.amount_paid, render: (pay) => inr(pay.amount_paid) },
+    { key: "is_verified", header: "Verified", render: (pay) => pay.is_verified
+      ? <Badge accent="green">Verified</Badge> : <Badge accent="amber">Pending</Badge> },
+  ];
 
   return (
-    <div className="space-y-6 text-left relative">
-      {/* Header and Back Link */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="space-y-1">
-          <Link
-            href="/dashboard/residents"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4F7CFF] hover:underline"
-          >
-            <ArrowLeft size={14} /> Back to Residents
-          </Link>
-          <h1 className="text-2xl font-extrabold text-textPrimary tracking-tight">Resident Profile</h1>
+    <div>
+      <Breadcrumbs items={[
+        { label: "Residents", href: "/dashboard/residents" },
+        { label: data.user?.name ?? "Resident" },
+      ]} />
+      <PageHeader eyebrow="Resident 360" title={data.user?.name ?? "Resident"}
+        subtitle={`Room ${data.room.room_number} · Bed ${p.bed_number} · ${data.user?.phone ?? ""}`}
+        illustration="community"
+        actions={!vacated ? (
+          <>
+            <Link href={`/dashboard/residents/${id}/edit`}><Button variant="secondary"><Pencil size={15} aria-hidden /> Edit</Button></Link>
+            <Button variant="secondary" onClick={openTransfer}><ArrowRightLeft size={15} aria-hidden /> Transfer room</Button>
+            {p.status === "notice_period"
+              ? <Button variant="secondary" loading={busy} onClick={() => run(async () => {
+                  await api.post(`/residents/${id}/notice/withdraw`); return "Notice withdrawn — resident is active again."; })}>
+                  Withdraw notice</Button>
+              : <Button variant="secondary" onClick={() => { setAction("notice"); setBanner(null); }}>
+                  <Timer size={15} aria-hidden /> Serve notice</Button>}
+            <Link href={`/dashboard/residents/${id}/vacate`}>
+              <Button variant="danger"><DoorOpen size={15} aria-hidden /> Vacate</Button></Link>
+          </>
+        ) : <StatusPill status="vacated" />} />
+
+      <KpiStrip kpis={[
+        { label: "Status", value: <StatusPill status={displayStatus(p)} />,
+          sub: data.notice ? `Vacates ${fmtDate(data.notice.expected_vacate_date)} (${data.notice.days_remaining} days)` : undefined },
+        { label: "Monthly rent", value: inr(p.monthly_rent), sub: `Due on day ${p.rent_due_date}` },
+        { label: "Outstanding dues", value: inr(data.billing.outstanding.total_dues),
+          sub: data.billing.outstanding.total_dues > 0 ? "Unpaid invoices + charges" : "All clear" },
+        { label: "KYC", value: <StatusPill status={data.kyc_status} />,
+          sub: `${data.documents.length} document(s) on file` },
+      ]} />
+
+      {banner && (
+        <div className="mb-4 rounded-xl border border-primary-100 bg-primary-50 px-4 py-3 text-sm text-textPrimary" role="status">
+          {banner}
         </div>
+      )}
 
-        <div className="flex flex-wrap gap-2.5">
-          <Link
-            href={`/dashboard/residents/${id}/edit`}
-            className="py-2 px-4 bg-white border border-border text-textPrimary hover:bg-hoverBg rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all"
-          >
-            <Edit2 size={13} /> Edit Profile
-          </Link>
+      {action === "notice" && (
+        <FormSection title="Serve notice" description="Resident moves to on-notice with a vacate countdown. The bed stays occupied until vacate.">
+          <Field label="Notice date" required>
+            <input type="date" className="input" value={noticeForm.notice_date}
+              onChange={(e) => setNoticeForm({ ...noticeForm, notice_date: e.target.value })} />
+          </Field>
+          <Field label="Notice period (days)" required>
+            <input type="number" min={0} className="input" value={noticeForm.notice_period_days}
+              onChange={(e) => setNoticeForm({ ...noticeForm, notice_period_days: Number(e.target.value) })} />
+          </Field>
+          <Field label="Reason" full>
+            <input className="input" placeholder="e.g. Relocating for work" value={noticeForm.reason}
+              onChange={(e) => setNoticeForm({ ...noticeForm, reason: e.target.value })} />
+          </Field>
+          <div className="flex gap-2 sm:col-span-2">
+            <Button loading={busy} onClick={() => run(async () => {
+              const res = await api.post(`/residents/${id}/notice`, noticeForm);
+              return `Notice served. Expected vacate ${fmtDate(res.data.data.expected_vacate_date)}.`; })}>
+              Serve notice</Button>
+            <Button variant="secondary" onClick={() => setAction(null)}>Cancel</Button>
+          </div>
+        </FormSection>
+      )}
 
-          {profile.status !== "notice_period" && profile.status !== "checked_out" && (
-            <button
-              onClick={() => setShowNoticeModal(true)}
-              className="py-2 px-4 bg-white border border-[#FFB800]/40 text-[#B38000] hover:bg-[#FFFDF5] rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all"
-            >
-              <Calendar size={13} /> Give Notice
-            </button>
-          )}
+      {action === "transfer" && (
+        <FormSection title="Transfer room" description="Only vacant beds can be selected. Occupancy counts move with the resident.">
+          <Field label="Target room" required>
+            <select className="input" value={transfer.room_id}
+              onChange={(e) => setTransfer({ room_id: e.target.value, bed_number: "" })}>
+              <option value="">Select a room with vacant beds…</option>
+              {rooms.map((r) => (
+                <option key={r.id} value={r.id}>
+                  Room {r.room_number} (floor {r.floor}, {titleCase(r.room_type)}) — {r.vacant_beds.length} vacant
+                </option>))}
+            </select>
+          </Field>
+          <Field label="Vacant bed" required>
+            <select className="input" value={transfer.bed_number} disabled={!transferRoom}
+              onChange={(e) => setTransfer({ ...transfer, bed_number: e.target.value })}>
+              <option value="">Select bed…</option>
+              {(transferRoom?.vacant_beds ?? []).map((b) => <option key={b} value={b}>Bed {b}</option>)}
+            </select>
+          </Field>
+          <div className="flex gap-2 sm:col-span-2">
+            <Button loading={busy} disabled={!transfer.room_id || !transfer.bed_number}
+              onClick={() => run(async () => {
+                await api.post(`/residents/${id}/transfer`, transfer);
+                return `Transferred to room ${transferRoom?.room_number} bed ${transfer.bed_number}.`; })}>
+              Confirm transfer</Button>
+            <Button variant="secondary" onClick={() => setAction(null)}>Cancel</Button>
+          </div>
+        </FormSection>
+      )}
 
-          {profile.status !== "checked_out" && (
-            <button
-              onClick={handleCheckout}
-              className="py-2 px-4 bg-[#FF3B30] hover:bg-[#FF3B30]/90 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all"
-            >
-              <ClipboardCheck size={13} /> Checkout
-            </button>
-          )}
-        </div>
-        <div className="flex items-center gap-2 mt-3">
-          <button
-            onClick={() => {
-              if (confirm(`Are you sure you want to permanently delete ${resident.user.name}? This action cannot be undone and deletes all documents and history.`)) {
-                api.delete(`/residents/${resident.profile.id}/hard`)
-                  .then(() => {
-                    useResidentStore.getState().deleteResident(resident.profile.id);
-                    alert("Resident permanently deleted.");
-                    router.push("/dashboard/residents");
-                  })
-                  .catch((err) => {
-                    console.error(err);
-                    alert("Failed to delete resident.");
-                  });
-              }
-            }}
-            className="w-full py-2 px-4 bg-[#FFF1F0] border border-[#FF3B30]/30 hover:bg-[#FF3B30]/10 text-[#FF3B30] rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
-          >
-            <Trash2 size={13} /> Delete Permanently
-          </button>
-        </div>
-      </div>
+      <Tabs active={tab} onChange={setTab} tabs={[
+        { key: "overview", label: "Overview" },
+        { key: "billing", label: "Billing", count: data.billing.invoices.length },
+        { key: "documents", label: "Documents / KYC", count: data.documents.length },
+        { key: "complaints", label: "Complaints", count: data.complaints.length },
+        { key: "gate", label: "Gate passes & visitors", count: data.gate_passes.length + data.visitors.length },
+        { key: "activity", label: "Activity", count: audit.length },
+      ]} />
 
-      {/* Profile summary card */}
-      <ResidentProfileCard resident={resident} />
-
-      {/* Tabs and Grid Details */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
-        {/* Navigation Tabs (Vertical on larger viewports) */}
-        <div className="bg-white rounded-2xl border border-border p-3 shadow-sm space-y-1 select-none lg:col-span-1 text-left">
-          <button
-            onClick={() => setActiveTab("overview")}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition-all relative ${
-              activeTab === "overview"
-                ? "bg-[#F0F4FF] text-[#4F7CFF]"
-                : "text-textSecondary hover:bg-hoverBg hover:text-textPrimary"
-            }`}
-          >
-            {activeTab === "overview" && <span className="absolute left-0 top-[15%] bottom-[15%] w-[3px] bg-[#4F7CFF] rounded-full" />}
-            <User size={16} /> Overview
-          </button>
-
-          <button
-            onClick={() => setActiveTab("documents")}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition-all relative ${
-              activeTab === "documents"
-                ? "bg-[#F0F4FF] text-[#4F7CFF]"
-                : "text-textSecondary hover:bg-hoverBg hover:text-textPrimary"
-            }`}
-          >
-            {activeTab === "documents" && <span className="absolute left-0 top-[15%] bottom-[15%] w-[3px] bg-[#4F7CFF] rounded-full" />}
-            <FileText size={16} /> Documents
-          </button>
-
-          <button
-            onClick={() => setActiveTab("payments")}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition-all relative ${
-              activeTab === "payments"
-                ? "bg-[#F0F4FF] text-[#4F7CFF]"
-                : "text-textSecondary hover:bg-hoverBg hover:text-textPrimary"
-            }`}
-          >
-            {activeTab === "payments" && <span className="absolute left-0 top-[15%] bottom-[15%] w-[3px] bg-[#4F7CFF] rounded-full" />}
-            <IndianRupee size={16} /> Payments Ledger
-          </button>
-
-          <button
-            onClick={() => setActiveTab("activity")}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition-all relative ${
-              activeTab === "activity"
-                ? "bg-[#F0F4FF] text-[#4F7CFF]"
-                : "text-textSecondary hover:bg-hoverBg hover:text-textPrimary"
-            }`}
-          >
-            {activeTab === "activity" && <span className="absolute left-0 top-[15%] bottom-[15%] w-[3px] bg-[#4F7CFF] rounded-full" />}
-            <Clock size={16} /> Activity History
-          </button>
-        </div>
-
-        {/* Tab Panel Renderings */}
-        <div className="lg:col-span-3 space-y-6 text-left">
-          {activeTab === "overview" && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {/* Profile Details Block */}
-              <div className="bg-white rounded-2xl border border-border p-6 shadow-sm md:col-span-2 space-y-5 text-left">
-                <h3 className="text-sm font-extrabold text-textPrimary uppercase tracking-wider border-b border-border pb-3">
-                  Origin & Identity Details
-                </h3>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <span className="text-textSecondary block font-bold">Purpose of Stay</span>
-                    <span className="text-textPrimary font-semibold text-sm">
-                      {profile.purpose_of_stay} {profile.company_or_college ? `(${profile.company_or_college})` : ""}
-                    </span>
-                  </div>
-
-                  <div>
-                    <span className="text-textSecondary block font-bold">Origin Location</span>
-                    <span className="text-textPrimary font-semibold text-sm">
-                      {profile.city_of_origin}, {profile.state_of_origin}
-                    </span>
-                  </div>
-
-                  <div>
-                    <span className="text-textSecondary block font-bold">Identity Verification Type</span>
-                    <span className="text-textPrimary font-semibold text-sm uppercase">
-                      {profile.id_proof_type.replace("_", " ")}
-                    </span>
-                  </div>
-
-                  <div>
-                    <span className="text-textSecondary block font-bold">Identity Doc Number</span>
-                    <span className="text-textPrimary font-semibold text-sm uppercase">
-                      {profile.id_proof_number}
-                    </span>
-                  </div>
-
-                  <div className="sm:col-span-2 border-t border-border pt-4">
-                    <span className="text-textSecondary block font-bold">Permanent Home Address</span>
-                    <p className="text-textPrimary font-semibold mt-1 leading-relaxed text-sm">
-                      {profile.permanent_address}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Financial Agreement Summary */}
-                <h3 className="text-sm font-extrabold text-textPrimary uppercase tracking-wider border-b border-border pb-3 mt-6">
-                  Financial Agreement Summary
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                  <div>
-                    <span className="text-textSecondary block font-bold">Monthly Rent</span>
-                    <span className="text-textPrimary font-semibold text-sm">
-                      ₹{profile.monthly_rent?.toLocaleString() || "0"}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-textSecondary block font-bold">Security Deposit</span>
-                    <span className="text-textPrimary font-semibold text-sm">
-                      ₹{profile.security_deposit?.toLocaleString() || "0"}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-textSecondary block font-bold">Rent Due Date</span>
-                    <span className="text-textPrimary font-semibold text-sm">
-                      {profile.rent_due_date ? `${profile.rent_due_date}th of month` : "N/A"}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Meal Plan Config */}
-                <h3 className="text-sm font-extrabold text-textPrimary uppercase tracking-wider border-b border-border pb-3 mt-6">
-                  Meal Plan Details
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <span className="text-textSecondary block font-bold">Mess Subscription</span>
-                    <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-bold mt-1 ${profile.meal_opted ? 'bg-[#EDFDF3] text-[#34C759]' : 'bg-gray-100 text-gray-500'}`}>
-                      {profile.meal_opted ? "Subscribed" : "Not Subscribed"}
-                    </span>
-                  </div>
-                  {profile.meal_opted && (
-                    <div>
-                      <span className="text-textSecondary block font-bold">Opted Meals</span>
-                      <span className="text-textPrimary font-semibold text-sm mt-1 block">
-                        {[
-                          profile.breakfast_opted && "Breakfast",
-                          profile.lunch_opted && "Lunch",
-                          profile.dinner_opted && "Dinner"
-                        ].filter(Boolean).join(", ") || "None"}
-                      </span>
-                    </div>
-                  )}
-                  {profile.notes && (
-                    <div className="sm:col-span-2 border-t border-border pt-3 mt-1">
-                      <span className="text-textSecondary block font-bold">Staff Notes / Diet</span>
-                      <p className="text-textPrimary font-semibold mt-1 text-sm">
-                        {profile.notes}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Emergency Contact Card */}
-              <div className="md:col-span-1">
-                <EmergencyContactCard resident={resident} />
-              </div>
-            </div>
-          )}
-
-          {activeTab === "documents" && (
-            <ResidentDocumentsTab resident={resident} refetch={refetch} />
-          )}
-
-          {activeTab === "payments" && (
-            <ResidentPaymentTab resident={resident} />
-          )}
-
-          {activeTab === "activity" && (
-            <ResidentActivityTab resident={resident} />
-          )}
-        </div>
-      </div>
-
-      {/* GIVE NOTICE MODAL DIALOG */}
-      {showNoticeModal && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-md flex items-center justify-center z-50 animate-fadeIn">
-          <div className="bg-white rounded-2xl border border-border shadow-lg p-6 max-w-md w-full mx-4 text-left space-y-4">
-            <div className="flex justify-between items-center border-b border-border pb-3">
-              <h4 className="font-extrabold text-base text-textPrimary tracking-tight">Record Notice Intent</h4>
-              <button
-                onClick={() => setShowNoticeModal(false)}
-                className="text-textSecondary hover:text-textPrimary font-bold text-xs"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleGiveNotice} className="space-y-4 text-xs">
-              <div className="space-y-1.5">
-                <label className="font-bold text-textPrimary block">Notice Start Date</label>
-                <input
-                  type="date"
-                  value={noticeDate}
-                  onChange={(e) => setNoticeDate(e.target.value)}
-                  className="w-full bg-[#F8F9FC] border border-border rounded-xl py-3 px-4 outline-none text-textPrimary text-sm focus:bg-white focus:border-[#4F7CFF] transition-all"
-                  required
-                />
-              </div>
-
-              <div className="p-3 bg-[#FFF8E6] text-warning border border-warning/20 rounded-xl font-medium text-xs flex items-start gap-2 leading-relaxed">
-                <AlertTriangle size={16} className="shrink-0 mt-0.5" />
-                <span>
-                  Recording notice will update the resident status to <strong>Notice Period</strong>. The resident will have exactly 30 days of stay remaining from the logged start date.
-                </span>
-              </div>
-
-              <div className="pt-4 border-t border-border flex justify-end gap-3.5">
-                <button
-                  type="button"
-                  onClick={() => setShowNoticeModal(false)}
-                  className="px-4 py-2 bg-white border border-border text-textPrimary rounded-xl font-bold hover:bg-hoverBg"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-[#FFB800] hover:bg-[#FFB800]/90 text-white font-bold rounded-xl shadow-sm transition-all"
-                >
-                  Confirm Notice
-                </button>
-              </div>
-            </form>
+      {tab === "overview" && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card className="px-5 py-5">
+            <h2 className="mb-4 font-display text-base font-bold text-textPrimary">Profile</h2>
+            <dl className="grid grid-cols-2 gap-4">
+              <Detail label="Name" value={data.user?.name} />
+              <Detail label="Phone" value={data.user?.phone} />
+              <Detail label="Email" value={data.user?.email} />
+              <Detail label="Purpose of stay" value={titleCase(p.purpose_of_stay)} />
+              <Detail label="Company / college" value={p.company_or_college} />
+              <Detail label="From" value={`${p.city_of_origin}, ${p.state_of_origin}`} />
+              <Detail label="Permanent address" value={p.permanent_address} />
+              <Detail label="ID proof" value={`${titleCase(p.id_proof_type)} · ${p.id_proof_number}`} />
+              <Detail label="Meals opted" value={p.meal_opted ? "Yes" : "No"} />
+              <Detail label="Notes" value={p.notes} />
+            </dl>
+          </Card>
+          <div className="space-y-4">
+            <Card className="px-5 py-5">
+              <h2 className="mb-4 font-display text-base font-bold text-textPrimary">Emergency contact</h2>
+              <dl className="grid grid-cols-2 gap-4">
+                <Detail label="Name" value={p.emergency_contact_name} />
+                <Detail label="Relation" value={p.emergency_contact_relation} />
+                <Detail label="Phone" value={p.emergency_contact_phone} />
+              </dl>
+            </Card>
+            <Card className="px-5 py-5">
+              <h2 className="mb-4 font-display text-base font-bold text-textPrimary">Stay details</h2>
+              <dl className="grid grid-cols-2 gap-4">
+                <Detail label="Room / bed" value={`Room ${data.room.room_number} · Bed ${p.bed_number} (floor ${data.room.floor})`} />
+                <Detail label="Checked in" value={fmtDate(p.check_in_date)} />
+                <Detail label="Monthly rent" value={inr(p.monthly_rent)} />
+                <Detail label="Security deposit" value={inr(p.security_deposit)} />
+                <Detail label="Rent due day" value={p.rent_due_date} />
+                {p.notice_date && <Detail label="Notice served" value={fmtDate(p.notice_date)} />}
+                {p.notice_reason && <Detail label="Notice reason" value={p.notice_reason} />}
+                {vacated && <Detail label="Vacated" value={fmtDate(p.check_out_date)} />}
+                {vacated && p.settlement_refund != null && (
+                  <Detail label="Settlement refund" value={inr(p.settlement_refund)} />)}
+              </dl>
+            </Card>
           </div>
         </div>
+      )}
+
+      {tab === "billing" && (
+        <div className="space-y-5">
+          <Card className="px-5 py-4">
+            <div className="flex flex-wrap items-center gap-6 text-sm">
+              <span>Security deposit held: <strong>{inr(p.security_deposit)}</strong></span>
+              <span>Outstanding: <strong>{inr(data.billing.outstanding.total_dues)}</strong>
+                <span className="text-textSecondary"> (invoices {inr(data.billing.outstanding.invoice_balance)} +
+                uninvoiced charges {inr(data.billing.outstanding.uninvoiced_charges)})</span></span>
+              {data.billing.deposits.map((d) => (
+                <span key={d.id}>Deposit record: <StatusPill status={d.status} />
+                  {d.refund_amount > 0 && <> refund {inr(d.refund_amount)} on {fmtDate(d.refund_date)}</>}</span>
+              ))}
+            </div>
+          </Card>
+          <div>
+            <h2 className="mb-2 font-display text-base font-bold text-textPrimary">Invoices</h2>
+            <DataTable rows={data.billing.invoices} columns={invoiceCols}
+              emptyTitle="No invoices yet" emptyMessage="Invoices appear here once generated from Financials." />
+          </div>
+          <div>
+            <h2 className="mb-2 font-display text-base font-bold text-textPrimary">Payments</h2>
+            <DataTable rows={data.billing.payments} columns={paymentCols}
+              emptyTitle="No payments recorded" />
+          </div>
+        </div>
+      )}
+
+      {tab === "documents" && (
+        <div className="space-y-4">
+          <Card className="px-5 py-4 text-sm text-textSecondary">
+            Verification is a manual review by owner/staff. External Aadhaar verification is
+            <strong className="text-textPrimary"> not connected</strong> — recording a document
+            stores its file name / URL only.
+          </Card>
+          {data.documents.length === 0 && (
+            <Card className="px-5 py-8 text-center text-sm text-textSecondary">No documents on file yet.</Card>
+          )}
+          {data.documents.map((doc) => (
+            <Card key={doc.id} className="px-5 py-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-textPrimary">{doc.file_name}</p>
+                  <p className="text-xs text-textSecondary">
+                    {titleCase(doc.document_type)} · uploaded {fmtDate(doc.uploaded_at)}
+                    {doc.file_path?.startsWith("http") && <> · <a className="text-primary-700 hover:underline" href={doc.file_path} target="_blank" rel="noreferrer">Open file</a></>}
+                  </p>
+                  {doc.verification_status === "rejected" && doc.rejection_reason && (
+                    <p className="mt-1 text-xs text-error">Rejected: {doc.rejection_reason}</p>)}
+                </div>
+                <span className="ml-auto flex items-center gap-2">
+                  <StatusPill status={doc.verification_status ?? (doc.is_verified ? "verified" : "pending")} />
+                  {doc.verification_status !== "verified" && (
+                    <Button size="sm" loading={busy} onClick={() => run(async () => {
+                      await api.put(`/residents/${id}/documents/${doc.id}/verify`);
+                      return `${doc.file_name} verified.`; })}>Verify</Button>)}
+                  {doc.verification_status !== "rejected" && (
+                    <Button size="sm" variant="danger" onClick={() => setRejecting(doc.id)}>Reject</Button>)}
+                </span>
+              </div>
+              {rejecting === doc.id && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <input className="input max-w-sm" placeholder="Reason for rejection"
+                    value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} />
+                  <Button size="sm" variant="danger" loading={busy} onClick={() => run(async () => {
+                    await api.put(`/residents/${id}/documents/${doc.id}/reject`, { reason: rejectReason });
+                    setRejecting(null); setRejectReason("");
+                    return `${doc.file_name} rejected.`; })}>Confirm reject</Button>
+                  <Button size="sm" variant="secondary" onClick={() => setRejecting(null)}>Cancel</Button>
+                </div>
+              )}
+            </Card>
+          ))}
+          <FormSection title="Record a document" description="File name / URL record for KYC review.">
+            <Field label="Document type">
+              <select className="input" value={docForm.document_type}
+                onChange={(e) => setDocForm({ ...docForm, document_type: e.target.value })}>
+                <option value="id_proof">ID proof</option>
+                <option value="address_proof">Address proof</option>
+                <option value="rental_agreement">Rental agreement</option>
+                <option value="photo">Photo</option>
+              </select>
+            </Field>
+            <Field label="File name" required>
+              <input className="input" placeholder="aadhaar-front.pdf" value={docForm.file_name}
+                onChange={(e) => setDocForm({ ...docForm, file_name: e.target.value })} />
+            </Field>
+            <Field label="File URL (optional)" full>
+              <input className="input" placeholder="https://…" value={docForm.file_url}
+                onChange={(e) => setDocForm({ ...docForm, file_url: e.target.value })} />
+            </Field>
+            <div className="sm:col-span-2">
+              <Button size="sm" loading={busy} disabled={!docForm.file_name.trim()}
+                onClick={() => run(async () => {
+                  await api.post(`/residents/${id}/documents/record`, docForm);
+                  setDocForm({ document_type: "id_proof", file_name: "", file_url: "" });
+                  return "Document recorded — pending verification."; })}>
+                Record document</Button>
+            </div>
+          </FormSection>
+        </div>
+      )}
+
+      {tab === "complaints" && (
+        <DataTable rows={data.complaints} emptyTitle="No complaints"
+          emptyMessage="Maintenance tickets raised by this resident appear here."
+          columns={[
+            { key: "title", header: "Ticket", render: (c) => (
+              <span><span className="font-semibold text-textPrimary">{c.title}</span>
+                <span className="block text-xs text-textSecondary">{titleCase(c.category)}</span></span>) },
+            { key: "priority", header: "Priority", render: (c) => <StatusPill status={c.priority} /> },
+            { key: "status", header: "Status", render: (c) => <StatusPill status={c.status} /> },
+            { key: "created_at", header: "Raised", render: (c) => fmtDate(c.created_at) },
+          ]} />
+      )}
+
+      {tab === "gate" && (
+        <div className="space-y-5">
+          <div>
+            <h2 className="mb-2 font-display text-base font-bold text-textPrimary">Gate passes / curfew requests</h2>
+            <DataTable rows={data.gate_passes} emptyTitle="No gate passes"
+              columns={[
+                { key: "request_date", header: "Date", render: (g) => fmtDate(g.request_date) },
+                { key: "reason", header: "Reason" },
+                { key: "expected_return_time", header: "Expected return", render: (g) => fmtDate(g.expected_return_time) },
+                { key: "status", header: "Status", render: (g) => <StatusPill status={g.status} /> },
+              ]} />
+          </div>
+          <div>
+            <h2 className="mb-2 font-display text-base font-bold text-textPrimary">Visitors</h2>
+            <DataTable rows={data.visitors} emptyTitle="No visitors recorded"
+              columns={[
+                { key: "visitor_name", header: "Visitor", render: (v) => (
+                  <span><span className="font-semibold text-textPrimary">{v.visitor_name}</span>
+                    <span className="block text-xs text-textSecondary">{v.visitor_phone}</span></span>) },
+                { key: "purpose", header: "Purpose" },
+                { key: "gate_pass_code", header: "Gate pass" },
+                { key: "entry_time", header: "Entry", render: (v) => fmtDate(v.entry_time) },
+                { key: "status", header: "Status", render: (v) => <StatusPill status={v.status} /> },
+              ]} />
+          </div>
+        </div>
+      )}
+
+      {tab === "activity" && (
+        <Card className="px-5 py-5">
+          <AuditTimeline entries={audit} />
+        </Card>
       )}
     </div>
   );

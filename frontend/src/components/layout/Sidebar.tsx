@@ -22,6 +22,9 @@ import {
   LucideIcon,
   Bell,
   User,
+  Receipt,
+  HeartHandshake,
+  ClipboardList,
 } from 'lucide-react';
 import { useSidebarStore } from '../../store/sidebarStore';
 import { useAuthStore } from '../../store/authStore';
@@ -121,11 +124,35 @@ export default function Sidebar() {
           label: 'Residents', accent: 'violet' as Accent,
           roles: ['owner', 'staff'],
         },
+        {
+          href: '/dashboard/rooms',
+          icon: Bed,
+          label: 'Rooms & Beds', accent: 'blue' as Accent,
+          roles: ['owner', 'staff'],
+        },
+        {
+          href: '/billing',
+          icon: Receipt,
+          label: 'My Bills', accent: 'green' as Accent,
+          roles: ['resident'],
+        },
+        {
+          href: '/resident-experience',
+          icon: HeartHandshake,
+          label: 'Community', accent: 'violet' as Accent,
+          roles: ['resident'],
+        },
       ],
     },
     {
       title: 'Operations',
       items: [
+        {
+          href: '/operations',
+          icon: ClipboardList,
+          label: 'Today Board', accent: 'saffron' as Accent,
+          roles: ['owner', 'staff'],
+        },
         {
           href: '/dashboard/inventory',
           icon: Package,
@@ -135,20 +162,20 @@ export default function Sidebar() {
         {
           href: '/dashboard/notifications',
           icon: Bell,
-          label: 'Notification Desk', accent: 'amber' as Accent,
-          roles: ['owner', 'staff'],
+          label: 'Notifications', accent: 'amber' as Accent,
+          roles: ['owner', 'staff', 'resident'],
         },
-        // {
-        //   href: '/dashboard/security',
-        //   icon: Shield,
-        //   label: 'Security',
-        //   roles: ['owner', 'staff', 'resident'],
-        // },
+        {
+          href: '/dashboard/security',
+          icon: Shield,
+          label: 'Security & Gate', accent: 'blue' as Accent,
+          roles: ['owner', 'staff', 'resident'],
+        },
         {
           href: '/dashboard/staff',
           icon: UserCheck,
           label: 'Staff', accent: 'rose' as Accent,
-          roles: ['owner'],
+          roles: ['owner', 'staff'],
         },
       ],
     },
