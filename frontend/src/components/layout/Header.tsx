@@ -25,6 +25,11 @@ import { useAuth } from "../../hooks/useAuth";
 import { usePG } from "../../hooks/usePG";
 import { usePGStore } from "../../store/pgStore";
 import { useResidentById } from "../../hooks/residents/useResidentById";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import api from "../../lib/axios";
+import OwnerSwitcher from "./OwnerSwitcher";
+import { useViewAs, clearViewAs } from "../../lib/viewAs";
+import { BarChart3, ShieldCheck } from "lucide-react";
 
 export default function Header() {
   const pathname = usePathname();
@@ -33,8 +38,37 @@ export default function Header() {
 
   const { properties, selectProperty } = usePG();
   const currentPG = usePGStore((state) => state.currentPG);
+  const setPG = usePGStore((state) => state.setPG);
+  const clearPG = usePGStore((state) => state.clearPG);
+  const queryClient = useQueryClient();
 
   const isResident = user?.role === "resident";
+  const isSuperAdmin = user?.role === "superadmin";
+  const viewAs = useViewAs();
+  const isViewingAs = isSuperAdmin && !!viewAs;
+
+  // In support mode usePG stays disabled (it is owner-only), so load the
+  // viewed owner's portfolio here — the X-View-As-Owner header scopes
+  // /portfolio to that owner — and auto-select their first property.
+  const viewAsPortfolio = useQuery({
+    queryKey: ["view-as-portfolio", viewAs?.id],
+    queryFn: async () => {
+      const res = await api.get("/portfolio");
+      const data = res.data?.data ?? res.data;
+      return (Array.isArray(data) ? data : []) as typeof properties;
+    },
+    enabled: isViewingAs,
+    staleTime: 30 * 1000,
+  });
+  const selectorProperties = isViewingAs ? (viewAsPortfolio.data ?? []) : properties;
+
+  useEffect(() => {
+    if (!isViewingAs || !viewAsPortfolio.data) return;
+    const list = viewAsPortfolio.data;
+    if (list.length === 0) { if (currentPG) clearPG(); return; }
+    if (!currentPG || !list.some((pg) => pg.id === currentPG.id)) setPG(list[0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isViewingAs, viewAsPortfolio.data]);
 
   const currentPGName = isResident 
     ? (pgProperty?.name || "Your PG") 
@@ -192,7 +226,9 @@ export default function Header() {
     .join("")
     .substring(0, 2)
     .toUpperCase();
-  const roleLabel = user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : "Member";
+  const roleLabel = isViewingAs
+    ? "Support mode"
+    : user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : "Member";
 
   return (
     <header
@@ -240,7 +276,7 @@ export default function Header() {
       </div>
 
       {/* CENTER: Search box (Visible on desktop) */}
-      {!isResident && (
+      {!isResident && !isSuperAdmin && (
         <div className="hidden lg:block relative w-[280px]">
           <span className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none text-textMuted">
             <Search size={16} />
@@ -324,6 +360,9 @@ export default function Header() {
           )}
         </div>
 
+        {/* Owner switcher — superadmin support mode */}
+        {isSuperAdmin && <OwnerSwitcher compact />}
+
         {/* PG Property Selector */}
         {isResident ? (
           <div className="flex items-center gap-2 bg-[#FFF9F3] border border-[#FF6B00]/15 text-primary rounded-xl py-1.5 px-3 select-none">
@@ -352,16 +391,23 @@ export default function Header() {
                 </div>
                 
                 <div className="max-h-[200px] overflow-y-auto divide-y divide-border/60">
-                  {properties.length === 0 ? (
+                  {selectorProperties.length === 0 ? (
                     <div className="px-4 py-3 text-textMuted italic text-center">
                       No properties found
                     </div>
                   ) : (
-                    properties.map((p) => (
+                    selectorProperties.map((p) => (
                       <button
                         key={p.id}
                         onClick={async () => {
-                          await selectProperty(p.id);
+                          if (isViewingAs) {
+                            // Support mode: switch locally only — never
+                            // mutate the owner's saved active property.
+                            setPG(p);
+                            queryClient.invalidateQueries();
+                          } else {
+                            await selectProperty(p.id);
+                          }
                           setPgDropdownOpen(false);
                         }}
                         className={`w-full text-left px-4 py-2.5 hover:bg-hoverBg flex items-center justify-between transition-colors outline-none ${
@@ -383,7 +429,7 @@ export default function Header() {
                   onClick={() => setPgDropdownOpen(false)}
                   className="flex items-center justify-center gap-1.5 px-4 py-2 text-primary hover:text-primary-hover hover:underline transition-colors text-center"
                 >
-                  <span>Manage Portfolio</span>
+                  <span>{isViewingAs ? "Owner Properties" : "Manage Portfolio"}</span>
                   <ChevronRight size={14} />
                 </Link>
               </div>
@@ -430,6 +476,26 @@ export default function Header() {
                 {user?.email && <p className="text-[11px] text-textMuted truncate">{user.email}</p>}
                 <span className="badge-saffron mt-1.5">{roleLabel}</span>
               </div>
+              {isSuperAdmin && (
+                <>
+                  <Link
+                    href="/superadmin"
+                    onClick={() => setProfileOpen(false)}
+                    className="flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-textSecondary hover:bg-hoverBg hover:text-textPrimary transition-colors"
+                  >
+                    <ShieldCheck size={16} className="text-violet2-600" />
+                    <span>Superadmin Home</span>
+                  </Link>
+                  <Link
+                    href="/superadmin/reports"
+                    onClick={() => setProfileOpen(false)}
+                    className="flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-textSecondary hover:bg-hoverBg hover:text-textPrimary transition-colors"
+                  >
+                    <BarChart3 size={16} className="text-violet2-600" />
+                    <span>Platform Reports</span>
+                  </Link>
+                </>
+              )}
               <Link
                 href="/dashboard/profile"
                 onClick={() => setProfileOpen(false)}
@@ -462,6 +528,8 @@ export default function Header() {
               <button
                 onClick={() => {
                   setProfileOpen(false);
+                  clearViewAs();
+                  clearPG();
                   logout(); // Fire authentication sign out hook
                 }}
                 className="flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-error w-full text-left hover:bg-error/5 transition-colors focus:outline-none"

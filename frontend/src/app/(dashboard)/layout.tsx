@@ -13,6 +13,10 @@ import { usePathname } from "next/navigation";
 import { Illustration } from "../../components/illustrations/Illustrations";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import Link from "next/link";
+import ViewAsBanner from "../../components/layout/ViewAsBanner";
+import { useViewAs } from "../../lib/viewAs";
+import { useQuery } from "@tanstack/react-query";
+import api from "../../lib/axios";
 
 export default function DashboardLayout({
   children,
@@ -27,6 +31,23 @@ export default function DashboardLayout({
 
   const isOwner = user?.role === "owner";
   const isSettingsPage = pathname?.includes("/dashboard/settings");
+  const viewAs = useViewAs();
+  const isViewingAs = user?.role === "superadmin" && !!viewAs;
+
+  // Same cache key as the header selector: tells us whether the viewed
+  // owner actually has properties before rendering their screens.
+  const viewAsPortfolio = useQuery({
+    queryKey: ["view-as-portfolio", viewAs?.id],
+    queryFn: async () => {
+      const res = await api.get("/portfolio");
+      const data = res.data?.data ?? res.data;
+      return Array.isArray(data) ? data : [];
+    },
+    enabled: isViewingAs,
+    staleTime: 30 * 1000,
+  });
+  const viewedOwnerHasNoProperty =
+    isViewingAs && viewAsPortfolio.isSuccess && viewAsPortfolio.data.length === 0 && !isSettingsPage;
 
   // Sync client-side mounts to avoid layout mismatches during hydration
   useEffect(() => {
@@ -63,6 +84,24 @@ export default function DashboardLayout({
         }}
       >
         <div className="flex-1 p-6 md:p-8 max-w-[1400px] w-full mx-auto">
+          <ViewAsBanner />
+          {isViewingAs ? (
+            viewedOwnerHasNoProperty ? (
+              <div className="min-h-[50vh] flex flex-col items-center justify-center text-center max-w-md mx-auto animate-fadeIn select-none">
+                <Illustration name="portfolio" className="mb-4 w-56 max-w-full" />
+                <h2 className="mb-3 font-display text-2xl font-bold tracking-tight text-textPrimary">
+                  {viewAs?.name} has no properties yet
+                </h2>
+                <p className="text-textSecondary font-medium leading-relaxed">
+                  This owner hasn&apos;t created a PG property, so their dashboard has no
+                  operational data to show. Switch to another owner from the header, or
+                  exit support mode above.
+                </p>
+              </div>
+            ) : (
+              children
+            )
+          ) : (
           <RoleGuard>
             {isOwner && (!currentPG || currentPG.approval_status === "pending_approval") && !isSettingsPage ? (
               <div className="min-h-[60vh] flex flex-col items-center justify-center text-center max-w-md mx-auto animate-fadeIn select-none">
@@ -86,6 +125,7 @@ export default function DashboardLayout({
               children
             )}
           </RoleGuard>
+          )}
         </div>
       </main>
 

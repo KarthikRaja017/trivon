@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { useSidebarStore } from "../../store/sidebarStore";
 import { useAuthStore } from "../../store/authStore";
+import { useViewAs } from "../../lib/viewAs";
 import Logo from "../ui/Logo";
 import { ACCENT, type Accent } from "../ui/primitives";
 
@@ -67,7 +68,9 @@ export default function MobileNav() {
   const { isMobileOpen, setMobileOpen } = useSidebarStore();
   const pathname = usePathname();
   const { user } = useAuthStore();
-  const role = user?.role || "resident";
+  const viewAs = useViewAs();
+  // Support mode: show the owner's exact menu.
+  const role = user?.role === "superadmin" && viewAs ? "owner" : user?.role || "resident";
 
   const isResident = user?.role === "resident";
 
