@@ -6,7 +6,6 @@ the industrial analytics page uses the richer series alongside them.
 """
 import datetime
 from flask import Blueprint, request
-from flask_jwt_extended import get_jwt_identity, get_jwt
 from sqlalchemy import func, extract
 
 from app.extensions import db
@@ -21,6 +20,7 @@ from app.api.financials.routes import (
 )
 from app.utils.responses import success_response, error_response
 from app.utils.decorators import role_required
+from app.utils.context import effective_user_id, effective_role
 
 analytics_bp = Blueprint("analytics", __name__)
 
@@ -87,10 +87,10 @@ def property_row(pg, months):
 @analytics_bp.route("/", methods=["GET"])
 @role_required(["owner", "staff"])
 def get_analytics():
-    user = User.query.get(get_jwt_identity())
+    user = User.query.get(effective_user_id())
     if not user or not user.is_active or user.deleted_at is not None:
         return error_response(message="User not found or inactive", status_code=403)
-    role = get_jwt().get("role")
+    role = effective_role()
     months = request.args.get("months", 6, type=int)
     months = months if months in (3, 6, 12) else 6
     scoped = _scope(user, role, request.args.get("pg_id"))

@@ -10,7 +10,6 @@ Online collection (Razorpay) is not connected — nothing here pretends it is.
 import calendar
 import datetime
 from flask import Blueprint, request, make_response
-from flask_jwt_extended import get_jwt_identity
 from marshmallow import ValidationError
 from sqlalchemy import extract, or_, func
 
@@ -32,6 +31,7 @@ from app.utils.responses import success_response, error_response, created_respon
 from app.utils.decorators import pg_member_required, role_required
 from app.utils.storage import upload_file_to_supabase
 from app.utils.audit import log_audit
+from app.utils.context import effective_user_id
 
 financials_bp = Blueprint("financials", __name__)
 
@@ -46,7 +46,7 @@ def money(v):
 
 
 def get_current_user_and_pg():
-    user = User.query.get(get_jwt_identity())
+    user = User.query.get(effective_user_id())
     if not user or user.deleted_at is not None or not user.is_active:
         return None, None
     return user, user.pg_id

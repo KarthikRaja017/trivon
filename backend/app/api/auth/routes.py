@@ -16,6 +16,7 @@ from app.models.pg_property import PGProperty
 from app.api.auth.schemas import RegisterSchema, LoginSchema
 from app.utils.responses import success_response, error_response, created_response
 from app.utils.storage import upload_file_to_supabase
+from app.utils.context import effective_user_id, view_as_info
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -179,7 +180,7 @@ def me():
     Returns current user details, including associated PG Property data.
     Returns 401 when user not found so the frontend auto-redirects to login.
     """
-    user_id = get_jwt_identity()
+    user_id = effective_user_id()
     user = User.query.get(user_id)
     
     if not user or user.deleted_at is not None:
@@ -197,7 +198,10 @@ def me():
             
     response_payload = {
         "user": user.to_dict(),
-        "pg_property": pg_data
+        "pg_property": pg_data,
+        # Non-null only when a superadmin is viewing-as this owner; the
+        # returned user/pg are the owner's so the owner app renders as-is.
+        "view_as": view_as_info(),
     }
     return success_response(data=response_payload, message="User session retrieved successfully")
 
@@ -209,7 +213,7 @@ def update_me():
     PATCH /api/auth/me
     Updates the current user's name and phone.
     """
-    user_id = get_jwt_identity()
+    user_id = effective_user_id()
     user = User.query.get(user_id)
     if not user or user.deleted_at is not None:
         return error_response(message="User not found", status_code=401)
@@ -237,7 +241,7 @@ def upload_owner_photo():
     POST /api/auth/me/photo
     Uploads a profile photo for the currently authenticated owner/staff user.
     """
-    user_id = get_jwt_identity()
+    user_id = effective_user_id()
     user = User.query.get(user_id)
     if not user or user.deleted_at is not None:
         return error_response(message="User not found", status_code=401)
@@ -268,7 +272,7 @@ def upload_pg_photo():
     POST /api/auth/pg/photo
     Uploads a cover photo for the current user's PG property.
     """
-    user_id = get_jwt_identity()
+    user_id = effective_user_id()
     user = User.query.get(user_id)
     if not user or not user.pg_id:
         return error_response(message="No PG property linked to this account", status_code=403)

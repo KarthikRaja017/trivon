@@ -79,8 +79,8 @@ class MaintenanceRequest(BaseModel):
     def to_dict(self) -> dict:
         data = super().to_dict()
         data["images"] = self.images or []
-        data["estimated_cost"] = float(self.estimated_cost) if self.estimated_cost is not None else None
-        data["actual_cost"] = float(self.actual_cost) if self.actual_cost is not None else None
+        data["estimated_cost"] = float(self.estimated_cost or 0) if self.estimated_cost is not None else None
+        data["actual_cost"] = float(self.actual_cost or 0) if self.actual_cost is not None else None
         if self.resolved_at:
             data["resolved_at"] = self.resolved_at.isoformat()
         if self.due_date:
@@ -192,12 +192,12 @@ class RoomElectricityBill(BaseModel):
 
     def to_dict(self) -> dict:
         data = super().to_dict()
-        data["previous_reading"] = float(self.previous_reading)
-        data["current_reading"] = float(self.current_reading)
-        data["rate_per_unit"] = float(self.rate_per_unit)
-        data["room_amount"] = float(self.room_amount)
-        data["common_amount"] = float(self.common_amount)
-        data["total_amount"] = float(self.total_amount)
+        data["previous_reading"] = float(self.previous_reading or 0)
+        data["current_reading"] = float(self.current_reading or 0)
+        data["rate_per_unit"] = float(self.rate_per_unit or 0)
+        data["room_amount"] = float(self.room_amount or 0)
+        data["common_amount"] = float(self.common_amount or 0)
+        data["total_amount"] = float(self.total_amount or 0)
         return data
 
 

@@ -1,5 +1,5 @@
 from flask import Blueprint, request
-from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
+from flask_jwt_extended import jwt_required
 from sqlalchemy import func
 from app.extensions import db
 from app.models.user import User
@@ -14,6 +14,7 @@ from app.models.food import MealAttendance, GroceryItem
 from app.utils.responses import success_response, error_response
 from app.utils.decorators import role_required
 from datetime import datetime
+from app.utils.context import effective_user_id, effective_role
 
 operations_bp = Blueprint('operations', __name__)
 
@@ -31,9 +32,8 @@ def get_dashboard_summary():
     GET /api/operations/dashboard-summary
     Fetches real-time, comprehensive data for the premium admin dashboard.
     """
-    user_id = get_jwt_identity()
-    claims = get_jwt()
-    role = claims.get("role")
+    user_id = effective_user_id()
+    role = effective_role()
     pg_id = request.args.get('pg_id')
     
     user = User.query.get(user_id)
@@ -97,7 +97,7 @@ def get_dashboard_summary():
         StaffProfile.status == 'active',
         StaffProfile.deleted_at == None
     ).all()
-    staff_duty = [{"name": s.name, "role": s.role_title, "status": s.shift_status.lower()} for s in staff_records]
+    staff_duty = [{"name": s.name, "role": s.role_title, "status": (s.shift_status or "off").lower()} for s in staff_records]
 
     # 3. Financial Summary (Current Month)
     rent_summary_agg = db.session.query(
@@ -141,7 +141,7 @@ def get_dashboard_summary():
         "category": m.category,
         "priority": m.priority,
         "status": m.status,
-        "created_at": m.created_at.isoformat()
+        "created_at": m.created_at.isoformat() if m.created_at else None
     } for m in maintenance_reqs]
 
     # 5. Recent Activity
@@ -155,7 +155,7 @@ def get_dashboard_summary():
         "title": a.title,
         "description": a.description,
         "type": a.activity_type,
-        "created_at": a.created_at.isoformat()
+        "created_at": a.created_at.isoformat() if a.created_at else None
     } for a in activities]
     
     # 6. Floor Occupancy
@@ -188,8 +188,8 @@ def get_dashboard_summary():
     
     for m in meals:
         if m.meal_type in meal_summary:
-            meal_summary[m.meal_type]["expected"] += m.total_expected
-            meal_summary[m.meal_type]["served"] += m.total_claimed
+            meal_summary[m.meal_type]["expected"] += m.total_expected or 0
+            meal_summary[m.meal_type]["served"] += m.total_claimed or 0
 
     # 8. Live Stocks
     grocery_items = GroceryItem.query.filter(
@@ -199,8 +199,8 @@ def get_dashboard_summary():
     
     live_stocks = []
     for g in grocery_items:
-        stock_val = float(g.current_stock)
-        min_val = float(g.minimum_stock_alert)
+        stock_val = float(g.current_stock or 0)
+        min_val = float(g.minimum_stock_alert or 0)
         live_stocks.append({
             "name": g.name,
             "stock": stock_val,
@@ -285,7 +285,7 @@ def _invoice_balance(inv):
 @role_required(["owner", "staff"])
 def operations_today():
     """GET /api/operations/today?pg_id= — operations board + owner home."""
-    user = User.query.get(get_jwt_identity())
+    user = User.query.get(effective_user_id())
     if not user or not user.is_active:
         return error_response(message="User not found or inactive", status_code=403)
     pg_ids, pg, err = _scope_pg_ids(user, request.args.get('pg_id'))
@@ -455,7 +455,7 @@ def _settings_payload(pg):
 @operations_bp.route('/settings', methods=['GET'])
 @pg_member_required
 def get_settings():
-    user = User.query.get(get_jwt_identity())
+    user = User.query.get(effective_user_id())
     if not user or not user.is_active:
         return error_response(message="User not found or inactive", status_code=403)
     pg_ids, pg, err = _scope_pg_ids(user, request.args.get('pg_id'))
@@ -471,7 +471,7 @@ def get_settings():
 def update_settings():
     """Owner-only. Writes PG fields, FinancialSettings (same table the
     financials settings API uses) and PropertySettings."""
-    user = User.query.get(get_jwt_identity())
+    user = User.query.get(effective_user_id())
     data = request.get_json() or {}
     pg_ids, pg, err = _scope_pg_ids(user, data.get('pg_id') or request.args.get('pg_id'))
     if err:

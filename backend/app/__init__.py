@@ -28,7 +28,9 @@ def create_app(config_name=None):
     
     # Initialize CORS (origins from env; "*" only as local-dev default)
     origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()]
-    cors.init_app(app, resources={r"/api/*": {"origins": origins}})
+    cors.init_app(app, resources={r"/api/*": {"origins": origins}},
+                  allow_headers=["Authorization", "Content-Type",
+                                 "X-View-As-Owner"])
         
     # Initialize and bind extensions
     db.init_app(app)
@@ -53,6 +55,46 @@ def create_app(config_name=None):
     from app.models.audit import AuditLog
     from app.models.maintenance import MaintenanceRequest, MaintenanceComment, MaintenanceStatusLog, VendorContact, RoomElectricityBill, CleaningSchedule, WeeklyCleaningSchedule
     
+    # Superadmin "view as owner": validate X-View-As-Owner up front so a
+    # non-superadmin sending it gets 403 on every API route (even ones using
+    # plain @jwt_required), and a bad owner id gets 404 instead of a 500.
+    # /api/superadmin/* and token-issuing auth routes are exempt: the console
+    # must keep working while the header is set, and refresh uses a refresh
+    # token. Effective-user resolution itself lives in app.utils.context.
+    from flask import request as _request
+    from app.utils.context import ViewAsError, view_as_owner_id, view_as_target
+    from app.utils.responses import error_response as _error_response
+
+    _VIEW_AS_EXEMPT = ("/api/superadmin", "/api/auth/login",
+                       "/api/auth/register", "/api/auth/refresh",
+                       "/api/auth/logout")
+
+    @app.before_request
+    def _validate_view_as_header():
+        if _request.method == "OPTIONS" or not _request.path.startswith("/api/"):
+            return None
+        if _request.path.startswith(_VIEW_AS_EXEMPT):
+            return None
+        if not view_as_owner_id() or not _request.headers.get("Authorization"):
+            return None
+        from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity
+        try:
+            verify_jwt_in_request(optional=True)
+        except Exception:
+            return None  # malformed/expired token: route guard returns 401/422
+        if not get_jwt_identity():
+            return None
+        try:
+            view_as_target()
+        except ViewAsError as exc:
+            return _error_response(message=exc.message,
+                                   status_code=exc.status_code)
+        return None
+
+    @app.errorhandler(ViewAsError)
+    def _view_as_error(exc):
+        return _error_response(message=exc.message, status_code=exc.status_code)
+
     # Heartbeat endpoint
     @app.route("/health", methods=["GET"])
     def health_check():
