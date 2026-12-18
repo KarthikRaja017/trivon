@@ -97,3 +97,48 @@ no fake success):
 3. Existing DBs: drop legacy `users.plain_password` column (plaintext storage
    removed from code + API) and force password resets if it held real passwords.
 4. Never seed demo data in production; use Postgres (`DATABASE_URL`) in prod.
+
+## Industrial core workflows (2026-12-18 rebuild)
+
+Every module now runs the way standard industrial SaaS solves the problem —
+real data tables (search/filter/sort/paginate/bulk/CSV), detail pages with
+tabs, status state machines enforced server-side, KPI strips from real data,
+and an audit trail (`GET /api/audit`) for key actions.
+
+- **Food**: daily operations console — cook's live headcount board per meal
+  (confirmed/claimed/remaining, cut-off open/closed), confirmations register,
+  QR token verify (duplicate claim rejected), guest-meal approvals that post a
+  charge to the resident, menu week planner, feedback log, cut-off settings.
+- **Financials**: invoice register with ageing buckets, monthly billing run
+  (preview → confirm, pro-rata rent, itemised charges, late fee, idempotent),
+  invoice detail with record-payment/receipts/waive-cancel, dues ageing,
+  deposit ledger with itemised deductions, expense register, P&L.
+- **Maintenance**: ticket queue with priority SLA countdown/escalation, bulk
+  assign/status, detail page with comments/photo evidence/history, strict
+  Open → Assigned → In Progress → Resolved → Closed workflow, vendors.
+- **Residents**: directory with payment/KYC status, Resident 360 (billing,
+  documents, complaints, gate passes, activity), 5-step onboarding with
+  bed-conflict protection (409), notice + vacate with room-audit checklist
+  and deposit settlement calculation.
+- **Rooms & beds**: floor-wise occupancy bed map, room detail with
+  allot/transfer/maintenance per bed, derived occupancy counts.
+- **Inventory**: asset register with allocation history, consumables stock
+  ledger with low-stock alerts, purchase workflow, wastage log.
+- **Security & gate**: gate-pass approval queue, visitor register with
+  overstay highlight, entry/exit log, curfew list, SOS log (external dispatch
+  honestly not connected until FCM/SMS keys).
+- **Staff**: directory + detail, daily attendance register, task board with
+  photo-proof verification, attendance-based payroll run, leave approvals.
+  Salary data is owner-only.
+- **Analytics**: occupancy, collection rate, dues ageing, food cost vs meal
+  revenue, complaint resolution, churn, multi-PG comparison, CSV export.
+- **Resident app**: home with dues/meals/token, my bills with itemised
+  detail, notices/polls/packages/complaint/gate pass/SOS.
+- **Settings**: property, billing rules, meal cut-offs, roles matrix,
+  subscription plan (Starter ₹1,499 / Professional ₹3,499 / Enterprise).
+
+**Database note:** this rebuild added tables/columns (gate passes, SOS,
+staff attendance/tasks/leave, notices/polls/packages, guest meals, audit log,
+and columns on existing tables). Fresh databases via `create_all` + the rich
+demo seed (`seed_demo.py`, dev only) work as-is; an existing production
+database needs an Alembic migration before deploying.

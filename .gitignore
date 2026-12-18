@@ -102,3 +102,4 @@ firebase-service-account.json
 **/firebase-service-account.json
 service-account*.json
 screenshots-ui/
+.demo/
