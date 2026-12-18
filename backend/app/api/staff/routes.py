@@ -37,7 +37,7 @@ def get_current_user_and_pg():
 # ==========================================
 
 @staff_bp.route("", methods=["GET"])
-@pg_member_required
+@role_required(["owner", "staff"])
 def get_staff_list():
     """GET /api/staff - List all staff for the PG"""
     user, pg_id = get_current_user_and_pg()
@@ -76,7 +76,7 @@ def get_staff_list():
 
 
 @staff_bp.route("/salary", methods=["GET"])
-@pg_member_required
+@role_required(["owner", "staff"])
 def get_all_salary_payments():
     """GET /api/staff/salary - Get all salary payments for the PG property"""
     user, pg_id = get_current_user_and_pg()
@@ -100,7 +100,7 @@ def get_all_salary_payments():
 
 
 @staff_bp.route("/<string:staff_id>", methods=["GET"])
-@pg_member_required
+@role_required(["owner", "staff"])
 def get_staff_detail(staff_id):
     """GET /api/staff/<id> - View detailed profile of a staff member"""
     user, pg_id = get_current_user_and_pg()

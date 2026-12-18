@@ -10,6 +10,7 @@ from app.extensions import db
 from app.models.user import User
 from app.models.pg_property import PGProperty
 from app.models.room import Room
+from app.models.resident import ResidentProfile
 from app.models.staff import StaffProfile
 from app.models.maintenance import (
     MaintenanceRequest,

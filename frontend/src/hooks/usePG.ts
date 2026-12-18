@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "../lib/axios";
 import { usePGStore } from "../store/pgStore";
@@ -22,6 +23,15 @@ export function usePG() {
     enabled: !!user && user.role === "owner",
     retry: 1,
   });
+
+  // Auto-select a property after login so owners never land on an empty shell:
+  // prefer the PG already associated with the account, else the first owned PG.
+  useEffect(() => {
+    const props = propertiesQuery.data;
+    if (!props?.length || currentPG) return;
+    const preferred = props.find((p) => p.id === user?.pg_id) ?? props[0];
+    if (preferred) setPG(preferred);
+  }, [propertiesQuery.data, currentPG, user?.pg_id, setPG]);
 
   // 2. Create a new PG property
   const createPropertyMutation = useMutation<PGProperty, Error, Partial<PGProperty>>({

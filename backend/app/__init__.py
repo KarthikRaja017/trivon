@@ -22,14 +22,13 @@ def create_app(config_name=None):
         config_name = os.getenv("FLASK_ENV", "development")
         
     config_obj = config_by_name.get(config_name, config_by_name["development"])
+    if isinstance(config_obj, type):
+        config_obj = config_obj()  # ProductionConfig validates required env secrets
     app.config.from_object(config_obj)
     
-    # Initialize CORS
-    if config_name == "development":
-        cors.init_app(app, resources={r"/api/*": {"origins": "*"}})
-    else:
-        # Strict CORS or env reading in production
-        cors.init_app(app, resources={r"/api/*": {"origins": "*"}})
+    # Initialize CORS (origins from env; "*" only as local-dev default)
+    origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()]
+    cors.init_app(app, resources={r"/api/*": {"origins": origins}})
         
     # Initialize and bind extensions
     db.init_app(app)
@@ -63,8 +62,9 @@ def create_app(config_name=None):
         }, 200
 
     # Initialize background daily RSVP scheduler
-    from app.utils.scheduler import init_scheduler
-    init_scheduler(app)
+    if config_name != "testing":
+        from app.utils.scheduler import init_scheduler
+        init_scheduler(app)
 
     return app
 

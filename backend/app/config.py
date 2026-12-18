@@ -25,9 +25,16 @@ class DevelopmentConfig(Config):
     SQLALCHEMY_ECHO = True
 
 class ProductionConfig(Config):
-    """Production settings."""
+    """Production settings. Fails fast if secrets are not set via env."""
     DEBUG = False
     SQLALCHEMY_ECHO = False
+
+    def __init__(self):
+        missing = [k for k in ("SECRET_KEY", "JWT_SECRET_KEY") if not os.getenv(k)]
+        if missing:
+            raise RuntimeError(
+                f"Production requires env vars: {', '.join(missing)} (see backend/.env.example)"
+            )
 
 class TestingConfig(Config):
     """Unit testing settings using standard in-memory SQLite."""

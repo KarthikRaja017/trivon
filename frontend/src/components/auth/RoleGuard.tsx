@@ -13,7 +13,7 @@ interface RoleGuardProps {
 
 // Map restricted routes to allowed roles
 // Any route not listed in this dictionary is globally accessible to all authenticated users
-const routePermissions: { [key: string]: ("owner" | "staff" | "resident")[] } = {
+const routePermissions: { [key: string]: ("owner" | "staff" | "resident" | "superadmin")[] } = {
   "/dashboard/residents": ["owner", "staff"],
   "/dashboard/rooms": ["owner", "staff"],
   "/dashboard/inventory": ["owner", "staff"],

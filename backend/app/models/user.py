@@ -12,7 +12,6 @@ class User(BaseModel):
     email = db.Column(db.String(150), unique=True, nullable=False, index=True)
     phone = db.Column(db.String(15), unique=True, nullable=False, index=True)
     password_hash = db.Column(db.String(255), nullable=False)
-    plain_password = db.Column(db.String(100), nullable=True) # Explicitly requested by user for owners
     role = db.Column(db.String(20), default="resident", nullable=False) # values: owner, staff, resident
     pg_id = db.Column(db.String(36), db.ForeignKey("pg_properties.id", ondelete="SET NULL"), nullable=True)
     profile_photo = db.Column(db.String(255), nullable=True)
@@ -27,7 +26,6 @@ class User(BaseModel):
     def set_password(self, password: str):
         """Generates password hash using Flask-Bcrypt and saves it to the record."""
         self.password_hash = bcrypt.generate_password_hash(password).decode("utf-8")
-        self.plain_password = password # Save plain password as requested by user
 
     def check_password(self, password: str) -> bool:
         """Verifies clear-text password matching against hashed DB entries."""
@@ -39,6 +37,7 @@ class User(BaseModel):
         """Custom dictionary serializer hiding the password hash."""
         data = super().to_dict()
         data.pop("password_hash", None)
+        data.pop("plain_password", None)  # legacy column, never expose
         if self.role == "resident" and self.resident_profile:
             data["meal_otp"] = self.resident_profile.meal_otp
         return data

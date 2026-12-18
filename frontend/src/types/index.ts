@@ -3,7 +3,7 @@ export interface User {
   name: string;
   email: string;
   phone: string;
-  role: "owner" | "staff" | "resident";
+  role: "owner" | "staff" | "resident" | "superadmin";
   pg_id: string | null;
   profile_photo: string | null;
   is_active: boolean;
@@ -50,7 +50,7 @@ export interface RegisterPayload {
   email: string;
   phone: string;
   password: string;
-  role: "owner" | "staff" | "resident";
+  role: "owner" | "staff" | "resident" | "superadmin";
   pg_name?: string;
   pg_address?: string;
   pg_city?: string;
