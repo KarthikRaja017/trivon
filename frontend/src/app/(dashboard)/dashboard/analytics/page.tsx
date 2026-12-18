@@ -60,6 +60,7 @@ export default function AnalyticsPage() {
   const { properties } = usePG();
   const [selectedPG, setSelectedPG] = useState<string>("all");
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   
   const [data, setData] = useState<AnalyticsData>({
     metrics: {
@@ -81,12 +82,14 @@ export default function AnalyticsPage() {
   const fetchAnalytics = async (pgId: string) => {
     try {
       setLoading(true);
+      setLoadError(null);
       const res = await api.get(`/analytics`, { params: { pg_id: pgId } });
       if (res.data.success) {
         setData(res.data.data);
       }
     } catch (err) {
       console.error("Failed to fetch analytics:", err);
+      setLoadError("Analytics could not be loaded. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -105,9 +108,29 @@ export default function AnalyticsPage() {
             Analytics & Reports
           </h1>
           <p className="text-sm text-textSecondary font-medium mt-1">
-            Real-time insights across your co-living portfolio.
+            Occupancy, revenue and P&amp;L insights across your co-living portfolio.
           </p>
         </div>
+
+        <button
+          type="button"
+          disabled={loading || data.chartData.length === 0}
+          onClick={() => {
+            const rows = data.chartData as Record<string, unknown>[];
+            const headers = Object.keys(rows[0] || {});
+            const csv = [headers.join(","), ...rows.map((r) => headers.map((h) => JSON.stringify(r[h] ?? "")).join(","))].join("\n");
+            const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "trivon-analytics.csv";
+            link.click();
+            URL.revokeObjectURL(url);
+          }}
+          className="shrink-0 bg-orange-500 hover:bg-orange-600 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-xl"
+          title={data.chartData.length === 0 ? "No chart data to export yet" : "Download chart data as CSV"}
+        >
+          Export CSV
+        </button>
 
         <div className="w-full md:w-64 shrink-0">
           <label className="text-[10px] font-bold text-textMuted uppercase tracking-widest mb-1.5 block">
@@ -136,9 +159,24 @@ export default function AnalyticsPage() {
         </div>
       </div>
 
+      {loadError && !loading && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-red-50 border border-red-200 rounded-2xl">
+          <p className="text-xs font-bold text-red-700">{loadError}</p>
+          <button type="button" onClick={() => fetchAnalytics(selectedPG)}
+            className="shrink-0 bg-red-500 hover:bg-red-600 text-white font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-xl">
+            Retry
+          </button>
+        </div>
+      )}
+
       {loading ? (
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary" />
+        <div className="space-y-6 animate-pulse" aria-label="Loading analytics">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-28 rounded-2xl bg-white border border-slate-200" />
+            ))}
+          </div>
+          <div className="h-80 rounded-2xl bg-white border border-slate-200" />
         </div>
       ) : (
         <div className="space-y-6 md:space-y-8">

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useResidents } from "../../../../hooks/residents/useResidents";
 import { ResidentFilters as FilterType, Resident } from "../../../../types";
 import ResidentFilters from "../../../../components/residents/ResidentFilters";
@@ -14,6 +15,7 @@ import { usePayments } from "../../../../hooks/financials/usePayments";
 import { RentPayment, RentInvoice } from "../../../../types/financials";
 
 export default function ResidentsPage() {
+  const router = useRouter();
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
   const [activeTab, setActiveTab] = useState<"active" | "past">("active");
   
@@ -97,7 +99,7 @@ export default function ResidentsPage() {
           });
       }
     } else if (action === "meals") {
-      alert(`Meals management for ${resident.user.name} is coming soon!`);
+      router.push("/dashboard/food");
     } else if (action === "payment") {
       setIsFetchingInvoice(true);
       api.get("/financials/invoices", { params: { resident_id: resident.profile.id } })

@@ -28,7 +28,6 @@ import {
 } from "lucide-react";
 import { usePG } from "../../../../hooks/usePG";
 import { PGProperty } from "../../../../types";
-import Portal from "../../../../components/ui/Portal";
 
 // ─── Amenity configuration ─────────────────────────────────────────────────────
 const AMENITY_OPTIONS = [
@@ -127,10 +126,7 @@ function AddPropertyModal({ isOpen, onClose, onCreate, isCreating, propertyToEdi
   };
 
   return (
-    <Portal>
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div onClick={onClose} className="absolute inset-0 bg-black/40 backdrop-blur-md" />
-      <div className="relative bg-white w-full max-w-lg rounded-2xl border border-border shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
+    <section aria-label={propertyToEdit ? "Edit property" : "Add property"} className="bg-white w-full rounded-2xl border-2 border-orange-200 shadow-sm p-5 md:p-6 animate-fadeIn">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-border/80">
           <div className="flex items-center gap-2">
@@ -295,9 +291,7 @@ function AddPropertyModal({ isOpen, onClose, onCreate, isCreating, propertyToEdi
             </div>
           </form>
         )}
-      </div>
-    </div>
-    </Portal>
+    </section>
   );
 }
 
@@ -390,16 +384,18 @@ function PropertyCard({ property, isActive, onSelect, isSelecting, onDelete, isD
                   <Edit2 size={14} className="text-textSecondary" /> Edit Property
                 </button>
                 <button
-                  onClick={(e) => { e.stopPropagation(); setMenuOpen(false); alert("Disabling properties is coming soon!"); }}
-                  className="w-full text-left px-4 py-2.5 text-xs font-semibold text-textPrimary hover:bg-hoverBg flex items-center gap-2.5 transition-colors"
+                  disabled
+                  title="Not available yet — contact Trivon support to disable a property"
+                  className="w-full text-left px-4 py-2.5 text-xs font-semibold text-slate-400 cursor-not-allowed flex items-center gap-2.5"
                 >
-                  <PowerOff size={14} className="text-[#FF8C42]" /> Make Inactive
+                  <PowerOff size={14} /> Make Inactive (not live yet)
                 </button>
                 <button
-                  onClick={(e) => { e.stopPropagation(); setMenuOpen(false); alert("Advanced settings coming soon!"); }}
-                  className="w-full text-left px-4 py-2.5 text-xs font-semibold text-textPrimary hover:bg-hoverBg flex items-center gap-2.5 transition-colors"
+                  disabled
+                  title="Advanced property settings are not live yet"
+                  className="w-full text-left px-4 py-2.5 text-xs font-semibold text-slate-400 cursor-not-allowed flex items-center gap-2.5"
                 >
-                  <Settings size={14} className="text-textSecondary" /> Other Options
+                  <Settings size={14} /> Other Options (not live yet)
                 </button>
                 <div className="h-px bg-border/50 my-1" />
                 <button
@@ -624,6 +620,20 @@ export default function MultiPGPage() {
         </div>
       </div>
 
+      {/* Add / Edit Property — inline page section */}
+      <AddPropertyModal
+        isOpen={addOpen}
+        onClose={() => {
+          setAddOpen(false);
+          setPropertyToEdit(null);
+        }}
+        onCreate={handleCreateProperty}
+        isCreating={isCreating}
+        propertyToEdit={propertyToEdit}
+        onUpdate={handleEditProperty}
+        isUpdating={isUpdating}
+      />
+
       {/* Summary Cards */}
       {properties.length > 0 && <SummaryBar properties={properties} />}
 
@@ -680,19 +690,6 @@ export default function MultiPGPage() {
       )}
       </div>
 
-      {/* Add Property Modal */}
-      <AddPropertyModal
-        isOpen={addOpen}
-        onClose={() => {
-          setAddOpen(false);
-          setPropertyToEdit(null);
-        }}
-        onCreate={handleCreateProperty}
-        isCreating={isCreating}
-        propertyToEdit={propertyToEdit}
-        onUpdate={handleEditProperty}
-        isUpdating={isUpdating}
-      />
     </>
   );
 }

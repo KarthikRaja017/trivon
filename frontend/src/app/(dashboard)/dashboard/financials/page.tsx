@@ -40,10 +40,6 @@ import FinancialSettingsPanel from '../../../../components/financials/FinancialS
 import SplitRoomBillModal from '../../../../components/financials/SplitRoomBillModal';
 
 import {
-  mockMonthlyTrend,
-  mockFinancialSummary,
-} from '../../../../lib/mockData';
-import {
   RentInvoice,
   RentPayment,
   ExpenseRecord,
@@ -148,8 +144,8 @@ export default function FinancialsPage() {
     status?: string;
     search?: string;
   }>({
-    month: 5,
-    year: 2026,
+    month: new Date().getMonth() + 1,
+    year: new Date().getFullYear(),
     status: 'all',
     search: '',
   });
@@ -259,6 +255,15 @@ export default function FinancialsPage() {
           </h1>
           <p className="text-[11px] font-bold text-textMuted uppercase tracking-wider mt-1">
             Personal Rent Ledger, Bills & Payment Records
+          </p>
+        </div>
+
+        <div className="flex gap-3 p-4 bg-orange-50 border border-orange-200 rounded-2xl text-orange-900">
+          <p className="text-xs font-semibold leading-relaxed">
+            Online payment is not live yet — connect Razorpay to enable in-app
+            payment. Until then, pay your PG by UPI/cash and record the payment
+            here so your ledger stays up to date. WhatsApp reminders turn on
+            once WhatsApp Business is connected.
           </p>
         </div>
 
@@ -439,7 +444,7 @@ export default function FinancialsPage() {
                                 setShowPaymentModal(true);
                               }}
                               className="px-3 py-1.5 bg-success hover:bg-success/90 text-white rounded-lg font-bold text-[10px] uppercase tracking-wider transition-colors outline-none">
-                              Pay Now
+                              Record Payment
                             </button>
                           )}
                         </td>
@@ -583,7 +588,8 @@ export default function FinancialsPage() {
             Financials
           </h1>
           <p className="text-[11px] font-bold text-textMuted uppercase tracking-wider mt-1">
-            Billing, Payments, Expenses & Deposits — May 2026
+            Billing, Payments, Expenses &amp; Deposits —{" "}
+            {new Date(invoiceFilters.year!, invoiceFilters.month! - 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" })}
           </p>
         </div>
 
@@ -618,7 +624,6 @@ export default function FinancialsPage() {
           icon={TrendingUp}
           iconBg="#EDFDF3"
           iconColor="#34C759"
-          trend={{ value: 4, up: true }}
         />
         <SummaryCard
           label="Pending Dues"
@@ -635,7 +640,6 @@ export default function FinancialsPage() {
           icon={TrendingDown}
           iconBg="#FFF1F0"
           iconColor="#FF3B30"
-          trend={{ value: 3, up: false }}
         />
         <SummaryCard
           label="Total Expenses"

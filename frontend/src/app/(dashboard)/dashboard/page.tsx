@@ -79,9 +79,11 @@ interface DashboardData {
 
 export default function DashboardHome() {
   const { user } = useAuthStore();
-  const { activePG } = usePGStore();
+  const { currentPG: activePG } = usePGStore();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (user?.role === "resident") return;
@@ -89,6 +91,7 @@ export default function DashboardHome() {
     const fetchDashboard = async () => {
       try {
         setLoading(true);
+        setLoadError(null);
         const res = await api.get('/operations/dashboard-summary', {
           params: { pg_id: activePG?.id || "all" }
         });
@@ -97,25 +100,52 @@ export default function DashboardHome() {
         }
       } catch (err) {
         console.error("Dashboard fetch error:", err);
+        setLoadError("We could not load your dashboard summary. Check your connection and try again.");
       } finally {
         setLoading(false);
       }
     };
     
     fetchDashboard();
-  }, [activePG, user]);
+  }, [activePG, user, reloadKey]);
 
   if (user?.role === "resident") {
     return <ResidentDashboardHome />;
   }
 
-  if (loading || !data) {
+  if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary" />
-          <p className="text-xs font-bold text-textMuted uppercase tracking-widest">Loading Overview...</p>
+      <div className="space-y-6 animate-pulse" aria-label="Loading dashboard">
+        <div className="h-44 rounded-[24px] bg-orange-100/70" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-32 rounded-[20px] bg-white border border-slate-200" />
+          ))}
         </div>
+        <div className="h-64 rounded-[24px] bg-white border border-slate-200" />
+      </div>
+    );
+  }
+
+  if (loadError || !data) {
+    return (
+      <div className="min-h-[50vh] flex flex-col items-center justify-center text-center gap-4 bg-white border border-slate-200 rounded-[24px] p-8">
+        <div className="w-14 h-14 rounded-full bg-red-50 text-red-500 flex items-center justify-center">
+          <AlertTriangle size={26} />
+        </div>
+        <div>
+          <h1 className="text-xl font-black text-slate-900">Dashboard unavailable</h1>
+          <p className="text-sm text-slate-600 mt-1 max-w-md">
+            {loadError || "No dashboard data was returned for the selected property yet."}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setReloadKey((k) => k + 1)}
+          className="bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-xl"
+        >
+          Retry
+        </button>
       </div>
     );
   }
@@ -128,16 +158,10 @@ export default function DashboardHome() {
     <div className="space-y-6 md:space-y-8 select-none animate-fadeIn pb-12 bg-[#F8F9FC] min-h-screen">
       
       {/* 1. Vibrant Colorful Welcome Banner with Background Image */}
-      <div 
-        className="relative overflow-hidden rounded-[24px] p-8 md:p-10 border border-primary/20 shadow-lg shadow-primary/10 bg-white"
-        style={{
-          backgroundImage: "url('https://images.unsplash.com/photo-1600607687985-ce70c8c3666b?auto=format&fit=crop&q=80')",
-          backgroundSize: 'cover',
-          backgroundPosition: 'center'
-        }}
-      >
-        {/* Vibrant, visually rich color overlay */}
-        <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/85 via-primary/80 to-sky-400/85 backdrop-blur-sm"></div>
+      <div className="relative overflow-hidden rounded-[24px] p-8 md:p-10 border border-orange-200 shadow-lg shadow-orange-500/10 bg-white">
+        {/* Saffron -> teal -> violet brand gradient */}
+        <div className="absolute inset-0 bg-gradient-to-br from-orange-500 via-amber-500 to-teal-500"></div>
+        <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-violet-500/30 blur-2xl"></div>
 
         <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div>

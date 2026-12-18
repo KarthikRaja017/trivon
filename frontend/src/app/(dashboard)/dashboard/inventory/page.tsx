@@ -41,6 +41,8 @@ export default function InventoryPage() {
     items,
     allocations,
     procurements,
+    loading: inventoryLoading,
+    error: inventoryError,
     loadAllData,
     addItem,
     updateItem,
@@ -225,6 +227,25 @@ export default function InventoryPage() {
           Onboard New Asset
         </button>
       </div>
+
+      {inventoryError && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-red-50 border border-red-200 rounded-2xl">
+          <p className="text-xs font-bold text-red-700">
+            Inventory could not be loaded: {inventoryError}
+          </p>
+          <button type="button" onClick={() => loadAllData()}
+            className="shrink-0 bg-red-500 hover:bg-red-600 text-white font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-xl">
+            Retry
+          </button>
+        </div>
+      )}
+      {inventoryLoading && items.length === 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-pulse" aria-label="Loading inventory">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-24 rounded-2xl bg-white border border-slate-200" />
+          ))}
+        </div>
+      )}
 
       {/* Analytics KPI Section */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

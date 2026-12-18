@@ -173,7 +173,8 @@ export default function SmartFoodManagement() {
           const payload: any = await onMessageListener();
           if (payload && active) {
             console.log("FCM: Foreground push received:", payload);
-            alert(`🍽️ Tomorrow's Co-living Menu RSVP Alert!\n\n${payload.notification?.body}`);
+            // Push received in foreground; in-app toast is handled by the layout.
+            console.log("Menu RSVP push:", payload.notification?.body);
           }
         }
       } catch (err) {
@@ -386,6 +387,16 @@ export default function SmartFoodManagement() {
           )}
         </div>
       </div>
+
+      {!isAdmin && (
+        <div className="flex gap-3 p-4 bg-teal-50 border border-teal-200 rounded-2xl text-teal-900">
+          <p className="text-xs font-semibold leading-relaxed">
+            Your meal tokens, menu and feedback are below. Menu reminder push
+            notifications turn on once FCM push is connected for this property —
+            until then, check this page for tomorrow&apos;s menu and cut-off times.
+          </p>
+        </div>
+      )}
 
       {/* Core Stats Overview Counters */}
       {isAdmin ? (

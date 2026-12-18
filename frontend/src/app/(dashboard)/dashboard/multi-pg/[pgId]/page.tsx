@@ -16,12 +16,13 @@ export default function PGLayoutPage() {
   const params = useParams();
   const router = useRouter();
   const pgId = params.pgId as string;
-  const { properties } = usePG();
+  const { properties, isLoading: propertiesLoading } = usePG();
   
   const property = properties.find((p) => p.id === pgId);
   
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   
   // Modals and Drawers
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -32,6 +33,7 @@ export default function PGLayoutPage() {
   const [roomToEdit, setRoomToEdit] = useState<Room | null>(null);
 
   const fetchRooms = async () => {
+    setLoadError(null);
     try {
       const res = await api.get(`/rooms/${pgId}`);
       if (res.data.success) {
@@ -39,6 +41,7 @@ export default function PGLayoutPage() {
       }
     } catch (err) {
       console.error("Failed to fetch rooms", err);
+      setLoadError("Rooms for this property could not be loaded.");
     } finally {
       setLoading(false);
     }
@@ -50,11 +53,28 @@ export default function PGLayoutPage() {
     }
   }, [pgId]);
 
+  if (propertiesLoading) {
+    return (
+      <div className="space-y-6 animate-pulse max-w-5xl mx-auto" aria-label="Loading property">
+        <div className="h-16 rounded-2xl bg-white border border-slate-200" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-24 rounded-2xl bg-white border border-slate-200" />
+          ))}
+        </div>
+        <div className="h-72 rounded-2xl bg-white border border-slate-200" />
+      </div>
+    );
+  }
+
   if (!property) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] text-center">
-        <h2 className="text-xl font-extrabold text-textPrimary tracking-tight">Property Not Found</h2>
-        <Link href="/dashboard/multi-pg" className="text-primary font-bold mt-2">Go back to Multi-PG</Link>
+      <div className="flex flex-col items-center justify-center min-h-[400px] text-center gap-2 bg-white border border-slate-200 rounded-2xl p-8 max-w-xl mx-auto">
+        <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">Property Not Found</h2>
+        <p className="text-sm text-slate-600">This property may have been removed, or the link is incorrect.</p>
+        <Link href="/dashboard/multi-pg" className="mt-2 bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-xl">
+          Back to Multi-PG Portfolio
+        </Link>
       </div>
     );
   }
@@ -123,7 +143,23 @@ export default function PGLayoutPage() {
   };
 
   return (
-    <div className="space-y-6 md:space-y-8 select-none max-w-5xl mx-auto">
+    <div className="space-y-6 md:space-y-8 select-none max-w-5xl mx-auto pb-12">
+      <nav aria-label="Breadcrumb" className="text-xs font-semibold text-slate-500">
+        <Link href="/dashboard" className="hover:text-orange-600">Dashboard</Link>
+        <span className="mx-1.5">/</span>
+        <Link href="/dashboard/multi-pg" className="hover:text-orange-600">Multi-PG Portfolio</Link>
+        <span className="mx-1.5">/</span>
+        <span className="text-slate-800">{property.name}</span>
+      </nav>
+      {loadError && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-red-50 border border-red-200 rounded-2xl">
+          <p className="text-xs font-bold text-red-700">{loadError}</p>
+          <button type="button" onClick={fetchRooms}
+            className="shrink-0 bg-red-500 hover:bg-red-600 text-white font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-xl">
+            Retry
+          </button>
+        </div>
+      )}
       {/* Header */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-4">
@@ -152,7 +188,7 @@ export default function PGLayoutPage() {
           </button>
           <button
             onClick={() => handleAddRoom(0)}
-            className="flex items-center gap-2 px-4 py-2.5 bg-[#1C3FAA] hover:bg-[#1534A0] text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-colors outline-none"
+            className="flex items-center gap-2 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-colors outline-none"
           >
             <Plus size={14} />
             Add Room
@@ -194,13 +230,25 @@ export default function PGLayoutPage() {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center min-h-[300px]">
-          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary" />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 animate-pulse" aria-label="Loading rooms">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <div key={i} className="h-28 rounded-2xl bg-white border border-slate-200" />
+          ))}
+        </div>
+      ) : rooms.length === 0 && !loadError ? (
+        <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-12 text-center space-y-3">
+          <BedDouble size={32} className="mx-auto text-slate-300" />
+          <p className="font-bold text-slate-900">No rooms yet for {property.name}</p>
+          <p className="text-sm text-slate-500">Add your first room to start assigning beds to residents.</p>
+          <button type="button" onClick={() => handleAddRoom(0)}
+            className="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-xl">
+            <Plus size={14} /> Add Room
+          </button>
         </div>
       ) : (
         <RoomFloorGrid 
           rooms={rooms} 
-          residents={[]} // We can keep residents empty for now since we just manage layout here, or fetch them if needed
+          residents={[]} // Layout view only
           totalFloors={property.total_floors}
           onRoomClick={handleRoomClick}
           onAddRoom={handleAddRoom}
@@ -239,7 +287,7 @@ export default function PGLayoutPage() {
           setSelectedRoom(null);
         }}
         room={selectedRoom}
-        residents={[]} // Mocked empty
+        residents={[]} // Layout view only; resident assignment is on the Residents page
         onEdit={() => {
           setRoomToEdit(selectedRoom);
           setIsAddModalOpen(true);

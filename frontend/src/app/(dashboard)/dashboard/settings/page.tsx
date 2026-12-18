@@ -312,20 +312,20 @@ export default function SettingsPage() {
   const [showPasswords, setShowPasswords] = useState(false);
   const [isSavingPassword, setIsSavingPassword] = useState(false);
 
+  const [passwordNotice, setPasswordNotice] = useState<string | null>(null);
+
   const handleSavePassword = async () => {
     if (passwordForm.newPass !== passwordForm.confirm) {
-      alert("New password and confirm password do not match.");
+      setPasswordNotice("New password and confirm password do not match.");
       return;
     }
-    setIsSavingPassword(true);
-    await new Promise((r) => setTimeout(r, 800));
-    setIsSavingPassword(false);
-    setPasswordForm({ current: "", newPass: "", confirm: "" });
+    // No change-password endpoint is wired yet; never fake a success here.
+    setPasswordNotice(
+      "Password change is not live yet. Use 'Forgot password' on the sign-in page to reset your password."
+    );
   };
 
   // ─── Security Prefs ──────────────────────────────────────────────
-  const [twoFAEnabled, setTwoFAEnabled] = useState(true);
-  const [emailAlerts, setEmailAlerts] = useState(true);
 
   const initials = (user?.name || "OW").split(" ").map((n) => n[0]).join("").toUpperCase().substring(0, 2);
 
@@ -658,6 +658,11 @@ export default function SettingsPage() {
               ))}
             </div>
 
+            {passwordNotice && (
+              <div className="mt-6 p-3.5 bg-orange-50 border border-orange-200 rounded-xl text-xs font-semibold text-orange-900">
+                {passwordNotice}
+              </div>
+            )}
             <div className="mt-8 pt-6 border-t border-border/60 flex justify-end">
               <button
                 onClick={handleSavePassword}
@@ -685,18 +690,18 @@ export default function SettingsPage() {
               </div>
             </div>
             <div className="space-y-3">
-              <label className="flex items-start gap-3 cursor-pointer p-3 rounded-xl border border-border/50 hover:bg-[#F8F9FC] transition-colors" onClick={() => setTwoFAEnabled(!twoFAEnabled)}>
-                <input type="checkbox" checked={twoFAEnabled} readOnly className="mt-1 accent-primary w-4 h-4" />
+              <label className="flex items-start gap-3 p-3 rounded-xl border border-dashed border-slate-300 opacity-70">
+                <input type="checkbox" checked={false} disabled className="mt-1 w-4 h-4" />
                 <div>
-                  <span className="block text-xs font-bold text-textPrimary">Force 2FA Verification</span>
-                  <span className="block text-[10px] font-semibold text-textMuted mt-0.5">Require OTP on every login for enhanced security.</span>
+                  <span className="block text-xs font-bold text-textPrimary">Force 2FA Verification <span className="text-[9px] uppercase tracking-widest text-slate-400">(not live yet)</span></span>
+                  <span className="block text-[10px] font-semibold text-textMuted mt-0.5">OTP on every login turns on once an OTP provider is connected.</span>
                 </div>
               </label>
-              <label className="flex items-start gap-3 cursor-pointer p-3 rounded-xl border border-border/50 hover:bg-[#F8F9FC] transition-colors" onClick={() => setEmailAlerts(!emailAlerts)}>
-                <input type="checkbox" checked={emailAlerts} readOnly className="mt-1 accent-primary w-4 h-4" />
+              <label className="flex items-start gap-3 p-3 rounded-xl border border-dashed border-slate-300 opacity-70">
+                <input type="checkbox" checked={false} disabled className="mt-1 w-4 h-4" />
                 <div>
-                  <span className="block text-xs font-bold text-textPrimary">Email Security Alerts</span>
-                  <span className="block text-[10px] font-semibold text-textMuted mt-0.5">Notify me via email on new logins or password changes.</span>
+                  <span className="block text-xs font-bold text-textPrimary">Email Security Alerts <span className="text-[9px] uppercase tracking-widest text-slate-400">(not live yet)</span></span>
+                  <span className="block text-[10px] font-semibold text-textMuted mt-0.5">Login/password email alerts turn on once email sending is connected.</span>
                 </div>
               </label>
             </div>

@@ -19,8 +19,10 @@ interface Property {
 export default function PropertiesAdminPage() {
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchProperties = async () => {
+    setLoadError(null);
     try {
       const res = await api.get("/superadmin/properties");
       if (res.data.success) {
@@ -28,6 +30,7 @@ export default function PropertiesAdminPage() {
       }
     } catch (err) {
       console.error(err);
+      setLoadError("Properties could not be loaded. Please retry.");
     } finally {
       setLoading(false);
     }
@@ -43,11 +46,17 @@ export default function PropertiesAdminPage() {
       fetchProperties();
     } catch (err) {
       console.error(err);
+      setLoadError(`Property could not be ${action === "approve" ? "approved" : "rejected"}. Please retry.`);
     }
   };
 
   if (loading) {
-    return <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-indigo-500 mx-auto mt-20" />;
+    return (
+      <div className="space-y-6 animate-pulse" aria-label="Loading">
+        <div className="h-16 w-72 rounded-2xl bg-white border border-slate-200" />
+        <div className="h-80 rounded-2xl bg-white border border-slate-200" />
+      </div>
+    );
   }
 
   return (
@@ -56,6 +65,16 @@ export default function PropertiesAdminPage() {
         <h1 className="text-3xl font-black text-textPrimary tracking-tight mb-2">Property Approvals</h1>
         <p className="text-textSecondary font-medium">Review and approve new property registrations.</p>
       </div>
+
+      {loadError && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-red-50 border border-red-200 rounded-2xl">
+          <p className="text-xs font-bold text-red-700">{loadError}</p>
+          <button type="button" onClick={fetchProperties}
+            className="shrink-0 bg-red-500 hover:bg-red-600 text-white font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-xl">
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="bg-white border border-border/80 rounded-2xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">

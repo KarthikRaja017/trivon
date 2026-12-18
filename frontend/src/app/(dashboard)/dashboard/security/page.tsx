@@ -104,7 +104,7 @@ export default function SecurityPage() {
   const [visitorName, setVisitorName] = useState<string>("");
   const [visitorPhone, setVisitorPhone] = useState<string>("");
   const [visitorPurpose, setVisitorPurpose] = useState<string>("");
-  const [hostResidentId, setHostResidentId] = useState<string>("rp1"); // Rajesh by default
+  const [hostResidentId, setHostResidentId] = useState<string>("");
   const [isSubmittingVisitor, setIsSubmittingVisitor] = useState<boolean>(false);
 
   // Curfew Form States
@@ -112,8 +112,10 @@ export default function SecurityPage() {
   const [curfewDate, setCurfewDate] = useState<string>("");
   const [curfewTime, setCurfewTime] = useState<string>("");
   const [isSubmittingCurfew, setIsSubmittingCurfew] = useState<boolean>(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  // Mock fallbacks in case API is offline (Ensures beautiful UI populated at all times!)
+  // Empty fallbacks: on API failure we show an error + retry, never fake data.
   const fallbackVisitors: Visitor[] = [];
   const fallbackAccessLogs: AccessLogEntry[] = [];
   const fallbackCurfews: Curfew[] = [];
@@ -129,6 +131,7 @@ export default function SecurityPage() {
 
   const fetchSecurityData = async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       // 1. Fetch visitors
       const visRes = await api.get("/security/visitors");
@@ -156,7 +159,8 @@ export default function SecurityPage() {
         }
       }
     } catch (error) {
-      console.warn("Using high-fidelity security mock fallbacks due to offline API context:", error);
+      console.error("Failed to load security data:", error);
+      setLoadError("Security data could not be loaded. Visitor, curfew and entry-log lists may be incomplete — please retry.");
       setVisitors(fallbackVisitors);
       setCurfews(fallbackCurfews);
       setAccessLogs(fallbackAccessLogs);
@@ -165,24 +169,15 @@ export default function SecurityPage() {
     }
   };
 
-  // 1. Smart Gate Lock override toggle
+  // 1. Smart-lock hardware is not connected yet; gate override stays disabled.
   const handleToggleGate = () => {
-    setGateLocking(true);
-    setTimeout(() => {
-      setGateLocked((prev) => !prev);
-      setGateLocking(false);
-    }, 800); // Elegant microloader delay simulating physical turnstile response
+    setActionError("Smart gate lock is not connected yet. Connect your lock hardware to enable remote override.");
   };
 
-  // 2. SOS emergency force lockdown trigger
+  // 2. SOS lockdown needs connected lock hardware; never fake a lockdown.
   const triggerSOSLockdown = () => {
-    setIsSOSLoading(true);
-    setTimeout(() => {
-      setLockdownActive(true);
-      setGateLocked(true);
-      setIsSOSLoading(false);
-      setShowSOSModal(false);
-    }, 1500);
+    setShowSOSModal(false);
+    setActionError("SOS lockdown is not live yet because no smart locks are connected. In an emergency, contact the guard cabin and local emergency services directly.");
   };
 
   const cancelSOSLockdown = () => {
@@ -199,10 +194,7 @@ export default function SecurityPage() {
         );
       }
     } catch (error) {
-      // Local fallback updates
-      setVisitors((prev) =>
-        prev.map((v) => (v.id === id ? { ...v, status: newStatus } : v))
-      );
+      setActionError("Visitor status could not be updated. Please retry.");
     }
   };
 
@@ -220,14 +212,7 @@ export default function SecurityPage() {
         );
       }
     } catch (error) {
-      // Local fallback updates
-      setVisitors((prev) =>
-        prev.map((v) =>
-          v.id === id
-            ? { ...v, status: "checked_out", exit_time: new Date().toISOString() }
-            : v
-        )
-      );
+      setActionError("Visitor check-out could not be saved. Please retry.");
     }
   };
 
@@ -237,12 +222,11 @@ export default function SecurityPage() {
     if (!visitorName || !visitorPhone || !visitorPurpose) return;
 
     setIsSubmittingVisitor(true);
-    const passCode = `PASS-${Math.floor(1000 + Math.random() * 9000)}`;
     const newVisitorPayload = {
       visitor_name: visitorName,
       visitor_phone: visitorPhone,
       purpose: visitorPurpose,
-      resident_id: role === "resident" ? undefined : hostResidentId,
+      resident_id: role === "resident" ? undefined : hostResidentId || undefined,
       status: role === "resident" ? "awaiting_approval" : "checked_in"
     };
 
@@ -252,28 +236,13 @@ export default function SecurityPage() {
         const added = res.data.data;
         setVisitors((prev) => [added, ...prev]);
         setSelectedPass(added);
+        setShowVisitorModal(false);
+        setShowPassModal(true);
       }
     } catch (error) {
-      // Offline fallback addition
-      const mockNew: Visitor = {
-        id: `v-mock-${Math.random()}`,
-        visitor_name: visitorName,
-        visitor_phone: visitorPhone,
-        purpose: visitorPurpose,
-        entry_time: new Date().toISOString(),
-        exit_time: null,
-        status: role === "resident" ? "awaiting_approval" : "checked_in",
-        gate_pass_code: passCode,
-        host_name: role === "resident" ? (user?.name || "Rajesh Kumar") : "Rajesh Kumar",
-        host_room: role === "resident" ? "101" : "101",
-        resident_id: "rp1"
-      };
-      setVisitors((prev) => [mockNew, ...prev]);
-      setSelectedPass(mockNew);
+      setActionError("Visitor could not be registered, so no gate pass was generated. Please retry.");
     } finally {
       setIsSubmittingVisitor(false);
-      setShowVisitorModal(false);
-      setShowPassModal(true);
       // Reset form fields
       setVisitorName("");
       setVisitorPhone("");
@@ -300,18 +269,7 @@ export default function SecurityPage() {
         setCurfews((prev) => [res.data.data, ...prev]);
       }
     } catch (error) {
-      // Local fallback additions
-      const mockCur: Curfew = {
-        id: `cur-mock-${Math.random()}`,
-        resident_id: "rp1",
-        resident_name: user?.name || "Rajesh Kumar",
-        room_number: "101",
-        request_date: curfewDate,
-        expected_return_time: new Date(`${curfewDate}T${curfewTime}`).toISOString(),
-        reason: curfewReason,
-        status: "pending"
-      };
-      setCurfews((prev) => [mockCur, ...prev]);
+      setActionError("Curfew request could not be submitted. Please retry.");
     } finally {
       setIsSubmittingCurfew(false);
       setCurfewReason("");
@@ -334,14 +292,7 @@ export default function SecurityPage() {
         );
       }
     } catch (error) {
-      // Local fallback update
-      setCurfews((prev) =>
-        prev.map((c) =>
-          c.id === id
-            ? { ...c, status: newStatus, approved_by_name: user?.name || "Trivon Admin" }
-            : c
-        )
-      );
+      setActionError("Curfew decision could not be saved. Please retry.");
     }
   };
 
@@ -402,7 +353,7 @@ export default function SecurityPage() {
             Smart Access & Security
           </h1>
           <p className="text-textSecondary text-sm max-w-2xl">
-            Real-time control over digital gate turnstiles, guest registrations, late entry logs, and physical biometric entry check-ins.
+            Guest registrations, gate passes, curfew permissions and entry logs. Smart-lock, biometric and facial-recognition hardware is not connected yet.
           </p>
         </div>
 
@@ -416,6 +367,16 @@ export default function SecurityPage() {
           Refresh Systems
         </button>
       </div>
+
+      {(loadError || actionError) && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-red-50 border border-red-200 rounded-2xl">
+          <p className="text-xs font-bold text-red-700">{loadError || actionError}</p>
+          <button type="button" onClick={() => { setActionError(null); fetchSecurityData(); }}
+            className="shrink-0 bg-red-500 hover:bg-red-600 text-white font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-xl">
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* 2. Emergency lockdown warning alert */}
       {lockdownActive && (
@@ -472,12 +433,14 @@ export default function SecurityPage() {
           <div className="space-y-3.5 pt-3">
             <div className="flex items-center justify-between text-[11px] text-textSecondary font-semibold">
               <span>Authentication:</span>
-              <span className="text-textPrimary font-bold">Biometrics + RFID</span>
+              <span className="text-textPrimary font-bold">Not connected</span>
             </div>
             
             <button
+              type="button"
               onClick={handleToggleGate}
-              disabled={gateLocking || lockdownActive || role === "resident"}
+              disabled
+              title="Connect smart-lock hardware to enable gate override"
               className={`w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all outline-none ${
                 lockdownActive || role === "resident"
                   ? "bg-gray-100 border border-gray-200 text-textSecondary cursor-not-allowed"
@@ -491,20 +454,10 @@ export default function SecurityPage() {
                   <Loader2 size={13} className="animate-spin" />
                   Updating gate...
                 </>
-              ) : role === "resident" ? (
-                <>
-                  <Lock size={13} />
-                  Override: Admin Only
-                </>
-              ) : gateLocked ? (
-                <>
-                  <Unlock size={13} />
-                  Override: Unlock Gate
-                </>
               ) : (
                 <>
                   <Lock size={13} />
-                  Force Lock Gate
+                  Connect Smart Lock to Enable
                 </>
               )}
             </button>
@@ -525,24 +478,15 @@ export default function SecurityPage() {
             <div className="space-y-1.5 pt-1.5">
               <div className="flex items-center justify-between text-[11px]">
                 <span className="text-textSecondary font-medium">Main Biometric Reader:</span>
-                <span className="text-success font-bold flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 bg-success rounded-full animate-ping" />
-                  Online
-                </span>
+                <span className="text-slate-400 font-bold">Not connected</span>
               </div>
               <div className="flex items-center justify-between text-[11px]">
-                <span className="text-textSecondary font-medium">Kitchen Face Lock:</span>
-                <span className="text-success font-bold flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 bg-success rounded-full" />
-                  Online
-                </span>
+                <span className="text-textSecondary font-medium">Kitchen Face Recognition:</span>
+                <span className="text-slate-400 font-bold">Not connected</span>
               </div>
               <div className="flex items-center justify-between text-[11px]">
                 <span className="text-textSecondary font-medium">Terrace Keypad Door:</span>
-                <span className="text-success font-bold flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 bg-success rounded-full" />
-                  Online
-                </span>
+                <span className="text-slate-400 font-bold">Not connected</span>
               </div>
             </div>
           </div>
@@ -562,15 +506,15 @@ export default function SecurityPage() {
             <div className="space-y-1.5 pt-1.5">
               <div className="flex items-center justify-between text-[11px]">
                 <span className="text-textSecondary font-medium">Main Lobby Cam:</span>
-                <span className="text-success font-bold">Active</span>
+                <span className="text-slate-400 font-bold">Not connected</span>
               </div>
               <div className="flex items-center justify-between text-[11px]">
                 <span className="text-textSecondary font-medium">Kitchen Entrance:</span>
-                <span className="text-success font-bold">Active</span>
+                <span className="text-slate-400 font-bold">Not connected</span>
               </div>
               <div className="flex items-center justify-between text-[11px]">
                 <span className="text-textSecondary font-medium">Lawn / Parking Area:</span>
-                <span className="text-success font-bold">Active</span>
+                <span className="text-slate-400 font-bold">Not connected</span>
               </div>
             </div>
           </div>
@@ -599,16 +543,120 @@ export default function SecurityPage() {
             </div>
           ) : (
             <button
-              onClick={() => setShowSOSModal(true)}
-              className="w-full bg-error hover:bg-error/95 text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-md shadow-error/10 uppercase tracking-wide transition-all outline-none"
+              type="button"
+              disabled
+              title="SOS lockdown needs connected smart locks"
+              className="w-full bg-slate-200 text-slate-500 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 uppercase tracking-wide cursor-not-allowed"
             >
               <ShieldAlert size={14} />
-              Force Lockdown
+              SOS Lockdown — Not Live Yet
             </button>
           )}
         </div>
 
       </div>
+
+      {/* 5. REGISTER VISITOR — inline page section */}
+      {showVisitorModal && (
+        <section aria-label="Pre-register a visitor" className="bg-white border-2 border-orange-200 rounded-2xl w-full max-w-2xl mx-auto p-5 md:p-6 shadow-sm space-y-4 animate-fadeIn">
+            
+            <div className="flex justify-between items-center border-b border-border/80 pb-3">
+              <h3 className="font-sans font-bold text-base text-textPrimary flex items-center gap-2">
+                <Smartphone size={18} className="text-primary" />
+                Pre-Register Guest Check-in
+              </h3>
+              <button
+                onClick={() => setShowVisitorModal(false)}
+                className="text-textSecondary hover:text-textPrimary p-1.5 rounded-lg hover:bg-hoverBg outline-none"
+              >
+                <XCircle size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateVisitor} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-textSecondary uppercase tracking-wider block">
+                  Guest Full Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={visitorName}
+                  onChange={(e) => setVisitorName(e.target.value)}
+                  placeholder="e.g. Ramesh Chandra"
+                  className="w-full bg-inputBg border border-border rounded-xl py-2 px-3 text-[13px] text-textPrimary placeholder:text-textSecondary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-textSecondary uppercase tracking-wider block">
+                  Guest Contact Phone
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={visitorPhone}
+                  onChange={(e) => setVisitorPhone(e.target.value)}
+                  placeholder="e.g. 9876543210"
+                  className="w-full bg-inputBg border border-border rounded-xl py-2 px-3 text-[13px] text-textPrimary placeholder:text-textSecondary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-textSecondary uppercase tracking-wider block">
+                  Purpose of Visit
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={visitorPurpose}
+                  onChange={(e) => setVisitorPurpose(e.target.value)}
+                  placeholder="e.g. Group project / family dinner..."
+                  className="w-full bg-inputBg border border-border rounded-xl py-2 px-3 text-[13px] text-textPrimary placeholder:text-textSecondary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+
+              {role !== "resident" && (
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold text-textSecondary uppercase tracking-wider block">
+                    Select Host Resident
+                  </label>
+                  <input
+                    type="text"
+                    value={hostResidentId}
+                    onChange={(e) => setHostResidentId(e.target.value)}
+                    placeholder="Host resident ID (from Residents page)"
+                    className="w-full bg-inputBg border border-border rounded-xl py-2 px-3 text-[13px] text-textPrimary placeholder:text-textSecondary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  />
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 border-t border-border/80 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setShowVisitorModal(false)}
+                  className="border border-border bg-white text-textPrimary text-xs font-bold py-2.5 px-4 rounded-xl hover:bg-hoverBg outline-none"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingVisitor}
+                  className="bg-primary hover:bg-primary-hover text-white text-xs font-bold py-2.5 px-4 rounded-xl shadow-sm outline-none transition-colors"
+                >
+                  {isSubmittingVisitor ? (
+                    <>
+                      <Loader2 size={13} className="animate-spin mr-1" />
+                      Registering...
+                    </>
+                  ) : (
+                    "Register & Generate Pass"
+                  )}
+                </button>
+              </div>
+            </form>
+        </section>
+      )}
 
       {/* 4. Tab selection and main controls */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
@@ -1114,112 +1162,8 @@ export default function SecurityPage() {
 
       </div>
 
-      {/* 5. MODAL: REGISTER VISITOR DIALOG */}
-      {showVisitorModal && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 animate-fadeIn">
-          <div className="bg-white border border-border rounded-card w-full max-w-md p-6 shadow-2xl space-y-4 animate-scaleUp">
-            
-            <div className="flex justify-between items-center border-b border-border/80 pb-3">
-              <h3 className="font-sans font-bold text-base text-textPrimary flex items-center gap-2">
-                <Smartphone size={18} className="text-primary" />
-                Pre-Register Guest Check-in
-              </h3>
-              <button
-                onClick={() => setShowVisitorModal(false)}
-                className="text-textSecondary hover:text-textPrimary p-1.5 rounded-lg hover:bg-hoverBg outline-none"
-              >
-                <XCircle size={18} />
-              </button>
-            </div>
 
-            <form onSubmit={handleCreateVisitor} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-textSecondary uppercase tracking-wider block">
-                  Guest Full Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={visitorName}
-                  onChange={(e) => setVisitorName(e.target.value)}
-                  placeholder="e.g. Ramesh Chandra"
-                  className="w-full bg-inputBg border border-border rounded-xl py-2 px-3 text-[13px] text-textPrimary placeholder:text-textSecondary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-textSecondary uppercase tracking-wider block">
-                  Guest Contact Phone
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={visitorPhone}
-                  onChange={(e) => setVisitorPhone(e.target.value)}
-                  placeholder="e.g. 9876543210"
-                  className="w-full bg-inputBg border border-border rounded-xl py-2 px-3 text-[13px] text-textPrimary placeholder:text-textSecondary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-textSecondary uppercase tracking-wider block">
-                  Purpose of Visit
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={visitorPurpose}
-                  onChange={(e) => setVisitorPurpose(e.target.value)}
-                  placeholder="e.g. Group project / family dinner..."
-                  className="w-full bg-inputBg border border-border rounded-xl py-2 px-3 text-[13px] text-textPrimary placeholder:text-textSecondary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-
-              {role !== "resident" && (
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-textSecondary uppercase tracking-wider block">
-                    Select Host Resident
-                  </label>
-                  <select
-                    value={hostResidentId}
-                    onChange={(e) => setHostResidentId(e.target.value)}
-                    className="w-full bg-inputBg border border-border rounded-xl py-2 px-3 text-[13px] text-textPrimary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    <option value="rp1">Rajesh Kumar (Room 101)</option>
-                    <option value="rp2">Karthik S (Room 102)</option>
-                  </select>
-                </div>
-              )}
-
-              <div className="flex justify-end gap-2 border-t border-border/80 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setShowVisitorModal(false)}
-                  className="border border-border bg-white text-textPrimary text-xs font-bold py-2.5 px-4 rounded-xl hover:bg-hoverBg outline-none"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingVisitor}
-                  className="bg-primary hover:bg-primary-hover text-white text-xs font-bold py-2.5 px-4 rounded-xl shadow-sm outline-none transition-colors"
-                >
-                  {isSubmittingVisitor ? (
-                    <>
-                      <Loader2 size={13} className="animate-spin mr-1" />
-                      Registering...
-                    </>
-                  ) : (
-                    "Register & Generate Pass"
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* 6. MODAL: DIGITAL GATE PASS CARD PREVIEW (SHOWSTOPPER ACTION!) */}
+      {/* 6. DIGITAL GATE PASS CARD PREVIEW (SHOWSTOPPER ACTION!) */}
       {showPassModal && selectedPass && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 animate-fadeIn">
           <div className="bg-white border border-border rounded-card w-full max-w-sm p-6 shadow-2xl space-y-6 animate-scaleUp relative">
@@ -1233,13 +1177,13 @@ export default function SecurityPage() {
 
             <div className="text-center space-y-1">
               <span className="text-[10px] font-bold text-success bg-success/8 border border-success/15 uppercase tracking-widest px-2.5 py-0.5 rounded-full select-none">
-                Pass Verified & Active
+                Gate Pass
               </span>
               <h3 className="font-sans font-bold text-base text-textPrimary">
                 Trivon Guest Gate Pass
               </h3>
               <p className="text-[10px] text-textSecondary font-semibold">
-                Trivon Luxury PG • HSR Layout
+                Guest gate pass — show at the security desk
               </p>
             </div>
 

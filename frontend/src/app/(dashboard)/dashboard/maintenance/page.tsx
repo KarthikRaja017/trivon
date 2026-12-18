@@ -83,7 +83,7 @@ const categoryColors: Record<string, { bg: string; color: string }> = {
   other: { bg: "#F3F4F6", color: "#6B7280" },
 };
 
-// ---------- Update Status Modal ----------
+// ---------- Update Status (inline page section) ----------
 interface UpdateStatusModalProps {
   request: MaintenanceRequest;
   isOpen: boolean;
@@ -114,9 +114,7 @@ function UpdateStatusModal({ request, isOpen, onClose, onUpdate }: UpdateStatusM
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 select-none">
-      <div onClick={onClose} className="absolute inset-0 bg-black/40 backdrop-blur-md" />
-      <div className="relative bg-white w-full max-w-md rounded-2xl border border-border shadow-2xl p-6">
+    <section aria-label="Update ticket status" className="bg-white w-full rounded-2xl border-2 border-orange-200 shadow-sm p-5 md:p-6 animate-fadeIn">
         <div className="flex items-center justify-between pb-4 border-b border-border/80 mb-4">
           <div>
             <h3 className="font-bold text-textPrimary text-sm uppercase tracking-wider">Update Status</h3>
@@ -168,8 +166,7 @@ function UpdateStatusModal({ request, isOpen, onClose, onUpdate }: UpdateStatusM
             </div>
           </form>
         )}
-      </div>
-    </div>
+    </section>
   );
 }
 
@@ -501,6 +498,18 @@ export default function MaintenancePage() {
         </div>
       </div>
 
+      {updateTarget && (
+        <UpdateStatusModal
+          request={updateTarget}
+          isOpen={!!updateTarget}
+          onClose={() => setUpdateTarget(null)}
+          onUpdate={(id, status, note, cost) => {
+            updateStatus(id, status, note, cost);
+            setUpdateTarget(null);
+          }}
+        />
+      )}
+
       {/* ── Stat Cards ─────────────────────────────────────── */}
       {!isResident && stats && <MaintenanceStatCards stats={stats} />}
 
@@ -695,17 +704,6 @@ export default function MaintenancePage() {
         onAdd={handleAddVendor}
         initialData={editVendorTarget}
       />
-      {updateTarget && (
-        <UpdateStatusModal
-          request={updateTarget}
-          isOpen={!!updateTarget}
-          onClose={() => setUpdateTarget(null)}
-          onUpdate={(id, status, note, cost) => {
-            updateStatus(id, status, note, cost);
-            setUpdateTarget(null);
-          }}
-        />
-      )}
     </div>
   );
 }
