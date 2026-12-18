@@ -39,6 +39,17 @@ class DecimalStringField(fields.Field):
         except (TypeError, ValueError):
             raise ValidationError("Must be a valid decimal number")
 
+
+def _real_room_number(user):
+    if not user:
+        return None
+    try:
+        from app.models.resident import ResidentProfile
+        profile = ResidentProfile.query.filter_by(user_id=user.id).first()
+        return profile.room.room_number if profile and profile.room else None
+    except Exception:
+        return None
+
 class MealPlanSchema(Schema):
     id = fields.Str(dump_only=True)
     pg_id = fields.Str(dump_only=True)
@@ -76,14 +87,7 @@ class ResidentMealPlanSchema(Schema):
     room_number = fields.Method("get_room_number", dump_only=True)
 
     def get_room_number(self, obj):
-        user = obj.resident
-        if not user:
-            return "N/A"
-        if hasattr(user, "room_number") and user.room_number:
-            return user.room_number
-        # Consistently generated mock room numbers for high-fidelity dashboards
-        mock_rooms = ["Room 104", "Room 204", "Room 301", "Room 108", "Room 212"]
-        return mock_rooms[abs(hash(user.id)) % len(mock_rooms)]
+        return _real_room_number(obj.resident)
 
 class MealTokenSchema(Schema):
     id = fields.Str(dump_only=True)
@@ -106,13 +110,7 @@ class MealTokenSchema(Schema):
         return obj.resident.name if obj.resident else "Guest/Outsider"
 
     def get_room_number(self, obj):
-        user = obj.resident
-        if not user:
-            return "N/A"
-        if hasattr(user, "room_number") and user.room_number:
-            return user.room_number
-        mock_rooms = ["Room 104", "Room 204", "Room 301", "Room 108", "Room 212"]
-        return mock_rooms[abs(hash(user.id)) % len(mock_rooms)]
+        return _real_room_number(obj.resident)
 
 class MealAttendanceSchema(Schema):
     id = fields.Str(dump_only=True)

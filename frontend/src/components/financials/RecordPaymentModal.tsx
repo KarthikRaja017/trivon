@@ -146,7 +146,7 @@ export default function RecordPaymentModal({ isOpen, onClose, invoice, onRecord 
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4 pt-4 font-sans text-xs">
               
-              <div className="bg-[#F8F9FC] border border-border/60 rounded-xl p-3.5 flex justify-between items-center">
+              <div className="bg-[#FFFDFB] border border-border/60 rounded-xl p-3.5 flex justify-between items-center">
                 <div>
                   <p className="text-[10px] font-bold text-textMuted uppercase tracking-wider">Invoice Total</p>
                   <p className="text-xl font-black text-textPrimary mt-0.5">{formatIndianCurrency(invoice.total_amount)}</p>
@@ -166,7 +166,7 @@ export default function RecordPaymentModal({ isOpen, onClose, invoice, onRecord 
                   max={invoice.total_amount} 
                   value={amount}
                   onChange={e => setAmount(Number(e.target.value))}
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-bold text-base outline-none focus:border-primary transition-colors font-mono" 
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-bold text-base outline-none focus:border-primary transition-colors font-mono" 
                 />
               </div>
 
@@ -179,7 +179,7 @@ export default function RecordPaymentModal({ isOpen, onClose, invoice, onRecord 
                       type="button" 
                       onClick={() => setMethod(m.value)}
                       className={`py-3 rounded-xl border text-xs font-black uppercase tracking-wider transition-all outline-none ${
-                        method === m.value ? "border-primary bg-primary text-white shadow-sm" : "border-border bg-[#F8F9FC] text-textSecondary hover:border-primary/40"
+                        method === m.value ? "border-primary bg-primary text-white shadow-sm" : "border-border bg-[#FFFDFB] text-textSecondary hover:border-primary/40"
                       }`}
                     >
                       {m.label}
@@ -192,7 +192,7 @@ export default function RecordPaymentModal({ isOpen, onClose, invoice, onRecord 
               {method === "upi" && (
                 <div className="animate-fadeIn space-y-4">
                   {ownerUpiId ? (
-                    <div className="bg-[#F4F6FF] border border-primary/20 rounded-2xl p-4 flex flex-col items-center justify-center space-y-3 shadow-sm text-center">
+                    <div className="bg-[#FFF9F3] border border-primary/20 rounded-2xl p-4 flex flex-col items-center justify-center space-y-3 shadow-sm text-center">
                       <div className="flex items-center gap-1.5 text-primary text-[10px] font-extrabold uppercase tracking-widest">
                         <QrCode size={14} />
                         Dynamic UPI QR Code
@@ -235,7 +235,7 @@ export default function RecordPaymentModal({ isOpen, onClose, invoice, onRecord 
                   )}
 
                   {/* UPI Verification Guidelines */}
-                  <div className="p-3 bg-[#EEF3FF] rounded-xl border border-primary/10 text-[10px] text-[#4F7CFF] font-bold space-y-1 leading-normal">
+                  <div className="p-3 bg-[#FFF3E8] rounded-xl border border-primary/10 text-[10px] text-[#FF6B00] font-bold space-y-1 leading-normal">
                     <p className="font-extrabold uppercase tracking-wider text-primary">How to verify GPay / PhonePe credits:</p>
                     <ul className="list-disc pl-3.5 space-y-0.5 font-medium">
                       <li>The QR code pre-fills the unique Invoice Number <strong className="font-bold underline select-all">{invoice.invoice_number}</strong> inside the transaction notes automatically.</li>
@@ -252,7 +252,7 @@ export default function RecordPaymentModal({ isOpen, onClose, invoice, onRecord 
                 </label>
                 
                 {screenshotUrl ? (
-                  <div className="border border-success/30 bg-[#EDFDF3]/40 rounded-xl p-3 flex items-center justify-between gap-3">
+                  <div className="border border-success/30 bg-[#E6F7EC]/40 rounded-xl p-3 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="w-10 h-10 bg-white rounded-lg border border-success/15 overflow-hidden flex items-center justify-center shrink-0">
                         <img src={screenshotUrl} alt="Receipt Screenshot" className="w-full h-full object-cover" />
@@ -265,7 +265,7 @@ export default function RecordPaymentModal({ isOpen, onClose, invoice, onRecord 
                           href={screenshotUrl} 
                           target="_blank" 
                           rel="noopener noreferrer" 
-                          className="text-[9px] text-[#4F7CFF] hover:underline font-bold font-mono truncate block"
+                          className="text-[9px] text-[#FF6B00] hover:underline font-bold font-mono truncate block"
                         >
                           View receipt image
                         </a>
@@ -282,7 +282,7 @@ export default function RecordPaymentModal({ isOpen, onClose, invoice, onRecord 
                 ) : (
                   <div 
                     onClick={() => fileInputRef.current?.click()}
-                    className="border-2 border-dashed border-border/80 rounded-xl p-4 text-center bg-[#F8F9FC] hover:bg-primary/5 hover:border-primary/30 transition-all cursor-pointer select-none"
+                    className="border-2 border-dashed border-border/80 rounded-xl p-4 text-center bg-[#FFFDFB] hover:bg-primary/5 hover:border-primary/30 transition-all cursor-pointer select-none"
                   >
                     <input 
                       type="file" 
@@ -315,7 +315,7 @@ export default function RecordPaymentModal({ isOpen, onClose, invoice, onRecord 
                   value={reference} 
                   onChange={e => setReference(e.target.value)}
                   placeholder="e.g. UTR ID or Google Pay Txn ID"
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors font-mono" 
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors font-mono" 
                 />
               </div>
 
@@ -326,7 +326,7 @@ export default function RecordPaymentModal({ isOpen, onClose, invoice, onRecord 
                   onChange={e => setNotes(e.target.value)}
                   rows={2} 
                   placeholder="Any additional remarks..."
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors resize-none" 
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors resize-none" 
                 />
               </div>
 

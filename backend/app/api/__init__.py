@@ -18,6 +18,7 @@ from app.api.financials.routes import financials_bp
 from app.api.maintenance.routes import maintenance_bp
 from app.api.rooms.routes import rooms_bp
 from app.api.superadmin.routes import superadmin_bp
+from app.api.audit.routes import audit_bp
 
 def register_blueprints(app):
     """
@@ -40,3 +41,4 @@ def register_blueprints(app):
     app.register_blueprint(financials_bp, url_prefix="/api/financials")
     app.register_blueprint(maintenance_bp, url_prefix="/api/maintenance")
     app.register_blueprint(superadmin_bp, url_prefix="/api/superadmin")
+    app.register_blueprint(audit_bp, url_prefix="/api/audit")

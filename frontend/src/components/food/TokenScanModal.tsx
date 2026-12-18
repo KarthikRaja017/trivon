@@ -31,9 +31,9 @@ interface TokenScanModalProps {
 }
 
 const MEAL_CONFIG = {
-  breakfast: { icon: "🌅", label: "Breakfast", color: "#FF5B00", bg: "#FFF5F0", border: "#FF5B00" },
-  lunch: { icon: "☀️", label: "Lunch", color: "#34C759", bg: "#F4FDF7", border: "#34C759" },
-  dinner: { icon: "🌙", label: "Dinner", color: "#4F7CFF", bg: "#F5F8FF", border: "#4F7CFF" },
+  breakfast: { icon: "🌅", label: "Breakfast", color: "#FF6B00", bg: "#FFF3E8", border: "#FF6B00" },
+  lunch: { icon: "☀️", label: "Lunch", color: "#16A34A", bg: "#E6F7EC", border: "#16A34A" },
+  dinner: { icon: "🌙", label: "Dinner", color: "#FF6B00", bg: "#F5F8FF", border: "#FF6B00" },
 } as const;
 
 export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initialMode = "otp" }: TokenScanModalProps) {
@@ -238,7 +238,7 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
         <div className="bg-white w-full max-w-md rounded-[24px] shadow-2xl border border-border/80 relative overflow-hidden transform transition-all duration-300 scale-100">
 
           {/* Premium Custom Orange Gradient Header */}
-          <div className="bg-gradient-to-r from-[#FF5B00] to-[#FF8533] px-6 py-5 flex items-center justify-between shadow-sm">
+          <div className="bg-gradient-to-r from-[#FF6B00] to-[#FF8433] px-6 py-5 flex items-center justify-between shadow-sm">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
                 <Utensils size={18} className="text-white stroke-[2.5]" />
@@ -261,27 +261,27 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
             {/* === SUCCESS STATE: MANUAL ISSUE (TICKET PREVIEW AND CLAIM PIN TRANSITION) === */}
             {generatedCode ? (
               <div className="text-center py-4 space-y-5">
-                <div className="w-16 h-16 bg-[#EDFDF3] text-[#34C759] rounded-full flex items-center justify-center mx-auto border-2 border-[#34C759]/20 shadow-sm animate-pulse">
+                <div className="w-16 h-16 bg-[#E6F7EC] text-[#16A34A] rounded-full flex items-center justify-center mx-auto border-2 border-[#16A34A]/20 shadow-sm animate-pulse">
                   <CheckCircle2 size={34} className="stroke-[2.5]" />
                 </div>
                 <div>
                   <h4 className="font-extrabold text-textPrimary text-lg">Token PIN Generated!</h4>
-                  <p className="text-[10px] text-[#34C759] font-extrabold uppercase tracking-widest mt-1">
+                  <p className="text-[10px] text-[#16A34A] font-extrabold uppercase tracking-widest mt-1">
                     Meal Session Active
                   </p>
                 </div>
                 
                 {/* Beautiful Dashed Premium Ticket Pass for the Generated Token PIN */}
-                <div className="relative bg-[#FFF5F0] rounded-2xl p-6 text-center border-2 border-dashed border-[#FF5B00]/40 overflow-hidden shadow-sm">
+                <div className="relative bg-[#FFF3E8] rounded-2xl p-6 text-center border-2 border-dashed border-[#FF6B00]/40 overflow-hidden shadow-sm">
                   {/* Decorative Ticket Side Punch Cutouts */}
-                  <div className="absolute top-1/2 -left-3 w-6 h-6 bg-white rounded-full border border-dashed border-[#FF5B00]/40 -translate-y-1/2"></div>
-                  <div className="absolute top-1/2 -right-3 w-6 h-6 bg-white rounded-full border border-dashed border-[#FF5B00]/40 -translate-y-1/2"></div>
+                  <div className="absolute top-1/2 -left-3 w-6 h-6 bg-white rounded-full border border-dashed border-[#FF6B00]/40 -translate-y-1/2"></div>
+                  <div className="absolute top-1/2 -right-3 w-6 h-6 bg-white rounded-full border border-dashed border-[#FF6B00]/40 -translate-y-1/2"></div>
                   
-                  <span className="block text-[8px] text-[#FF5B00]/70 font-extrabold uppercase tracking-widest leading-none mb-2">
+                  <span className="block text-[8px] text-[#FF6B00]/70 font-extrabold uppercase tracking-widest leading-none mb-2">
                     Manual {manualMeal.toUpperCase()} Token PIN
                   </span>
                   
-                  <span className="block text-4xl font-black font-mono tracking-[8px] text-[#FF5B00] leading-none select-all cursor-pointer hover:scale-105 transition-transform" title="Copy PIN Code">
+                  <span className="block text-4xl font-black font-mono tracking-[8px] text-[#FF6B00] leading-none select-all cursor-pointer hover:scale-105 transition-transform" title="Copy PIN Code">
                     {generatedCode}
                   </span>
                   
@@ -304,12 +304,12 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
                       setGeneratedCode(null);
                       setIssuedForName(null);
                     }}
-                    className="py-3 bg-[#FF5B00] hover:bg-[#E05000] text-white font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none shadow-[0_4px_12px_rgba(255,91,0,0.25)] flex items-center justify-center gap-1"
+                    className="py-3 bg-[#FF6B00] hover:bg-[#C24E00] text-white font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none shadow-[0_4px_12px_rgba(255,107,0,0.25)] flex items-center justify-center gap-1"
                   >
                     Go to PIN Tab & Claim
                   </button>
                   <button onClick={handleClose}
-                    className="py-3 bg-[#FFF5F0] hover:bg-[#FF5B00] hover:text-white text-[#FF5B00] font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none border border-[#FF5B00]/15"
+                    className="py-3 bg-[#FFF3E8] hover:bg-[#FF6B00] hover:text-white text-[#FF6B00] font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none border border-[#FF6B00]/15"
                   >
                     Done
                   </button>
@@ -318,25 +318,25 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
             ) : pinSuccess ? (
               /* === SUCCESS STATE: TOKEN PIN === */
               <div className="text-center py-4 space-y-5">
-                <div className="w-16 h-16 bg-[#EDFDF3] text-[#34C759] rounded-full flex items-center justify-center mx-auto border-2 border-[#34C759]/20 shadow-sm">
+                <div className="w-16 h-16 bg-[#E6F7EC] text-[#16A34A] rounded-full flex items-center justify-center mx-auto border-2 border-[#16A34A]/20 shadow-sm">
                   <CheckCircle2 size={34} className="stroke-[2.5]" />
                 </div>
                 <div>
                   <h4 className="font-extrabold text-textPrimary text-lg">Verified!</h4>
-                  <p className="text-[10px] text-[#34C759] font-extrabold uppercase tracking-widest mt-1">
+                  <p className="text-[10px] text-[#16A34A] font-extrabold uppercase tracking-widest mt-1">
                     Token Claim Successful
                   </p>
                 </div>
-                <div className="bg-[#FFF5F0] rounded-2xl p-4 text-xs font-bold text-[#FF5B00] text-center leading-relaxed border border-[#FF5B00]/10">
+                <div className="bg-[#FFF3E8] rounded-2xl p-4 text-xs font-bold text-[#FF6B00] text-center leading-relaxed border border-[#FF6B00]/10">
                   {pinSuccess}
                 </div>
                 <div className="grid grid-cols-2 gap-3.5">
                   <button onClick={() => handleReset()}
-                    className="py-3 bg-[#FFF5F0] hover:bg-[#FF5B00] hover:text-white text-[#FF5B00] font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none border border-[#FF5B00]/15">
+                    className="py-3 bg-[#FFF3E8] hover:bg-[#FF6B00] hover:text-white text-[#FF6B00] font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none border border-[#FF6B00]/15">
                     Next Token
                   </button>
                   <button onClick={handleClose}
-                    className="py-3 bg-[#FF5B00] hover:bg-[#E05000] text-white font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none shadow-[0_4px_12px_rgba(255,91,0,0.25)]">
+                    className="py-3 bg-[#FF6B00] hover:bg-[#C24E00] text-white font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none shadow-[0_4px_12px_rgba(255,107,0,0.25)]">
                     Done
                   </button>
                 </div>
@@ -344,36 +344,36 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
             ) : claimResult ? (
               /* === SUCCESS STATE: RESIDENT OTP === */
               <div className="text-center py-4 space-y-5">
-                <div className="w-16 h-16 bg-[#EDFDF3] text-[#34C759] rounded-full flex items-center justify-center mx-auto border-2 border-[#34C759]/20 shadow-sm">
+                <div className="w-16 h-16 bg-[#E6F7EC] text-[#16A34A] rounded-full flex items-center justify-center mx-auto border-2 border-[#16A34A]/20 shadow-sm">
                   <CheckCircle2 size={34} className="stroke-[2.5]" />
                 </div>
                 <div>
                   <h4 className="font-extrabold text-textPrimary text-lg">Claimed!</h4>
-                  <p className="text-[10px] text-[#34C759] font-extrabold uppercase tracking-widest mt-1">
+                  <p className="text-[10px] text-[#16A34A] font-extrabold uppercase tracking-widest mt-1">
                     {MEAL_CONFIG[claimResult.meal_type as keyof typeof MEAL_CONFIG]?.icon} {claimResult.meal_type} verified
                   </p>
                 </div>
-                <div className="bg-[#FFF5F0] rounded-2xl p-4 text-left space-y-2 border border-[#FF5B00]/10">
+                <div className="bg-[#FFF3E8] rounded-2xl p-4 text-left space-y-2 border border-[#FF6B00]/10">
                   <div className="flex justify-between text-xs">
-                    <span className="text-[#FF5B00]/70 font-extrabold uppercase tracking-widest text-[9px]">Resident</span>
+                    <span className="text-[#FF6B00]/70 font-extrabold uppercase tracking-widest text-[9px]">Resident</span>
                     <span className="font-extrabold text-textPrimary">{claimResult.resident_name}</span>
                   </div>
-                  <div className="flex justify-between text-xs border-t border-[#FF5B00]/10 pt-2">
-                    <span className="text-[#FF5B00]/70 font-extrabold uppercase tracking-widest text-[9px]">Room</span>
+                  <div className="flex justify-between text-xs border-t border-[#FF6B00]/10 pt-2">
+                    <span className="text-[#FF6B00]/70 font-extrabold uppercase tracking-widest text-[9px]">Room</span>
                     <span className="font-extrabold text-textPrimary">{claimResult.room_number || "—"}</span>
                   </div>
-                  <div className="flex justify-between text-xs border-t border-[#FF5B00]/10 pt-2">
-                    <span className="text-[#FF5B00]/70 font-extrabold uppercase tracking-widest text-[9px]">Meal OTP</span>
-                    <span className="font-mono font-black text-[#FF5B00] tracking-[3px] text-sm">{claimResult.meal_otp}</span>
+                  <div className="flex justify-between text-xs border-t border-[#FF6B00]/10 pt-2">
+                    <span className="text-[#FF6B00]/70 font-extrabold uppercase tracking-widest text-[9px]">Meal OTP</span>
+                    <span className="font-mono font-black text-[#FF6B00] tracking-[3px] text-sm">{claimResult.meal_otp}</span>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3.5">
                   <button onClick={() => { setClaimResult(null); setLookupResult(null); setOtp(""); }}
-                    className="py-3 bg-[#FFF5F0] hover:bg-[#FF5B00] hover:text-white text-[#FF5B00] font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none border border-[#FF5B00]/15">
+                    className="py-3 bg-[#FFF3E8] hover:bg-[#FF6B00] hover:text-white text-[#FF6B00] font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none border border-[#FF6B00]/15">
                     Next Resident
                   </button>
                   <button onClick={handleClose}
-                    className="py-3 bg-[#FF5B00] hover:bg-[#E05000] text-white font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none shadow-[0_4px_12px_rgba(255,91,0,0.25)]">
+                    className="py-3 bg-[#FF6B00] hover:bg-[#C24E00] text-white font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none shadow-[0_4px_12px_rgba(255,107,0,0.25)]">
                     Done
                   </button>
                 </div>
@@ -382,9 +382,9 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
               /* === STAGE 2: RESIDENT FOUND — PICK MEAL === */
               <div className="space-y-5">
                 {/* Resident info card */}
-                <div className="bg-[#FFF5F0] rounded-2xl p-4 border border-[#FF5B00]/10">
+                <div className="bg-[#FFF3E8] rounded-2xl p-4 border border-[#FF6B00]/10">
                   <div className="flex items-center gap-3 mb-3">
-                    <div className="w-10 h-10 bg-gradient-to-br from-[#FF5B00] to-[#FF8533] rounded-xl flex items-center justify-center text-white font-black text-base shadow-sm">
+                    <div className="w-10 h-10 bg-gradient-to-br from-[#FF6B00] to-[#FF8433] rounded-xl flex items-center justify-center text-white font-black text-base shadow-sm">
                       {lookupResult.resident_name.charAt(0).toUpperCase()}
                     </div>
                     <div>
@@ -393,8 +393,8 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
                         <span className="flex items-center gap-1 text-[9px] text-textMuted font-bold uppercase tracking-wider">
                           <Home size={9} /> {lookupResult.room_number || "No Room"}
                         </span>
-                        <span className="text-[#FF5B00]/30">·</span>
-                        <span className="flex items-center gap-1 text-[9px] font-black text-[#FF5B00] tracking-[2px]">
+                        <span className="text-[#FF6B00]/30">·</span>
+                        <span className="flex items-center gap-1 text-[9px] font-black text-[#FF6B00] tracking-[2px]">
                           <Hash size={9} /> {lookupResult.meal_otp}
                         </span>
                       </div>
@@ -410,15 +410,15 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
                       return (
                         <div key={meal} className={`p-2 rounded-xl border text-center transition-all ${
                           !opted ? "opacity-35 bg-gray-50 border-gray-200" :
-                          tokenStatus === "claimed" ? "bg-[#EDFDF3] border-[#34C759]/20" :
-                          "border-[#FF5B00]/10 bg-white"
+                          tokenStatus === "claimed" ? "bg-[#E6F7EC] border-[#16A34A]/20" :
+                          "border-[#FF6B00]/10 bg-white"
                         }`}>
                           <div className="text-base mb-0.5">{cfg.icon}</div>
                           <p className="text-[9px] font-extrabold uppercase tracking-wider" style={{ color: opted ? cfg.color : "#999" }}>
                             {cfg.label}
                           </p>
                           {opted && (
-                            <p className="text-[8px] font-bold mt-0.5" style={{ color: tokenStatus === "claimed" ? "#34C759" : tokenStatus === "cancelled" ? "#FF3B30" : "#999" }}>
+                            <p className="text-[8px] font-bold mt-0.5" style={{ color: tokenStatus === "claimed" ? "#16A34A" : tokenStatus === "cancelled" ? "#DC2626" : "#999" }}>
                               {tokenStatus === "claimed" ? "✓ Claimed" : tokenStatus === "cancelled" ? "Cancelled" : opted ? "Opted In" : "Not Opted"}
                             </p>
                           )}
@@ -429,16 +429,16 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
                 </div>
 
                 {/* Flow indicator recommendation message */}
-                <div className="bg-[#FFF5F0] border border-[#FF5B00]/20 rounded-2xl p-3.5 flex items-start gap-2.5 text-[#FF5B00] text-[11px] font-bold leading-normal">
+                <div className="bg-[#FFF3E8] border border-[#FF6B00]/20 rounded-2xl p-3.5 flex items-start gap-2.5 text-[#FF6B00] text-[11px] font-bold leading-normal">
                   <Sparkles size={16} className="shrink-0 mt-0.5" />
                   <span>{getFlowRecommendation()}</span>
                 </div>
 
                 {/* Claim buttons */}
                 <div>
-                  <p className="text-[9px] font-extrabold text-[#FF5B00] uppercase tracking-widest mb-3">Select Meal to Claim</p>
+                  <p className="text-[9px] font-extrabold text-[#FF6B00] uppercase tracking-widest mb-3">Select Meal to Claim</p>
                   {claimableMeals.length === 0 ? (
-                    <div className="text-center py-4 text-xs font-bold text-textMuted bg-[#F8F9FC] rounded-2xl border border-border/80">
+                    <div className="text-center py-4 text-xs font-bold text-textMuted bg-[#FFFDFB] rounded-2xl border border-border/80">
                       No claimable meals available for today
                     </div>
                   ) : (
@@ -465,14 +465,14 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
                 </div>
 
                 {claimError && (
-                  <div className="flex items-start gap-2 p-3 bg-[#FFF1F0] border border-[#FF3B30]/15 text-[#FF3B30] rounded-xl text-xs font-semibold">
+                  <div className="flex items-start gap-2 p-3 bg-[#FFEDEF] border border-[#DC2626]/15 text-[#DC2626] rounded-xl text-xs font-semibold">
                     <AlertCircle size={14} className="shrink-0 mt-0.5" />
                     <span>{claimError}</span>
                   </div>
                 )}
 
                 <button onClick={() => { setLookupResult(null); setOtp(""); setClaimError(null); }}
-                  className="w-full text-[10px] font-bold text-textMuted uppercase tracking-widest hover:text-[#FF5B00] transition-colors outline-none text-center">
+                  className="w-full text-[10px] font-bold text-textMuted uppercase tracking-widest hover:text-[#FF6B00] transition-colors outline-none text-center">
                   ← Try Different OTP
                 </button>
               </div>
@@ -481,16 +481,16 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
               <div className="space-y-5">
                 {/* Focused Tab Selector: Switcher is hidden if manual-only mode is active! */}
                 {!isManualOnly && (
-                  <div className="flex bg-[#F3F4F6] p-1 rounded-2xl border border-border/40 select-none animate-fadeIn">
+                  <div className="flex bg-[#FBF1E8] p-1 rounded-2xl border border-border/40 select-none animate-fadeIn">
                     <button type="button" onClick={() => { setMode("otp"); handleReset(); }}
                       className={`flex-1 py-2.5 rounded-xl text-[10px] font-extrabold uppercase tracking-widest transition-all outline-none ${
-                        mode === "otp" ? "bg-white text-[#FF5B00] shadow-[0_2px_12px_rgba(255,91,0,0.12)] border border-[#FF5B00]/5" : "text-textSecondary hover:text-textPrimary"
+                        mode === "otp" ? "bg-white text-[#FF6B00] shadow-[0_2px_12px_rgba(255,107,0,0.12)] border border-[#FF6B00]/5" : "text-textSecondary hover:text-textPrimary"
                       }`}>
                       Resident OTP
                     </button>
                     <button type="button" onClick={() => { setMode("pin"); handleReset(); }}
                       className={`flex-1 py-2.5 rounded-xl text-[10px] font-extrabold uppercase tracking-widest transition-all outline-none ${
-                        mode === "pin" ? "bg-white text-[#FF5B00] shadow-[0_2px_12px_rgba(255,91,0,0.12)] border border-[#FF5B00]/5" : "text-textSecondary hover:text-textPrimary"
+                        mode === "pin" ? "bg-white text-[#FF6B00] shadow-[0_2px_12px_rgba(255,107,0,0.12)] border border-[#FF6B00]/5" : "text-textSecondary hover:text-textPrimary"
                       }`}>
                       Token PIN
                     </button>
@@ -501,7 +501,7 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
                   /* === OTP ENTRY FORM === */
                   <form onSubmit={handleLookup} className="space-y-5">
                     <div className="space-y-1.5">
-                      <label className="block text-[10px] font-extrabold text-[#FF5B00] uppercase tracking-widest text-center">
+                      <label className="block text-[10px] font-extrabold text-[#FF6B00] uppercase tracking-widest text-center">
                         Enter 4-Digit Resident OTP
                       </label>
                       {/* Large 4-digit OTP boxes */}
@@ -530,7 +530,7 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
                               }
                             }}
                             autoFocus={i === 0}
-                            className="w-14 h-16 text-center text-3xl font-black font-mono bg-[#F8F9FC] border-2 border-border/80 rounded-2xl text-textPrimary outline-none focus:border-[#FF5B00] focus:bg-[#FFF5F0] transition-all shadow-sm"
+                            className="w-14 h-16 text-center text-3xl font-black font-mono bg-[#FFFDFB] border-2 border-border/80 rounded-2xl text-textPrimary outline-none focus:border-[#FF6B00] focus:bg-[#FFF3E8] transition-all shadow-sm"
                           />
                         ))}
                       </div>
@@ -540,7 +540,7 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
                     </div>
 
                     {lookupError && (
-                      <div className="flex items-start gap-2 p-3 bg-[#FFF1F0] border border-[#FF3B30]/15 text-[#FF3B30] rounded-xl text-xs font-semibold">
+                      <div className="flex items-start gap-2 p-3 bg-[#FFEDEF] border border-[#DC2626]/15 text-[#DC2626] rounded-xl text-xs font-semibold">
                         <AlertCircle size={14} className="shrink-0 mt-0.5" />
                         <span>{lookupError}</span>
                       </div>
@@ -549,7 +549,7 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
                     <button
                       type="submit"
                       disabled={otp.replace(/\s/g, "").length < 4 || looking}
-                      className="w-full py-3.5 bg-gradient-to-r from-[#FF5B00] to-[#FF8533] hover:opacity-95 disabled:opacity-40 text-white font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(255,91,0,0.3)]"
+                      className="w-full py-3.5 bg-gradient-to-r from-[#FF6B00] to-[#FF8433] hover:opacity-95 disabled:opacity-40 text-white font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(255,107,0,0.3)]"
                     >
                       {looking ? <><Loader2 size={15} className="animate-spin" /> Looking up...</> : <>Find Resident <ChevronRight size={15} /></>}
                     </button>
@@ -558,7 +558,7 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
                   /* === TOKEN PIN ENTRY FORM === */
                   <form onSubmit={handlePinSubmit} className="space-y-5">
                     <div className="space-y-1.5">
-                      <label className="block text-[10px] font-extrabold text-[#FF5B00] uppercase tracking-widest text-center">
+                      <label className="block text-[10px] font-extrabold text-[#FF6B00] uppercase tracking-widest text-center">
                         Enter 4-Digit Token PIN
                       </label>
                       {/* Large 4-digit PIN boxes */}
@@ -587,7 +587,7 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
                               }
                             }}
                             autoFocus={i === 0}
-                            className="w-14 h-16 text-center text-3xl font-black font-mono bg-[#F8F9FC] border-2 border-border/80 rounded-2xl text-textPrimary outline-none focus:border-[#FF5B00] focus:bg-[#FFF5F0] transition-all shadow-sm"
+                            className="w-14 h-16 text-center text-3xl font-black font-mono bg-[#FFFDFB] border-2 border-border/80 rounded-2xl text-textPrimary outline-none focus:border-[#FF6B00] focus:bg-[#FFF3E8] transition-all shadow-sm"
                           />
                         ))}
                       </div>
@@ -597,7 +597,7 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
                     </div>
 
                     {pinError && (
-                      <div className="flex items-start gap-2 p-3 bg-[#FFF1F0] border border-[#FF3B30]/15 text-[#FF3B30] rounded-xl text-xs font-semibold">
+                      <div className="flex items-start gap-2 p-3 bg-[#FFEDEF] border border-[#DC2626]/15 text-[#DC2626] rounded-xl text-xs font-semibold">
                         <AlertCircle size={14} className="shrink-0 mt-0.5" />
                         <span>{pinError}</span>
                       </div>
@@ -606,7 +606,7 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
                     <button
                       type="submit"
                       disabled={pin.replace(/\s/g, "").length < 4 || verifyingPin}
-                      className="w-full py-3.5 bg-gradient-to-r from-[#FF5B00] to-[#FF8533] hover:opacity-95 disabled:opacity-40 text-white font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(255,91,0,0.3)]"
+                      className="w-full py-3.5 bg-gradient-to-r from-[#FF6B00] to-[#FF8433] hover:opacity-95 disabled:opacity-40 text-white font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(255,107,0,0.3)]"
                     >
                       {verifyingPin ? <><Loader2 size={15} className="animate-spin" /> Verifying...</> : <>Verify & Claim Token <ChevronRight size={15} /></>}
                     </button>
@@ -630,8 +630,8 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
                               onClick={() => setManualMeal(m)}
                               className={`py-2 px-3 rounded-xl border text-center font-bold text-[10px] uppercase tracking-wider transition-colors outline-none ${
                                 active
-                                  ? "border-[#FF5B00] bg-[#FFF5F0] text-[#FF5B00]"
-                                  : "border-border/80 bg-[#F8F9FC] text-textSecondary hover:border-[#FF5B00]/40"
+                                  ? "border-[#FF6B00] bg-[#FFF3E8] text-[#FF6B00]"
+                                  : "border-border/80 bg-[#FFFDFB] text-textSecondary hover:border-[#FF6B00]/40"
                               }`}
                             >
                               <div className="text-base mb-0.5">{cfg.icon}</div>
@@ -653,12 +653,12 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
                         value={manualReason}
                         onChange={(e) => { setManualReason(e.target.value); setIssueError(null); }}
                         placeholder="e.g. Guest Breakfast, Outsider Lunch, override notes"
-                        className="w-full bg-[#F8F9FC] border border-border/80 px-3.5 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-[#FF5B00] focus:bg-[#FFF5F0] transition-colors"
+                        className="w-full bg-[#FFFDFB] border border-border/80 px-3.5 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-[#FF6B00] focus:bg-[#FFF3E8] transition-colors"
                       />
                     </div>
 
                     {issueError && (
-                      <div className="flex items-start gap-2 p-3 bg-[#FFF1F0] border border-[#FF3B30]/15 text-[#FF3B30] rounded-xl text-xs font-semibold">
+                      <div className="flex items-start gap-2 p-3 bg-[#FFEDEF] border border-[#DC2626]/15 text-[#DC2626] rounded-xl text-xs font-semibold">
                         <AlertCircle size={14} className="shrink-0 mt-0.5" />
                         <span>{issueError}</span>
                       </div>
@@ -667,7 +667,7 @@ export default function TokenScanModal({ isOpen, onClose, onSuccessClaim, initia
                     <button
                       type="submit"
                       disabled={!manualReason.trim() || issuingToken}
-                      className="w-full py-3.5 bg-gradient-to-r from-[#FF5B00] to-[#FF8533] hover:opacity-95 disabled:opacity-40 text-white font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(255,91,0,0.3)] animate-pulse-subtle"
+                      className="w-full py-3.5 bg-gradient-to-r from-[#FF6B00] to-[#FF8433] hover:opacity-95 disabled:opacity-40 text-white font-extrabold text-xs uppercase tracking-widest rounded-full transition-all outline-none flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(255,107,0,0.3)] animate-pulse-subtle"
                     >
                       {issuingToken ? <><Loader2 size={15} className="animate-spin" /> Generating...</> : <>Generate Token PIN <ChevronRight size={15} /></>}
                     </button>

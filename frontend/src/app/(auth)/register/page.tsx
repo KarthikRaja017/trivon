@@ -1,25 +1,19 @@
-"use client";
-
 import React from "react";
 import RegisterForm from "../../../components/auth/RegisterForm";
 
 export default function RegisterPage() {
   return (
-    <div className="w-full flex flex-col space-y-6">
-      
-      {/* Page header and title block */}
-      <div className="text-center md:text-left space-y-1">
-        <h2 className="text-[28px] font-bold text-textPrimary tracking-tight">
-          Create PG Owner Account 🚀
+    <div className="reveal flex w-full flex-col space-y-5">
+      <div className="space-y-1 text-center md:text-left">
+        <p className="eyebrow">30-day free trial</p>
+        <h2 className="font-display text-[28px] font-bold tracking-tight text-textPrimary">
+          Create your PG owner account
         </h2>
-        <p className="text-[15px] text-textSecondary font-medium">
-          Start managing your Paying Guest space with Trivon
+        <p className="text-[15px] font-medium text-textSecondary">
+          Start managing your paying-guest property with Trivon
         </p>
       </div>
-
-      {/* Mounting strictly typed progressive Register Form */}
       <RegisterForm />
-
     </div>
   );
 }

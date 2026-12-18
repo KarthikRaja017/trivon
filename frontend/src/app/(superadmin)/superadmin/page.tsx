@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import api from "../../../lib/axios";
+import Link from "next/link";
 import { Users, Building2, Ticket, TrendingUp } from "lucide-react";
 
 interface DashboardStats {
@@ -14,27 +15,39 @@ interface DashboardStats {
 export default function SuperAdminDashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const fetchStats = async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const res = await api.get("/superadmin/dashboard-stats");
+      if (res.data.success) {
+        setStats(res.data.data);
+      } else {
+        setLoadError("Platform stats were not returned. Please retry.");
+      }
+    } catch (err) {
+      console.error("Failed to fetch super admin stats", err);
+      setLoadError("Platform stats could not be loaded. Please retry.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const res = await api.get("/superadmin/dashboard-stats");
-        if (res.data.success) {
-          setStats(res.data.data);
-        }
-      } catch (err) {
-        console.error("Failed to fetch super admin stats", err);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchStats();
   }, []);
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-indigo-500" />
+      <div className="space-y-8 animate-pulse" aria-label="Loading platform overview">
+        <div className="h-16 w-72 rounded-2xl bg-white border border-slate-200" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-40 rounded-2xl bg-white border border-slate-200" />
+          ))}
+        </div>
       </div>
     );
   }
@@ -44,6 +57,25 @@ export default function SuperAdminDashboard() {
       <div>
         <h1 className="text-3xl font-black text-textPrimary tracking-tight mb-2">Platform Overview</h1>
         <p className="text-textSecondary font-medium">Monitor Trivon SaaS metrics and growth.</p>
+      </div>
+
+      {loadError && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-red-50 border border-red-200 rounded-2xl">
+          <p className="text-xs font-bold text-red-700">{loadError}</p>
+          <button type="button" onClick={fetchStats}
+            className="shrink-0 bg-red-500 hover:bg-red-600 text-white font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-xl">
+            Retry
+          </button>
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-3">
+        <Link href="/superadmin/owners" className="bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-xl">
+          Manage Owners
+        </Link>
+        <Link href="/superadmin/properties" className="bg-white border border-slate-200 hover:border-orange-300 text-slate-700 font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-xl">
+          Review Property Approvals{stats?.pending_pgs ? ` (${stats.pending_pgs} pending)` : ""}
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -95,7 +127,7 @@ export default function SuperAdminDashboard() {
             <span className="text-[10px] font-black uppercase tracking-widest text-textMuted bg-gray-100 px-2 py-1 rounded">Soon</span>
           </div>
           <p className="text-xs font-bold text-textSecondary uppercase tracking-widest mb-1">Active Subscriptions</p>
-          <p className="text-4xl font-black text-textPrimary">-</p>
+          <p className="text-sm font-bold text-textMuted">Not live yet — connect Razorpay subscriptions to track plans here.</p>
         </div>
       </div>
     </div>

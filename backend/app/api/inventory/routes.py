@@ -1,12 +1,12 @@
 from flask import Blueprint, request
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from marshmallow import ValidationError
-from datetime import datetime
+from datetime import datetime, date
 
 from app.extensions import db
 from app.models.user import User
 from app.models.room import Room
-from app.models.inventory import InventoryItem, InventoryAllocation, ProcurementRequest, InventoryDocument
+from app.models.inventory import InventoryItem, InventoryAllocation, ProcurementRequest, InventoryDocument, StockLedgerEntry
 from app.api.inventory.schemas import (
     CreateInventoryItemSchema,
     UpdateInventoryItemSchema,
@@ -16,6 +16,7 @@ from app.api.inventory.schemas import (
 from app.utils.responses import success_response, error_response, created_response
 from app.utils.decorators import pg_member_required, role_required
 from app.utils.storage import upload_file_to_supabase, delete_file_from_supabase
+from app.utils.audit import log_audit
 
 inventory_bp = Blueprint("inventory", __name__)
 
@@ -39,7 +40,7 @@ def status():
 # ==========================================
 
 @inventory_bp.route("/items", methods=["GET"])
-@pg_member_required
+@role_required(["owner", "staff"])
 def get_items():
     """
     GET /api/inventory/items
@@ -52,6 +53,7 @@ def get_items():
     search = request.args.get("search", "").strip()
     category = request.args.get("category", "").strip()
     status = request.args.get("status", "").strip()
+    item_type = request.args.get("item_type", "").strip()
 
     query = InventoryItem.query.filter(
         InventoryItem.pg_id == pg_id,
@@ -63,12 +65,19 @@ def get_items():
 
     if category and category != "all":
         query = query.filter(InventoryItem.category == category)
+    if item_type and item_type != "all":
+        query = query.filter(InventoryItem.item_type == item_type)
 
     items = query.all()
     serialized = []
     
     for item in items:
         data = item.to_dict()
+        active = item.allocations.filter(InventoryAllocation.status == "active",
+                                         InventoryAllocation.deleted_at.is_(None)).all()
+        data["allocations"] = [a.to_dict() for a in active]
+        data["allocated_rooms"] = sorted({a.to_dict()["room_number"] for a in active})
+        data["stock_value"] = item.total_quantity * (item.unit_price or 0)
         # Filter status if requested (status is computed on model)
         if status and status != "all" and data["status"] != status:
             continue
@@ -92,7 +101,7 @@ def add_item():
     try:
         payload = schema.load(request.json or {})
     except ValidationError as err:
-        return error_response(message="Validation failed", data=err.messages, status_code=400)
+        return error_response(message="Validation failed", errors=err.messages, status_code=400)
 
     # Check for duplicate item name in property
     existing = InventoryItem.query.filter(
@@ -113,10 +122,17 @@ def add_item():
         maintenance_quantity=0,
         location=payload.get("location"),
         unit_price=payload.get("unit_price", 0),
-        min_threshold=payload.get("min_threshold", 5)
+        min_threshold=payload.get("min_threshold", 5),
+        item_type=payload.get("item_type") or "asset",
+        asset_tag=payload.get("asset_tag"),
+        condition=payload.get("condition") or "good",
+        unit=payload.get("unit") or "pcs"
     )
 
     db.session.add(new_item)
+    db.session.flush()
+    log_audit(user, "inventory_item_created", "inventory_item", new_item.id,
+              f"Added {new_item.item_type} '{new_item.name}' (qty {new_item.total_quantity})", pg_id=pg_id)
     db.session.commit()
 
     return created_response(data=new_item.to_dict(), message="Inventory item onboarded successfully")
@@ -146,7 +162,7 @@ def update_item(item_id):
     try:
         payload = schema.load(request.json or {})
     except ValidationError as err:
-        return error_response(message="Validation failed", data=err.messages, status_code=400)
+        return error_response(message="Validation failed", errors=err.messages, status_code=400)
 
     if "name" in payload:
         # Check name uniqueness
@@ -179,6 +195,9 @@ def update_item(item_id):
         item.unit_price = payload["unit_price"]
     if "min_threshold" in payload:
         item.min_threshold = payload["min_threshold"]
+    for f in ("item_type", "asset_tag", "condition", "unit"):
+        if f in payload and payload[f] is not None:
+            setattr(item, f, payload[f])
 
     db.session.commit()
     return success_response(data=item.to_dict(), message="Inventory item updated successfully")
@@ -225,7 +244,7 @@ def delete_item(item_id):
 # ==========================================
 
 @inventory_bp.route("/allocations", methods=["GET"])
-@pg_member_required
+@role_required(["owner", "staff"])
 def get_allocations():
     """
     GET /api/inventory/allocations
@@ -235,10 +254,14 @@ def get_allocations():
     if not user or not pg_id:
         return error_response(message="Active PG association required", status_code=403)
 
-    allocations = InventoryAllocation.query.join(InventoryItem).filter(
+    status_filter = request.args.get("status", "active").strip()
+    query = InventoryAllocation.query.join(InventoryItem).filter(
         InventoryItem.pg_id == pg_id,
         InventoryAllocation.deleted_at.is_(None)
-    ).all()
+    )
+    if status_filter and status_filter != "all":
+        query = query.filter(InventoryAllocation.status == status_filter)
+    allocations = query.order_by(InventoryAllocation.created_at.desc()).all()
 
     return success_response(data=[alloc.to_dict() for alloc in allocations], message="Allocations retrieved successfully")
 
@@ -258,7 +281,7 @@ def allocate_item():
     try:
         payload = schema.load(request.json or {})
     except ValidationError as err:
-        return error_response(message="Validation failed", data=err.messages, status_code=400)
+        return error_response(message="Validation failed", errors=err.messages, status_code=400)
 
     # 1. Fetch Item
     item = InventoryItem.query.filter(
@@ -288,6 +311,7 @@ def allocate_item():
     existing_alloc = InventoryAllocation.query.filter(
         InventoryAllocation.inventory_item_id == item.id,
         InventoryAllocation.room_id == room_id,
+        InventoryAllocation.status == "active",
         InventoryAllocation.deleted_at.is_(None)
     ).first()
 
@@ -301,13 +325,20 @@ def allocate_item():
             inventory_item_id=item.id,
             room_id=room_id,
             quantity=payload["quantity"],
-            notes=payload.get("notes")
+            notes=payload.get("notes"),
+            allocated_to=payload.get("allocated_to"),
+            status="active"
         )
         db.session.add(alloc)
 
+    if payload.get("allocated_to"):
+        alloc.allocated_to = payload["allocated_to"]
     # 5. Increment item in_use_quantity
     item.in_use_quantity += payload["quantity"]
-
+    db.session.flush()
+    log_audit(user, "asset_allocated", "inventory_item", item.id,
+              f"Allocated {payload['quantity']} × {item.name} to {alloc.to_dict()['room_number']}"
+              + (f" ({alloc.allocated_to})" if alloc.allocated_to else ""), pg_id=pg_id)
     db.session.commit()
     return success_response(data=alloc.to_dict(), message="Assets allocated successfully")
 
@@ -327,12 +358,13 @@ def deallocate_item():
     try:
         payload = schema.load(request.json or {})
     except ValidationError as err:
-        return error_response(message="Validation failed", data=err.messages, status_code=400)
+        return error_response(message="Validation failed", errors=err.messages, status_code=400)
 
     # 1. Fetch Allocation
     alloc = InventoryAllocation.query.filter(
         InventoryAllocation.inventory_item_id == payload["inventory_item_id"],
         InventoryAllocation.room_id == payload.get("room_id"),
+        InventoryAllocation.status == "active",
         InventoryAllocation.deleted_at.is_(None)
     ).first()
 
@@ -349,13 +381,21 @@ def deallocate_item():
     # 3. Retrieve Inventory Item
     item = InventoryItem.query.get(payload["inventory_item_id"])
 
-    # 4. Decrease allocation and decrement item in_use_quantity
-    alloc.quantity -= payload["quantity"]
+    # 4. Decrease allocation, keep a returned-history row
+    room_label = alloc.to_dict()["room_number"]
+    if payload["quantity"] == alloc.quantity:
+        alloc.status = "returned"
+        alloc.returned_at = datetime.utcnow()
+    else:
+        alloc.quantity -= payload["quantity"]
+        db.session.add(InventoryAllocation(
+            inventory_item_id=item.id, room_id=alloc.room_id,
+            quantity=payload["quantity"], notes=payload.get("notes"),
+            allocated_to=alloc.allocated_to, status="returned",
+            returned_at=datetime.utcnow()))
     item.in_use_quantity -= payload["quantity"]
-
-    if alloc.quantity == 0:
-        db.session.delete(alloc)
-    
+    log_audit(user, "asset_returned", "inventory_item", item.id,
+              f"Returned {payload['quantity']} × {item.name} from {room_label}", pg_id=pg_id)
     db.session.commit()
     return success_response(message="Assets successfully deallocated back to storage")
 
@@ -380,7 +420,7 @@ def log_damage():
     try:
         payload = schema.load(request.json or {})
     except ValidationError as err:
-        return error_response(message="Validation failed", data=err.messages, status_code=400)
+        return error_response(message="Validation failed", errors=err.messages, status_code=400)
 
     item = InventoryItem.query.filter(
         InventoryItem.id == payload["inventory_item_id"],
@@ -397,6 +437,7 @@ def log_damage():
         alloc = InventoryAllocation.query.filter(
             InventoryAllocation.inventory_item_id == item.id,
             InventoryAllocation.room_id == room_id,
+            InventoryAllocation.status == "active",
             InventoryAllocation.deleted_at.is_(None)
         ).first()
 
@@ -406,10 +447,12 @@ def log_damage():
                 status_code=400
             )
 
-        alloc.quantity -= payload["quantity"]
+        if payload["quantity"] == alloc.quantity:
+            alloc.status = "returned"
+            alloc.returned_at = datetime.utcnow()
+        else:
+            alloc.quantity -= payload["quantity"]
         item.in_use_quantity -= payload["quantity"]
-        if alloc.quantity == 0:
-            db.session.delete(alloc)
     else:
         # Damage occurring in storage -> validates available quantity
         if payload["quantity"] > item.available_quantity:
@@ -420,7 +463,10 @@ def log_damage():
 
     # Increment maintenance quantity
     item.maintenance_quantity += payload["quantity"]
-
+    item.condition = "damaged"
+    log_audit(user, "asset_damaged", "inventory_item", item.id,
+              f"Damage logged: {payload['quantity']} × {item.name} moved to maintenance"
+              + (f" — {payload['notes']}" if payload.get("notes") else ""), pg_id=pg_id)
     db.session.commit()
     return success_response(data=item.to_dict(), message="Damage logged successfully. Stock moved to maintenance.")
 
@@ -459,6 +505,10 @@ def complete_repair():
 
     # Decrement maintenance, restoring available capacity
     item.maintenance_quantity -= quantity
+    if item.maintenance_quantity == 0:
+        item.condition = "good"
+    log_audit(user, "asset_repaired", "inventory_item", item.id,
+              f"Repair completed: {quantity} × {item.name} back in storage", pg_id=pg_id)
     db.session.commit()
 
     return success_response(data=item.to_dict(), message="Repairs logged. Items returned to available storage.")
@@ -499,6 +549,8 @@ def scrap_item():
     # Decrement maintenance and decrement total count permanently
     item.maintenance_quantity -= quantity
     item.total_quantity -= quantity
+    log_audit(user, "asset_scrapped", "inventory_item", item.id,
+              f"Scrapped {quantity} × {item.name}", pg_id=pg_id)
     db.session.commit()
 
     return success_response(data=item.to_dict(), message="Items scrapped and removed from active inventory registry.")
@@ -509,7 +561,7 @@ def scrap_item():
 # ==========================================
 
 @inventory_bp.route("/procurement", methods=["GET"])
-@pg_member_required
+@role_required(["owner", "staff"])
 def get_procurements():
     """
     GET /api/inventory/procurement
@@ -542,7 +594,7 @@ def create_procurement():
     try:
         payload = schema.load(request.json or {})
     except ValidationError as err:
-        return error_response(message="Validation failed", data=err.messages, status_code=400)
+        return error_response(message="Validation failed", errors=err.messages, status_code=400)
 
     # Verify inventory item exists in the property
     item = InventoryItem.query.filter(
@@ -554,15 +606,28 @@ def create_procurement():
     if not item:
         return error_response(message="Inventory item not found", status_code=404)
 
+    raw = request.json or {}
+    expected = None
+    if raw.get("expected_date"):
+        try:
+            expected = date.fromisoformat(str(raw["expected_date"])[:10])
+        except ValueError:
+            return error_response(message="expected_date must be YYYY-MM-DD", status_code=400)
     req = ProcurementRequest(
         inventory_item_id=item.id,
         quantity=payload["quantity"],
         unit_price=payload["unit_price"],
-        status="pending",
-        notes=payload.get("notes")
+        status="requested",
+        notes=payload.get("notes") or raw.get("notes"),
+        vendor_name=(raw.get("vendor_name") or "").strip() or None,
+        requested_by=user.id,
+        expected_date=expected,
     )
 
     db.session.add(req)
+    db.session.flush()
+    log_audit(user, "purchase_requested", "procurement_request", req.id,
+              f"Purchase requested: {req.quantity} × {item.name} @ ₹{req.unit_price}", pg_id=pg_id)
     db.session.commit()
 
     return created_response(data=req.to_dict(), message="Procurement request created successfully")
@@ -571,19 +636,17 @@ def create_procurement():
 @inventory_bp.route("/procurement/<string:req_id>", methods=["PUT"])
 @role_required(["owner", "staff"])
 def update_procurement_status(req_id):
-    """
-    PUT /api/inventory/procurement/<req_id>
-    Updates reorder request status (e.g. pending -> approved -> completed).
-    If updated to completed, automatically increments total_quantity in inventory items!
-    """
+    """Workflow: requested -> approved -> ordered -> received (adds stock).
+    Legacy pending/completed are accepted and normalised."""
     user, pg_id = get_current_user_and_pg()
     if not user or not pg_id:
         return error_response(message="Active PG association required", status_code=403)
 
-    status = request.json.get("status")
-    notes = request.json.get("notes")
-
-    if not status or status not in ["pending", "approved", "completed", "cancelled"]:
+    payload = request.json or {}
+    status = {"pending": "requested", "completed": "received"}.get(
+        (payload.get("status") or "").strip(), (payload.get("status") or "").strip())
+    notes = payload.get("notes")
+    if status not in ["requested", "approved", "ordered", "received", "rejected", "cancelled"]:
         return error_response(message="Invalid status parameter", status_code=400)
 
     req = ProcurementRequest.query.join(InventoryItem).filter(
@@ -591,27 +654,225 @@ def update_procurement_status(req_id):
         InventoryItem.pg_id == pg_id,
         ProcurementRequest.deleted_at.is_(None)
     ).first()
-
     if not req:
         return error_response(message="Procurement request not found", status_code=404)
 
-    old_status = req.status
-    if old_status == "completed":
-        return error_response(message="Completed procurement orders cannot be modified.", status_code=400)
+    old = {"pending": "requested", "completed": "received"}.get(req.status, req.status)
+    allowed = {
+        "requested": ["approved", "rejected", "cancelled"],
+        "approved": ["ordered", "cancelled"],
+        "ordered": ["received", "cancelled"],
+        "received": [], "rejected": [], "cancelled": [],
+    }
+    if status != old and status not in allowed.get(old, []):
+        return error_response(
+            message=f"Cannot move a purchase from '{old}' to '{status}'", status_code=400)
 
-    # Update status
     req.status = status
     if notes:
         req.notes = notes
-
-    # Automated inventory adjustment if completed!
-    if status == "completed" and old_status != "completed":
-        item = InventoryItem.query.get(req.inventory_item_id)
+    if payload.get("vendor_name"):
+        req.vendor_name = str(payload["vendor_name"]).strip()
+    item = InventoryItem.query.get(req.inventory_item_id)
+    if status == "approved":
+        req.approved_by = user.id
+    if status == "ordered":
+        req.ordered_at = datetime.utcnow()
+    if status == "received" and old != "received":
+        req.received_at = datetime.utcnow()
         if item:
             item.total_quantity += req.quantity
-
+            db.session.add(StockLedgerEntry(
+                pg_id=pg_id, inventory_item_id=item.id, entry_type="purchase_received",
+                quantity=req.quantity, reason=f"Purchase received"
+                + (f" from {req.vendor_name}" if req.vendor_name else ""),
+                unit_cost=req.unit_price, balance_after=item.total_quantity,
+                created_by=user.id, created_by_name=user.name))
+    log_audit(user, f"purchase_{status}", "procurement_request", req.id,
+              f"Purchase for {item.name if item else 'item'} moved {old} → {status}", pg_id=pg_id)
     db.session.commit()
     return success_response(data=req.to_dict(), message=f"Procurement request status updated to '{status}'")
+
+
+# ==========================================
+# SUMMARY / DETAIL / STOCK LEDGER / WASTAGE
+# ==========================================
+
+@inventory_bp.route("/summary", methods=["GET"])
+@role_required(["owner", "staff"])
+def inventory_summary():
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    items = InventoryItem.query.filter(InventoryItem.pg_id == pg_id,
+                                       InventoryItem.deleted_at.is_(None)).all()
+    assets = [i for i in items if (i.item_type or "asset") == "asset"]
+    consumables = [i for i in items if i.item_type == "consumable"]
+    now = datetime.utcnow()
+    wastage = StockLedgerEntry.query.filter(
+        StockLedgerEntry.pg_id == pg_id, StockLedgerEntry.entry_type == "wastage",
+        StockLedgerEntry.deleted_at.is_(None)).all()
+    month_wastage = [w for w in wastage if w.created_at and
+                     w.created_at.year == now.year and w.created_at.month == now.month]
+    pending_purchases = ProcurementRequest.query.join(InventoryItem).filter(
+        InventoryItem.pg_id == pg_id, ProcurementRequest.deleted_at.is_(None),
+        ProcurementRequest.status.in_(["requested", "pending", "approved", "ordered"])).count()
+    return success_response(data={
+        "total_assets": sum(i.total_quantity for i in assets),
+        "asset_types": len(assets),
+        "in_rooms": sum(i.in_use_quantity for i in assets),
+        "in_maintenance": sum(i.maintenance_quantity for i in items),
+        "consumable_types": len(consumables),
+        "low_stock_items": sum(1 for i in items if i.status in ("low_stock", "out_of_stock")),
+        "stock_value": sum(i.total_quantity * (i.unit_price or 0) for i in items),
+        "pending_purchases": pending_purchases,
+        "wastage_month_cost": sum(w.total_cost for w in month_wastage),
+    }, message="Inventory summary retrieved")
+
+
+@inventory_bp.route("/items/<string:item_id>", methods=["GET"])
+@role_required(["owner", "staff"])
+def get_item_detail(item_id):
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    item = InventoryItem.query.filter(InventoryItem.id == item_id, InventoryItem.pg_id == pg_id,
+                                      InventoryItem.deleted_at.is_(None)).first()
+    if not item:
+        return error_response(message="Inventory item not found", status_code=404)
+    data = item.to_dict()
+    data["allocations"] = [a.to_dict() for a in item.allocations.filter(
+        InventoryAllocation.deleted_at.is_(None))
+        .order_by(InventoryAllocation.created_at.desc()).all()]
+    data["ledger"] = [e.to_dict() for e in item.stock_ledger.filter(
+        StockLedgerEntry.deleted_at.is_(None))
+        .order_by(StockLedgerEntry.created_at.desc()).limit(50).all()]
+    data["stock_value"] = item.total_quantity * (item.unit_price or 0)
+    return success_response(data=data, message="Inventory item retrieved")
+
+
+def _adjust_stock(user, pg_id, item, entry_type, quantity, reason, unit_cost=None):
+    """Apply a signed stock delta + ledger row. Returns error string or None."""
+    if quantity == 0:
+        return "Quantity must not be zero"
+    new_total = item.total_quantity + quantity
+    if new_total < item.in_use_quantity + item.maintenance_quantity:
+        return (f"Stock cannot go below {item.in_use_quantity + item.maintenance_quantity} "
+                f"(in use / maintenance). On hand: {item.total_quantity}")
+    item.total_quantity = new_total
+    db.session.add(StockLedgerEntry(
+        pg_id=pg_id, inventory_item_id=item.id, entry_type=entry_type,
+        quantity=quantity, reason=reason,
+        unit_cost=item.unit_price if unit_cost is None else unit_cost,
+        balance_after=new_total, created_by=user.id, created_by_name=user.name))
+    return None
+
+
+@inventory_bp.route("/items/<string:item_id>/adjust-stock", methods=["POST"])
+@role_required(["owner", "staff"])
+def adjust_stock(item_id):
+    """Stock in/out for consumables with a reason (ledger-backed)."""
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    item = InventoryItem.query.filter(InventoryItem.id == item_id, InventoryItem.pg_id == pg_id,
+                                      InventoryItem.deleted_at.is_(None)).first()
+    if not item:
+        return error_response(message="Inventory item not found", status_code=404)
+    payload = request.json or {}
+    direction = (payload.get("direction") or "").strip()  # in | out
+    try:
+        qty = int(payload.get("quantity") or 0)
+    except (TypeError, ValueError):
+        return error_response(message="Quantity must be a whole number", status_code=400)
+    reason = (payload.get("reason") or "").strip()
+    if direction not in ("in", "out") or qty <= 0:
+        return error_response(message="Direction (in/out) and a positive quantity are required", status_code=400)
+    if not reason:
+        return error_response(message="A reason is required for every stock movement", status_code=400)
+    delta = qty if direction == "in" else -qty
+    err = _adjust_stock(user, pg_id, item, "stock_in" if direction == "in" else "stock_out",
+                        delta, reason, payload.get("unit_cost"))
+    if err:
+        db.session.rollback()
+        return error_response(message=err, status_code=400)
+    log_audit(user, "stock_adjusted", "inventory_item", item.id,
+              f"Stock {direction}: {qty} {item.unit} of {item.name} — {reason} "
+              f"(balance {item.total_quantity})", pg_id=pg_id)
+    db.session.commit()
+    data = item.to_dict()
+    data["low_stock"] = item.status in ("low_stock", "out_of_stock")
+    return success_response(data=data, message=f"Stock {direction} recorded for {item.name}")
+
+
+@inventory_bp.route("/stock-ledger", methods=["GET"])
+@role_required(["owner", "staff"])
+def get_stock_ledger():
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    query = StockLedgerEntry.query.filter(StockLedgerEntry.pg_id == pg_id,
+                                          StockLedgerEntry.deleted_at.is_(None))
+    if request.args.get("item_id"):
+        query = query.filter(StockLedgerEntry.inventory_item_id == request.args["item_id"])
+    if request.args.get("entry_type"):
+        query = query.filter(StockLedgerEntry.entry_type == request.args["entry_type"])
+    entries = query.order_by(StockLedgerEntry.created_at.desc()).limit(200).all()
+    return success_response(data=[e.to_dict() for e in entries], message="Stock ledger retrieved")
+
+
+@inventory_bp.route("/wastage", methods=["GET"])
+@role_required(["owner", "staff"])
+def get_wastage():
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    now = datetime.utcnow()
+    try:
+        month = int(request.args.get("month") or now.month)
+        year = int(request.args.get("year") or now.year)
+    except ValueError:
+        return error_response(message="month/year must be numbers", status_code=400)
+    entries = StockLedgerEntry.query.filter(
+        StockLedgerEntry.pg_id == pg_id, StockLedgerEntry.entry_type == "wastage",
+        StockLedgerEntry.deleted_at.is_(None)).order_by(StockLedgerEntry.created_at.desc()).all()
+    month_entries = [e for e in entries if e.created_at and
+                     e.created_at.month == month and e.created_at.year == year]
+    return success_response(data={
+        "entries": [e.to_dict() for e in entries[:200]],
+        "month": month, "year": year,
+        "month_total_cost": sum(e.total_cost for e in month_entries),
+        "month_entries": len(month_entries),
+    }, message="Wastage log retrieved")
+
+
+@inventory_bp.route("/wastage", methods=["POST"])
+@role_required(["owner", "staff"])
+def log_wastage():
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    payload = request.json or {}
+    item = InventoryItem.query.filter(
+        InventoryItem.id == payload.get("inventory_item_id"), InventoryItem.pg_id == pg_id,
+        InventoryItem.deleted_at.is_(None)).first()
+    if not item:
+        return error_response(message="Inventory item not found", status_code=404)
+    try:
+        qty = int(payload.get("quantity") or 0)
+    except (TypeError, ValueError):
+        return error_response(message="Quantity must be a whole number", status_code=400)
+    reason = (payload.get("reason") or "").strip()
+    if qty <= 0 or not reason:
+        return error_response(message="Positive quantity and a reason are required", status_code=400)
+    err = _adjust_stock(user, pg_id, item, "wastage", -qty, reason, payload.get("unit_cost"))
+    if err:
+        db.session.rollback()
+        return error_response(message=err, status_code=400)
+    log_audit(user, "wastage_logged", "inventory_item", item.id,
+              f"Wastage: {qty} {item.unit} of {item.name} — {reason}", pg_id=pg_id)
+    db.session.commit()
+    return created_response(data=item.to_dict(), message="Wastage logged and stock reduced")
 
 
 # ==========================================
@@ -719,3 +980,17 @@ def delete_item_document(item_id, doc_id):
         return success_response(message="Document deleted successfully")
     except Exception as e:
         return error_response(message=f"Failed to delete document: {str(e)}", status_code=500)
+
+
+@inventory_bp.route("/rooms", methods=["GET"])
+@role_required(["owner", "staff"])
+def list_rooms_for_allocation():
+    """Room list for allocation dropdowns (rooms module list is owner-only)."""
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    rooms = Room.query.filter(Room.pg_id == pg_id, Room.deleted_at.is_(None)) \
+        .order_by(Room.floor.asc(), Room.room_number.asc()).all()
+    return success_response(data=[{"id": r.id, "room_number": r.room_number,
+                                   "floor": r.floor, "room_type": r.room_type}
+                                  for r in rooms], message="Rooms retrieved")

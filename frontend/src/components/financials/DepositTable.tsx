@@ -45,9 +45,9 @@ export default function DepositTable({
       case "held":
         return <span className="inline-flex items-center justify-center text-[9px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full bg-primary/8 text-primary select-none">Active Held</span>;
       case "fully_refunded":
-        return <span className="inline-flex items-center justify-center text-[9px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#EDFDF3] text-[#34C759] select-none">Refunded</span>;
+        return <span className="inline-flex items-center justify-center text-[9px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#E6F7EC] text-[#16A34A] select-none">Refunded</span>;
       case "partially_refunded":
-        return <span className="inline-flex items-center justify-center text-[9px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#FFF8ED] text-[#FFB800] select-none">Partial</span>;
+        return <span className="inline-flex items-center justify-center text-[9px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#FFF6E0] text-[#D97706] select-none">Partial</span>;
       default:
         return <span className="inline-flex items-center justify-center text-[9px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 select-none">{status}</span>;
     }

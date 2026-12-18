@@ -10,7 +10,8 @@ import InAppNotificationToast from "../../components/layout/InAppNotificationToa
 import { usePGStore } from "../../store/pgStore";
 import { useAuthStore } from "../../store/authStore";
 import { usePathname } from "next/navigation";
-import { Clock, AlertCircle } from "lucide-react";
+import { Illustration } from "../../components/illustrations/Illustrations";
+import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import Link from "next/link";
 
 export default function DashboardLayout({
@@ -35,7 +36,7 @@ export default function DashboardLayout({
   if (!mounted) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary" />
+        <LoadingSpinner size="lg" />
       </div>
     );
   }
@@ -65,10 +66,8 @@ export default function DashboardLayout({
           <RoleGuard>
             {isOwner && (!currentPG || currentPG.approval_status === "pending_approval") && !isSettingsPage ? (
               <div className="min-h-[60vh] flex flex-col items-center justify-center text-center max-w-md mx-auto animate-fadeIn select-none">
-                <div className="w-20 h-20 bg-[#FFF8ED] rounded-full flex items-center justify-center mb-6 shadow-sm border border-orange-100">
-                  {currentPG ? <Clock size={32} className="text-[#FFB800]" /> : <AlertCircle size={32} className="text-orange-500" />}
-                </div>
-                <h2 className="text-2xl font-black text-textPrimary tracking-tight mb-3">
+                <Illustration name="portfolio" className="mb-4 w-56 max-w-full" />
+                <h2 className="mb-3 font-display text-2xl font-bold tracking-tight text-textPrimary">
                   {currentPG ? "Property Under Review" : "No Active Properties"}
                 </h2>
                 <p className="text-textSecondary font-medium leading-relaxed mb-8">
@@ -78,7 +77,7 @@ export default function DashboardLayout({
                 </p>
                 <Link 
                   href="/dashboard/settings?tab=portfolio"
-                  className="bg-primary hover:bg-primary/90 text-white px-6 py-3 rounded-xl font-bold uppercase tracking-wider transition-colors shadow-sm"
+                  className="btn-primary btn-lg"
                 >
                   Manage Portfolio
                 </Link>

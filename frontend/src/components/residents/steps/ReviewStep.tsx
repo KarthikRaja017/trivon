@@ -79,17 +79,17 @@ export default function ReviewStep({ watch, onEdit }: ReviewStepProps) {
       <div className="space-y-3">
         {/* SECTION 1: Personal Details */}
         <div className="border border-border rounded-2xl overflow-hidden bg-white">
-          <div className="w-full flex justify-between items-center p-4 bg-[#F8F9FC] border-b border-border hover:bg-gray-50 transition-colors">
+          <div className="w-full flex justify-between items-center p-4 bg-[#FFFDFB] border-b border-border hover:bg-gray-50 transition-colors">
             <button
               type="button"
               onClick={() => toggleSection("personal")}
               className="flex items-center gap-2.5 font-bold text-sm text-textPrimary flex-1 text-left"
             >
-              <User size={16} className="text-[#4F7CFF]" />
+              <User size={16} className="text-[#FF6B00]" />
               <span>Personal & Contact Information</span>
               {expandedSection === "personal" ? <ChevronUp size={16} className="ml-2" /> : <ChevronDown size={16} className="ml-2" />}
             </button>
-            <button type="button" onClick={() => onEdit(1)} className="text-[#4F7CFF] text-xs font-bold hover:underline px-2 py-1 bg-[#F0F4FF] rounded-lg">Edit</button>
+            <button type="button" onClick={() => onEdit(1)} className="text-[#FF6B00] text-xs font-bold hover:underline px-2 py-1 bg-[#FFF9F3] rounded-lg">Edit</button>
           </div>
 
           {expandedSection === "personal" && (
@@ -148,17 +148,17 @@ export default function ReviewStep({ watch, onEdit }: ReviewStepProps) {
 
         {/* SECTION 2: Room & Allocation */}
         <div className="border border-border rounded-2xl overflow-hidden bg-white">
-          <div className="w-full flex justify-between items-center p-4 bg-[#F8F9FC] border-b border-border hover:bg-gray-50 transition-colors">
+          <div className="w-full flex justify-between items-center p-4 bg-[#FFFDFB] border-b border-border hover:bg-gray-50 transition-colors">
             <button
               type="button"
               onClick={() => toggleSection("room")}
               className="flex items-center gap-2.5 font-bold text-sm text-textPrimary flex-1 text-left"
             >
-              <Home size={16} className="text-[#4F7CFF]" />
+              <Home size={16} className="text-[#FF6B00]" />
               <span>Room Allocation Details</span>
               {expandedSection === "room" ? <ChevronUp size={16} className="ml-2" /> : <ChevronDown size={16} className="ml-2" />}
             </button>
-            <button type="button" onClick={() => onEdit(2)} className="text-[#4F7CFF] text-xs font-bold hover:underline px-2 py-1 bg-[#F0F4FF] rounded-lg">Edit</button>
+            <button type="button" onClick={() => onEdit(2)} className="text-[#FF6B00] text-xs font-bold hover:underline px-2 py-1 bg-[#FFF9F3] rounded-lg">Edit</button>
           </div>
 
           {expandedSection === "room" && (
@@ -193,17 +193,17 @@ export default function ReviewStep({ watch, onEdit }: ReviewStepProps) {
 
         {/* SECTION 3: Documents Uploaded */}
         <div className="border border-border rounded-2xl overflow-hidden bg-white">
-          <div className="w-full flex justify-between items-center p-4 bg-[#F8F9FC] border-b border-border hover:bg-gray-50 transition-colors">
+          <div className="w-full flex justify-between items-center p-4 bg-[#FFFDFB] border-b border-border hover:bg-gray-50 transition-colors">
             <button
               type="button"
               onClick={() => toggleSection("documents")}
               className="flex items-center gap-2.5 font-bold text-sm text-textPrimary flex-1 text-left"
             >
-              <FileText size={16} className="text-[#4F7CFF]" />
+              <FileText size={16} className="text-[#FF6B00]" />
               <span>Verification Documents</span>
               {expandedSection === "documents" ? <ChevronUp size={16} className="ml-2" /> : <ChevronDown size={16} className="ml-2" />}
             </button>
-            <button type="button" onClick={() => onEdit(3)} className="text-[#4F7CFF] text-xs font-bold hover:underline px-2 py-1 bg-[#F0F4FF] rounded-lg">Edit</button>
+            <button type="button" onClick={() => onEdit(3)} className="text-[#FF6B00] text-xs font-bold hover:underline px-2 py-1 bg-[#FFF9F3] rounded-lg">Edit</button>
           </div>
 
           {expandedSection === "documents" && (
@@ -252,17 +252,17 @@ export default function ReviewStep({ watch, onEdit }: ReviewStepProps) {
 
         {/* SECTION 4: Meal Plan */}
         <div className="border border-border rounded-2xl overflow-hidden bg-white">
-          <div className="w-full flex justify-between items-center p-4 bg-[#F8F9FC] border-b border-border hover:bg-gray-50 transition-colors">
+          <div className="w-full flex justify-between items-center p-4 bg-[#FFFDFB] border-b border-border hover:bg-gray-50 transition-colors">
             <button
               type="button"
               onClick={() => toggleSection("meals")}
               className="flex items-center gap-2.5 font-bold text-sm text-textPrimary flex-1 text-left"
             >
-              <Utensils size={16} className="text-[#4F7CFF]" />
+              <Utensils size={16} className="text-[#FF6B00]" />
               <span>Mess Subscription Plan</span>
               {expandedSection === "meals" ? <ChevronUp size={16} className="ml-2" /> : <ChevronDown size={16} className="ml-2" />}
             </button>
-            <button type="button" onClick={() => onEdit(4)} className="text-[#4F7CFF] text-xs font-bold hover:underline px-2 py-1 bg-[#F0F4FF] rounded-lg">Edit</button>
+            <button type="button" onClick={() => onEdit(4)} className="text-[#FF6B00] text-xs font-bold hover:underline px-2 py-1 bg-[#FFF9F3] rounded-lg">Edit</button>
           </div>
 
           {expandedSection === "meals" && (
@@ -270,7 +270,7 @@ export default function ReviewStep({ watch, onEdit }: ReviewStepProps) {
               <div className="flex justify-between items-center">
                 <span className="text-textSecondary font-medium">Subscription Status</span>
                 <span className={`px-3 py-1 font-bold rounded-full ${
-                  values.meal_opted ? "bg-[#EDFDF3] text-success" : "bg-gray-100 text-textSecondary"
+                  values.meal_opted ? "bg-[#E6F7EC] text-success" : "bg-gray-100 text-textSecondary"
                 }`}>
                   {values.meal_opted ? "Subscribed" : "Not Subscribed"}
                 </span>
@@ -278,15 +278,15 @@ export default function ReviewStep({ watch, onEdit }: ReviewStepProps) {
 
               {values.meal_opted && (
                 <div className="grid grid-cols-3 gap-2">
-                  <div className={`p-2.5 rounded-xl border text-center ${values.breakfast_opted ? "border-success/30 bg-[#EDFDF3]/40" : "border-border"}`}>
+                  <div className={`p-2.5 rounded-xl border text-center ${values.breakfast_opted ? "border-success/30 bg-[#E6F7EC]/40" : "border-border"}`}>
                     <span className="block font-bold text-textPrimary">Breakfast</span>
                     <span className="text-[10px] text-textSecondary">{values.breakfast_opted ? "Opted In" : "Opted Out"}</span>
                   </div>
-                  <div className={`p-2.5 rounded-xl border text-center ${values.lunch_opted ? "border-success/30 bg-[#EDFDF3]/40" : "border-border"}`}>
+                  <div className={`p-2.5 rounded-xl border text-center ${values.lunch_opted ? "border-success/30 bg-[#E6F7EC]/40" : "border-border"}`}>
                     <span className="block font-bold text-textPrimary">Lunch</span>
                     <span className="text-[10px] text-textSecondary">{values.lunch_opted ? "Opted In" : "Opted Out"}</span>
                   </div>
-                  <div className={`p-2.5 rounded-xl border text-center ${values.dinner_opted ? "border-success/30 bg-[#EDFDF3]/40" : "border-border"}`}>
+                  <div className={`p-2.5 rounded-xl border text-center ${values.dinner_opted ? "border-success/30 bg-[#E6F7EC]/40" : "border-border"}`}>
                     <span className="block font-bold text-textPrimary">Dinner</span>
                     <span className="text-[10px] text-textSecondary">{values.dinner_opted ? "Opted In" : "Opted Out"}</span>
                   </div>
@@ -298,11 +298,11 @@ export default function ReviewStep({ watch, onEdit }: ReviewStepProps) {
       </div>
 
       {/* RENT AND CHARGES GLOWING SUMMARY CARD */}
-      <div className="p-6 rounded-2xl bg-gradient-to-br from-[#4F7CFF]/5 to-[#4F7CFF]/15 border border-[#4F7CFF]/20 text-left relative overflow-hidden shadow-sm">
+      <div className="p-6 rounded-2xl bg-gradient-to-br from-[#FF6B00]/5 to-[#FF6B00]/15 border border-[#FF6B00]/20 text-left relative overflow-hidden shadow-sm">
         {/* Subtle glow layer */}
-        <div className="absolute -right-16 -top-16 w-36 h-36 bg-[#4F7CFF]/10 rounded-full blur-2xl" />
+        <div className="absolute -right-16 -top-16 w-36 h-36 bg-[#FF6B00]/10 rounded-full blur-2xl" />
         
-        <h4 className="text-xs font-bold text-[#4F7CFF] uppercase tracking-wider mb-4">
+        <h4 className="text-xs font-bold text-[#FF6B00] uppercase tracking-wider mb-4">
           Financial Agreement Summary
         </h4>
 
@@ -319,7 +319,7 @@ export default function ReviewStep({ watch, onEdit }: ReviewStepProps) {
             </div>
           )}
 
-          <div className="flex justify-between items-center text-[#4F7CFF] font-bold border-b border-[#4F7CFF]/20 pb-3">
+          <div className="flex justify-between items-center text-[#FF6B00] font-bold border-b border-[#FF6B00]/20 pb-3">
             <span>Recurring Monthly Payable</span>
             <span className="text-lg">{fmt(totalMonthlyPayable)}</span>
           </div>
@@ -331,7 +331,7 @@ export default function ReviewStep({ watch, onEdit }: ReviewStepProps) {
 
           <div className="flex justify-between items-center text-textPrimary font-extrabold text-base pt-1">
             <span>Total Collectible at Check-in</span>
-            <span className="text-xl text-[#FF8C42]">{fmt(totalDueAtCheckIn)}</span>
+            <span className="text-xl text-[#FF8433]">{fmt(totalDueAtCheckIn)}</span>
           </div>
         </div>
       </div>

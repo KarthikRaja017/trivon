@@ -42,6 +42,8 @@ class ResidentDocumentSchema(Schema):
     file_size = fields.Int(required=True)
     mime_type = fields.Str(required=True)
     is_verified = fields.Bool(dump_only=True)
+    verification_status = fields.Str(dump_only=True)
+    rejection_reason = fields.Str(dump_only=True, allow_none=True)
     verified_by = fields.Str(dump_only=True)
     verified_at = fields.DateTime(dump_only=True)
     uploaded_at = fields.DateTime(dump_only=True)
@@ -124,6 +126,7 @@ class CreateResidentSchema(Schema):
     lunch_opted = fields.Bool(required=False, missing=False)
     dinner_opted = fields.Bool(required=False, missing=False)
     notes = fields.Str(required=False, allow_none=True)
+    documents = fields.List(fields.Dict(), required=False)
 
 class UpdateResidentSchema(Schema):
     class Meta:

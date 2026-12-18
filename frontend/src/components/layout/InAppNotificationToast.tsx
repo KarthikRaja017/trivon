@@ -38,7 +38,7 @@ export default function InAppNotificationToast() {
               subText: body,
               time: "Just Now",
               icon: "Bell",
-              color: "text-[#FF5B00] bg-[#FFF5F0]",
+              color: "text-[#FF6B00] bg-[#FFF3E8]",
               unread: true
             };
             localStorage.setItem("trivon_user_notifications", JSON.stringify([newNotif, ...localNotifs]));
@@ -78,12 +78,12 @@ export default function InAppNotificationToast() {
 
   return (
     <div
-      className={`fixed top-4 right-4 z-[9999] w-full max-w-sm sm:max-w-md bg-white/95 backdrop-blur-md rounded-[20px] border border-[#FF5B00]/15 shadow-[0_10px_30px_rgba(255,91,0,0.08)] p-4 flex flex-col gap-3 transition-all duration-300 ease-out select-none text-left ${
+      className={`fixed top-4 right-4 z-[9999] w-full max-w-sm sm:max-w-md bg-white/95 backdrop-blur-md rounded-[20px] border border-[#FF6B00]/15 shadow-[0_10px_30px_rgba(255,107,0,0.08)] p-4 flex flex-col gap-3 transition-all duration-300 ease-out select-none text-left ${
         isVisible ? "translate-x-0 opacity-100 scale-100 animate-in fade-in slide-in-from-top-4" : "translate-x-12 opacity-0 scale-95 pointer-events-none"
       }`}
     >
       <div className="flex items-start gap-3">
-        <div className="w-10 h-10 bg-[#FFF5F0] text-[#FF5B00] rounded-xl flex items-center justify-center shrink-0 shadow-inner">
+        <div className="w-10 h-10 bg-[#FFF3E8] text-[#FF6B00] rounded-xl flex items-center justify-center shrink-0 shadow-inner">
           <Bell size={18} className="animate-bounce" />
         </div>
         <div className="flex-1 min-w-0">
@@ -105,7 +105,7 @@ export default function InAppNotificationToast() {
         <a
           href="/dashboard/food"
           onClick={handleClose}
-          className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-[#FF5B00] hover:bg-[#E05000] text-white rounded-xl text-[9px] font-extrabold uppercase tracking-widest transition-all outline-none shadow-[0_4px_10px_rgba(255,91,0,0.15)]"
+          className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-[#FF6B00] hover:bg-[#C24E00] text-white rounded-xl text-[9px] font-extrabold uppercase tracking-widest transition-all outline-none shadow-[0_4px_10px_rgba(255,107,0,0.15)]"
         >
           <span>View Mess</span>
           <ArrowRight size={12} />

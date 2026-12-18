@@ -55,7 +55,7 @@ export default function RoomDetailsDrawer({
       <div className="relative bg-white rounded-3xl border border-border shadow-xl w-full max-w-lg flex flex-col max-h-[90vh] overflow-hidden transform transition-all text-left">
         
         {/* Header section */}
-        <div className="px-6 py-5 border-b border-border flex justify-between items-center bg-[#F8F9FC]">
+        <div className="px-6 py-5 border-b border-border flex justify-between items-center bg-[#FFFDFB]">
           <div>
             <div className="flex items-center gap-2 mb-1.5">
               <h2 className="text-xl font-extrabold text-textPrimary tracking-tight">
@@ -80,7 +80,7 @@ export default function RoomDetailsDrawer({
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {/* Key Quick stats */}
           <div className="grid grid-cols-2 gap-4">
-            <div className="bg-[#F0F4FF]/50 border border-border/80 rounded-2xl p-4 text-center">
+            <div className="bg-[#FFF9F3]/50 border border-border/80 rounded-2xl p-4 text-center">
               <span className="text-[10px] text-textSecondary uppercase font-bold tracking-widest block mb-1">
                 Monthly Bed Rent
               </span>
@@ -109,7 +109,7 @@ export default function RoomDetailsDrawer({
                 {onBedCountChange && room.total_beds > room.occupied_beds && (
                   <button
                     onClick={() => onBedCountChange(room.total_beds - 1)}
-                    className="bg-[#FFF1F0] text-[#FF3B30] hover:bg-[#FF3B30]/20 px-2 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-colors outline-none"
+                    className="bg-[#FFEDEF] text-[#DC2626] hover:bg-[#DC2626]/20 px-2 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-colors outline-none"
                   >
                     Remove Empty
                   </button>
@@ -205,7 +205,7 @@ export default function RoomDetailsDrawer({
                 {room.amenities.map((amenity) => (
                   <span
                     key={amenity}
-                    className="py-1.5 px-3 bg-[#EEF2FF] text-[#4F7CFF] rounded-xl text-[10px] font-bold border border-[#E0E7FF] select-none"
+                    className="py-1.5 px-3 bg-[#F1EBFF] text-[#FF6B00] rounded-xl text-[10px] font-bold border border-[#FFE4CC] select-none"
                   >
                     {amenity}
                   </span>
@@ -274,14 +274,14 @@ export default function RoomDetailsDrawer({
               }
               onDelete();
             }}
-            className="py-2.5 px-4 bg-white border border-[#FF3B30]/30 hover:border-[#FF3B30] text-[#FF3B30] hover:bg-[#FEF2F2] rounded-xl font-bold text-xs flex items-center gap-2 transition-all shadow-xs"
+            className="py-2.5 px-4 bg-white border border-[#DC2626]/30 hover:border-[#DC2626] text-[#DC2626] hover:bg-[#FFEDEF] rounded-xl font-bold text-xs flex items-center gap-2 transition-all shadow-sm"
           >
             <Trash2 size={14} /> Remove Room
           </button>
 
           <button
             onClick={onEdit}
-            className="py-2.5 px-5 bg-white border border-border text-textPrimary hover:bg-hoverBg rounded-xl font-bold text-xs flex items-center gap-2 transition-all shadow-xs"
+            className="py-2.5 px-5 bg-white border border-border text-textPrimary hover:bg-hoverBg rounded-xl font-bold text-xs flex items-center gap-2 transition-all shadow-sm"
           >
             <Edit2 size={14} /> Edit Parameters
           </button>

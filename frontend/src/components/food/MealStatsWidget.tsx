@@ -35,7 +35,7 @@ export default function MealStatsWidget({
             Aggregated breakfast + lunch + dinner
           </span>
         </div>
-        <div className="w-11 h-11 rounded-2xl bg-[#EEF3FF] text-primary flex items-center justify-center shrink-0 border border-primary/5">
+        <div className="w-11 h-11 rounded-2xl bg-[#FFF3E8] text-primary flex items-center justify-center shrink-0 border border-primary/5">
           <Utensils size={18} className="stroke-[2]" />
         </div>
       </div>
@@ -46,14 +46,14 @@ export default function MealStatsWidget({
           <span className="block text-[10px] text-textMuted font-bold uppercase tracking-widest leading-none">
             Fulfillment Rate
           </span>
-          <span className="block text-2xl font-black text-[#34C759] leading-none mt-1">
+          <span className="block text-2xl font-black text-[#16A34A] leading-none mt-1">
             {claimRate}%
           </span>
           <span className="block text-[9px] text-textSecondary font-semibold">
             {claimedCount} of {expectedCount} claimed
           </span>
         </div>
-        <div className="w-11 h-11 rounded-2xl bg-[#EDFDF3] text-[#34C759] flex items-center justify-center shrink-0 border border-[#34C759]/5">
+        <div className="w-11 h-11 rounded-2xl bg-[#E6F7EC] text-[#16A34A] flex items-center justify-center shrink-0 border border-[#16A34A]/5">
           <CheckSquare size={18} className="stroke-[2]" />
         </div>
       </div>
@@ -64,14 +64,14 @@ export default function MealStatsWidget({
           <span className="block text-[10px] text-textMuted font-bold uppercase tracking-widest leading-none">
             Low Stock Alerts
           </span>
-          <span className={`block text-2xl font-black leading-none mt-1 ${lowStockCount > 0 ? "text-[#FFB800]" : "text-textPrimary"}`}>
+          <span className={`block text-2xl font-black leading-none mt-1 ${lowStockCount > 0 ? "text-[#D97706]" : "text-textPrimary"}`}>
             {lowStockCount}
           </span>
           <span className="block text-[9px] text-textSecondary font-semibold">
             {lowStockCount > 0 ? "Requires restock replenishment" : "All grocery inventory safe"}
           </span>
         </div>
-        <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border transition-colors ${lowStockCount > 0 ? "bg-[#FFF8ED] text-[#FFB800] border-[#FFB800]/5" : "bg-gray-50 text-gray-400 border-gray-100"}`}>
+        <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border transition-colors ${lowStockCount > 0 ? "bg-[#FFF6E0] text-[#D97706] border-[#D97706]/5" : "bg-gray-50 text-gray-400 border-gray-100"}`}>
           <AlertTriangle size={18} className="stroke-[2]" />
         </div>
       </div>
@@ -82,15 +82,15 @@ export default function MealStatsWidget({
           <span className="block text-[10px] text-textMuted font-bold uppercase tracking-widest leading-none">
             Food Rating Score
           </span>
-          <span className="block text-2xl font-black text-[#FF8C42] leading-none mt-1">
+          <span className="block text-2xl font-black text-[#FF8433] leading-none mt-1">
             {avgRating.toFixed(1)} / 5.0
           </span>
           <span className="block text-[9px] text-textSecondary font-semibold">
             Overall resident food ratings
           </span>
         </div>
-        <div className="w-11 h-11 rounded-2xl bg-[#FFF8ED] text-[#FF8C42] flex items-center justify-center shrink-0 border border-[#FF8C42]/5">
-          <Star size={18} className="stroke-[2] fill-[#FF8C42]/10" />
+        <div className="w-11 h-11 rounded-2xl bg-[#FFF6E0] text-[#FF8433] flex items-center justify-center shrink-0 border border-[#FF8433]/5">
+          <Star size={18} className="stroke-[2] fill-[#FF8433]/10" />
         </div>
       </div>
 

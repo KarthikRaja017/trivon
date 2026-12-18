@@ -79,7 +79,7 @@ export default function RefundDepositModal({ isOpen, onClose, deposit, onRefund 
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4 pt-4 font-sans text-xs">
-              <div className="bg-[#F8F9FC] border border-border/60 rounded-xl p-3.5 flex justify-between items-center">
+              <div className="bg-[#FFFDFB] border border-border/60 rounded-xl p-3.5 flex justify-between items-center">
                 <div>
                   <p className="text-[10px] font-bold text-textMuted uppercase tracking-wider">Deposit Held</p>
                   <p className="text-lg font-black text-textPrimary mt-0.5">{formatIndianCurrency(deposit.amount)}</p>
@@ -101,7 +101,7 @@ export default function RefundDepositModal({ isOpen, onClose, deposit, onRefund 
                   max={deposit.amount} 
                   value={refundAmount}
                   onChange={e => setRefundAmount(Number(e.target.value))}
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-bold text-base outline-none focus:border-primary transition-colors font-mono" 
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-bold text-base outline-none focus:border-primary transition-colors font-mono" 
                 />
               </div>
 
@@ -127,7 +127,7 @@ export default function RefundDepositModal({ isOpen, onClose, deposit, onRefund 
                   onChange={e => setDeductions(e.target.value)}
                   rows={3} 
                   placeholder="e.g. Unpaid electricity dues (₹1,500), damage to walls (₹2,000)..."
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors resize-none" 
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors resize-none" 
                 />
               </div>
 
@@ -138,7 +138,7 @@ export default function RefundDepositModal({ isOpen, onClose, deposit, onRefund 
                   required
                   value={refundDate}
                   onChange={e => setRefundDate(e.target.value)}
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" 
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" 
                 />
               </div>
 

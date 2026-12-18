@@ -29,6 +29,7 @@ export default function HelpSupportPage() {
   const [ticketMessage, setTicketMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [ticketError, setTicketError] = useState<string | null>(null);
 
   // FAQ state
   const [openFaq, setOpenFaq] = useState<number | null>(null);
@@ -70,20 +71,17 @@ export default function HelpSupportPage() {
     e.preventDefault();
     if (!ticketSubject || !ticketMessage) return;
 
-    setSubmitting(true);
-    setTimeout(() => {
-      setSubmitting(false);
-      setSuccess(true);
-      setTicketSubject("");
-      setTicketMessage("");
-      setTimeout(() => setSuccess(false), 3000);
-    }, 1200);
+    // No support-ticket endpoint is wired yet; do not fake a submission.
+    setSubmitting(false);
+    setSuccess(false);
+    setTicketError(
+      "Support tickets are not live yet, so this message was not sent. Please contact your PG manager directly, or raise a maintenance request for room issues."
+    );
   };
 
-  const supportContacts = [
-    { name: "Ramesh Iyer", role: "Property Owner", phone: "+91 98765 43210", email: "ramesh@trivon.com", hours: "10:00 AM - 6:00 PM" },
-    { name: "MGS PG Helpdesk", role: "Front Desk Reception", phone: "+91 99999 88888", email: "support@trivon.com", hours: "8:00 AM - 10:00 PM" }
-  ];
+  // No verified support contacts are configured yet; do not invent people,
+  // phone numbers or emails here. Owners can add real contacts in Settings.
+  const supportContacts: { name: string; role: string; phone: string; email: string; hours: string }[] = [];
 
   return (
     <div className="space-y-8 animate-fadeIn font-sans text-xs select-none p-4 md:p-6 pb-12">
@@ -210,13 +208,12 @@ export default function HelpSupportPage() {
               Submit a formal request to property owners
             </p>
 
-            {success ? (
-              <div className="py-8 text-center bg-[#EDFDF3] rounded-2xl border border-[#34C759]/10">
-                <div className="w-10 h-10 bg-success/8 text-success flex items-center justify-center rounded-full mx-auto mb-3 text-lg font-bold">✓</div>
-                <h5 className="font-extrabold text-success text-xs uppercase tracking-widest">Ticket Submitted Successfully!</h5>
-                <p className="text-[10px] text-textSecondary font-semibold mt-1">Our support staff will review and contact you shortly.</p>
+            {ticketError && (
+              <div className="p-3.5 bg-orange-50 border border-orange-200 rounded-xl text-xs font-semibold text-orange-900 leading-relaxed">
+                {ticketError}
               </div>
-            ) : (
+            )}
+            {success ? null : (
               <form onSubmit={handleSubmitTicket} className="space-y-4 pt-2">
                 <div>
                   <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Support Category *</label>
@@ -284,6 +281,13 @@ export default function HelpSupportPage() {
             </p>
 
             <div className="space-y-4 divide-y divide-border/60">
+              {supportContacts.length === 0 && (
+                <p className="text-xs font-semibold text-slate-500 leading-relaxed">
+                  No support contacts are configured for this property yet.
+                  Owners can add real contact details in Settings — until then,
+                  reach your PG manager through the front desk.
+                </p>
+              )}
               {supportContacts.map((contact, idx) => (
                 <div key={idx} className="pt-4 first:pt-0 space-y-3 font-semibold text-textSecondary">
                   <div className="flex justify-between items-start">

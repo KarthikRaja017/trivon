@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from app.extensions import db
 from app.models.base import BaseModel
 
@@ -40,6 +40,42 @@ class MaintenanceRequest(BaseModel):
     room = db.relationship("Room", foreign_keys=[room_id])
     resolver = db.relationship("User", foreign_keys=[resolved_by])
 
+    # Resolution SLA in hours by priority (from creation).
+    SLA_HOURS = {"urgent": 4, "high": 24, "medium": 72, "low": 168}
+    OPEN_STATUSES = ("open", "assigned", "in_progress", "on_hold")
+    # Enforced workflow: Open -> Assigned -> In Progress -> Resolved -> Closed
+    # (on_hold / cancelled are side exits; closed & cancelled are terminal).
+    TRANSITIONS = {
+        "open": ("assigned", "cancelled"),
+        "assigned": ("in_progress", "on_hold", "cancelled"),
+        "in_progress": ("resolved", "on_hold"),
+        "on_hold": ("in_progress", "cancelled"),
+        "resolved": ("closed",),
+        "closed": (),
+        "cancelled": (),
+    }
+
+    @property
+    def sla_hours(self) -> int:
+        return self.SLA_HOURS.get(self.priority, 72)
+
+    @property
+    def sla_due_at(self):
+        if not self.created_at:
+            return None
+        return self.created_at + timedelta(hours=self.sla_hours)
+
+    def sla_breached(self, now=None) -> bool:
+        """Breached = still open past the SLA deadline, or resolved after it."""
+        due = self.sla_due_at
+        if not due:
+            return False
+        if self.status in self.OPEN_STATUSES:
+            return (now or datetime.utcnow()) > due
+        if self.resolved_at:
+            return self.resolved_at > due
+        return False
+
     def to_dict(self) -> dict:
         data = super().to_dict()
         data["images"] = self.images or []
@@ -49,6 +85,19 @@ class MaintenanceRequest(BaseModel):
             data["resolved_at"] = self.resolved_at.isoformat()
         if self.due_date:
             data["due_date"] = self.due_date.isoformat()
+        now = datetime.utcnow()
+        due = self.sla_due_at
+        breached = self.sla_breached(now)
+        data["sla_hours"] = self.sla_hours
+        data["sla_due_at"] = due.isoformat() if due else None
+        data["sla_breached"] = breached
+        # Escalation flag: an open ticket past SLA needs owner attention.
+        data["escalated"] = bool(breached and self.status in self.OPEN_STATUSES)
+        data["sla_hours_remaining"] = (
+            round((due - now).total_seconds() / 3600, 1)
+            if due and self.status in self.OPEN_STATUSES else None
+        )
+        data["allowed_transitions"] = list(self.TRANSITIONS.get(self.status, ()))
         return data
 
 

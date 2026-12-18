@@ -226,7 +226,7 @@ export default function AddOwnerModal({
 
         {/* Wizard Progress Bar */}
         {!credentials && (
-          <div className="px-6 py-4 bg-[#F8F9FC] border-b border-border/80 shrink-0">
+          <div className="px-6 py-4 bg-[#FFFDFB] border-b border-border/80 shrink-0">
             <div className="flex items-center justify-between gap-1">
               {steps.map((s, i) => {
                 const Icon = s.icon;
@@ -283,7 +283,7 @@ export default function AddOwnerModal({
                 </p>
               </div>
 
-              <div className="bg-[#F8F9FC] border border-border rounded-xl p-5 mb-8">
+              <div className="bg-[#FFFDFB] border border-border rounded-xl p-5 mb-8">
                 <div className="flex items-center justify-between mb-3 pb-3 border-b border-border/60">
                   <p className="text-[10px] font-black text-textMuted uppercase tracking-widest">
                     Email Address
@@ -346,7 +346,7 @@ export default function AddOwnerModal({
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="e.g. John Doe"
-                        className="w-full bg-[#F8F9FC] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10"
+                        className="w-full bg-[#FFFDFB] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10"
                       />
                     </div>
                     <div>
@@ -359,7 +359,7 @@ export default function AddOwnerModal({
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="e.g. owner@example.com"
-                        className="w-full bg-[#F8F9FC] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10"
+                        className="w-full bg-[#FFFDFB] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10"
                       />
                     </div>
                     <div>
@@ -372,7 +372,7 @@ export default function AddOwnerModal({
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="e.g. 9876543210"
-                        className="w-full bg-[#F8F9FC] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10"
+                        className="w-full bg-[#FFFDFB] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10"
                       />
                     </div>
                   </div>
@@ -400,7 +400,7 @@ export default function AddOwnerModal({
                         onChange={(e) => setOtp(e.target.value)}
                         placeholder="123456"
                         maxLength={6}
-                        className="w-full text-center tracking-[0.5em] text-lg bg-[#F8F9FC] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-black outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10"
+                        className="w-full text-center tracking-[0.5em] text-lg bg-[#FFFDFB] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-black outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10"
                       />
                     </div>
                   </div>
@@ -421,7 +421,7 @@ export default function AddOwnerModal({
                         onChange={(e) => setAadhaarNumber(e.target.value)}
                         placeholder="12-digit Aadhaar Number"
                         maxLength={12}
-                        className="w-full bg-[#F8F9FC] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10"
+                        className="w-full bg-[#FFFDFB] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10"
                       />
                     </div>
                     <div>
@@ -436,7 +436,7 @@ export default function AddOwnerModal({
                         }
                         placeholder="10-character PAN"
                         maxLength={10}
-                        className="w-full bg-[#F8F9FC] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10 uppercase"
+                        className="w-full bg-[#FFFDFB] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10 uppercase"
                       />
                     </div>
                   </div>
@@ -455,7 +455,7 @@ export default function AddOwnerModal({
                         value={businessName}
                         onChange={(e) => setBusinessName(e.target.value)}
                         placeholder="e.g. Royal Stays Private Limited"
-                        className="w-full bg-[#F8F9FC] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10"
+                        className="w-full bg-[#FFFDFB] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10"
                       />
                     </div>
                     <div>
@@ -467,7 +467,7 @@ export default function AddOwnerModal({
                         onChange={(e) => setGstin(e.target.value.toUpperCase())}
                         placeholder="15-digit GSTIN"
                         maxLength={15}
-                        className="w-full bg-[#F8F9FC] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10 uppercase"
+                        className="w-full bg-[#FFFDFB] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10 uppercase"
                       />
                     </div>
                     <div>
@@ -480,7 +480,7 @@ export default function AddOwnerModal({
                         value={tradeLicense}
                         onChange={(e) => setTradeLicense(e.target.value)}
                         placeholder="e.g. TRD/2026/09912"
-                        className="w-full bg-[#F8F9FC] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10"
+                        className="w-full bg-[#FFFDFB] border border-border/80 px-4 py-3 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors focus:ring-4 focus:ring-primary/10"
                       />
                     </div>
                   </div>
@@ -496,7 +496,7 @@ export default function AddOwnerModal({
                       clearances.
                     </p>
 
-                    <label className="flex items-start gap-3 p-4 border border-border/80 rounded-xl hover:bg-[#F8F9FC] transition-colors cursor-pointer group">
+                    <label className="flex items-start gap-3 p-4 border border-border/80 rounded-xl hover:bg-[#FFFDFB] transition-colors cursor-pointer group">
                       <div className="pt-0.5">
                         <input
                           type="checkbox"
@@ -518,7 +518,7 @@ export default function AddOwnerModal({
                       </div>
                     </label>
 
-                    <label className="flex items-start gap-3 p-4 border border-border/80 rounded-xl hover:bg-[#F8F9FC] transition-colors cursor-pointer group">
+                    <label className="flex items-start gap-3 p-4 border border-border/80 rounded-xl hover:bg-[#FFFDFB] transition-colors cursor-pointer group">
                       <div className="pt-0.5">
                         <input
                           type="checkbox"
@@ -540,7 +540,7 @@ export default function AddOwnerModal({
                       </div>
                     </label>
 
-                    <label className="flex items-start gap-3 p-4 border border-border/80 rounded-xl hover:bg-[#F8F9FC] transition-colors cursor-pointer group">
+                    <label className="flex items-start gap-3 p-4 border border-border/80 rounded-xl hover:bg-[#FFFDFB] transition-colors cursor-pointer group">
                       <div className="pt-0.5">
                         <input
                           type="checkbox"

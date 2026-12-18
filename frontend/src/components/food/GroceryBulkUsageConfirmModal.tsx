@@ -53,9 +53,9 @@ export default function GroceryBulkUsageConfirmModal({
       <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn">
         <div className="bg-white w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden animate-scaleUp">
           
-          <div className="flex justify-between items-center p-6 border-b border-border/80 shrink-0 bg-[#FFF8ED]">
+          <div className="flex justify-between items-center p-6 border-b border-border/80 shrink-0 bg-[#FFF6E0]">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-[#FFB800]/10 rounded-xl flex items-center justify-center text-[#FFB800]">
+              <div className="w-10 h-10 bg-[#D97706]/10 rounded-xl flex items-center justify-center text-[#D97706]">
                 <FileSpreadsheet size={20} className="stroke-[2.5]" />
               </div>
               <div>
@@ -72,7 +72,7 @@ export default function GroceryBulkUsageConfirmModal({
 
           <div className="flex-1 overflow-auto p-6 bg-slate-50">
             {invalidRowsCount > 0 && (
-              <div className="mb-4 p-4 bg-[#FFF1F0] text-[#FF3B30] border border-[#FF3B30]/30 rounded-xl text-xs font-bold uppercase tracking-wider">
+              <div className="mb-4 p-4 bg-[#FFEDEF] text-[#DC2626] border border-[#DC2626]/30 rounded-xl text-xs font-bold uppercase tracking-wider">
                 {invalidRowsCount} items could not be matched with the inventory. Please remove them or fix their names.
               </div>
             )}
@@ -85,7 +85,7 @@ export default function GroceryBulkUsageConfirmModal({
               <div className="bg-white rounded-xl border border-border overflow-x-auto shadow-sm">
                 <table className="w-full text-left border-collapse min-w-[600px]">
                   <thead>
-                    <tr className="bg-[#F8F9FC] border-b border-border/80">
+                    <tr className="bg-[#FFFDFB] border-b border-border/80">
                       <th className="p-3 text-[10px] font-extrabold text-textSecondary uppercase tracking-widest w-1/3">Item Name</th>
                       <th className="p-3 text-[10px] font-extrabold text-textSecondary uppercase tracking-widest w-1/4">Quantity Used</th>
                       <th className="p-3 text-[10px] font-extrabold text-textSecondary uppercase tracking-widest">Notes</th>
@@ -96,7 +96,7 @@ export default function GroceryBulkUsageConfirmModal({
                     {rows.map((row, idx) => {
                       const isUnmatched = !row.matched_item_id;
                       return (
-                        <tr key={row.id} className={`border-b border-border/40 hover:bg-slate-50/50 transition-colors ${isUnmatched ? 'bg-[#FFF1F0]' : ''}`}>
+                        <tr key={row.id} className={`border-b border-border/40 hover:bg-slate-50/50 transition-colors ${isUnmatched ? 'bg-[#FFEDEF]' : ''}`}>
                           <td className="p-2">
                             <input
                               type="text"
@@ -105,7 +105,7 @@ export default function GroceryBulkUsageConfirmModal({
                               className="w-full px-2 py-1.5 text-xs font-semibold text-textPrimary bg-transparent border border-transparent hover:border-border/80 focus:border-primary focus:bg-white rounded outline-none transition-all"
                             />
                             {isUnmatched && (
-                              <p className="text-[9px] text-[#FF3B30] font-bold uppercase tracking-wider px-2 mt-0.5">Item Not Found in Inventory</p>
+                              <p className="text-[9px] text-[#DC2626] font-bold uppercase tracking-wider px-2 mt-0.5">Item Not Found in Inventory</p>
                             )}
                           </td>
                           <td className="p-2">
@@ -128,7 +128,7 @@ export default function GroceryBulkUsageConfirmModal({
                           <td className="p-2 text-center">
                             <button
                               onClick={() => handleRemoveRow(idx)}
-                              className="p-1.5 text-textMuted hover:text-[#FF3B30] hover:bg-[#FFF1F0] rounded-md transition-colors outline-none"
+                              className="p-1.5 text-textMuted hover:text-[#DC2626] hover:bg-[#FFEDEF] rounded-md transition-colors outline-none"
                               title="Remove Row"
                             >
                               <Trash2 size={14} />
@@ -154,7 +154,7 @@ export default function GroceryBulkUsageConfirmModal({
               <button
                 onClick={() => onConfirm(rows)}
                 disabled={isSaving || rows.length === 0 || invalidRowsCount > 0}
-                className="px-6 py-2.5 rounded-xl bg-[#FFB800] hover:bg-[#FFB800]/90 text-white font-extrabold text-xs uppercase tracking-wider transition-colors flex items-center gap-2 disabled:opacity-50 shadow-md"
+                className="px-6 py-2.5 rounded-xl bg-[#D97706] hover:bg-[#D97706]/90 text-white font-extrabold text-xs uppercase tracking-wider transition-colors flex items-center gap-2 disabled:opacity-50 shadow-md"
               >
                 {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} className="stroke-[3]" />}
                 Confirm & Deduct

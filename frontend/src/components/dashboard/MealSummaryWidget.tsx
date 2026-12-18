@@ -21,9 +21,9 @@ interface MealSummaryWidgetProps {
 
 export default function MealSummaryWidget({ meals }: MealSummaryWidgetProps) {
   const mealPeriods = [
-    { key: "breakfast", label: "Breakfast", icon: Coffee, data: meals.breakfast, color: "bg-[#FFF8ED] text-[#FFB800]" },
-    { key: "lunch", label: "Lunch", icon: Sun, data: meals.lunch, color: "bg-[#EDFDF3] text-[#34C759]" },
-    { key: "dinner", label: "Dinner", icon: Moon, data: meals.dinner, color: "bg-[#EEF3FF] text-[#4F7CFF]" }
+    { key: "breakfast", label: "Breakfast", icon: Coffee, data: meals.breakfast, color: "bg-[#FFF6E0] text-[#D97706]" },
+    { key: "lunch", label: "Lunch", icon: Sun, data: meals.lunch, color: "bg-[#E6F7EC] text-[#16A34A]" },
+    { key: "dinner", label: "Dinner", icon: Moon, data: meals.dinner, color: "bg-[#FFF3E8] text-[#FF6B00]" }
   ];
 
   return (

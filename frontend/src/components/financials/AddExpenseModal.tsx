@@ -77,7 +77,7 @@ export default function AddExpenseModal({ isOpen, onClose, onAdd }: AddExpenseMo
                 {categories.map(c => (
                   <button key={c.value} type="button" onClick={() => setCategory(c.value)}
                     className={`p-2 rounded-xl border text-center text-[9px] font-bold uppercase tracking-wider transition-colors outline-none ${
-                      category === c.value ? "border-primary bg-primary/8 text-primary" : "border-border bg-[#F8F9FC] text-textSecondary hover:border-primary/40"
+                      category === c.value ? "border-primary bg-primary/8 text-primary" : "border-border bg-[#FFFDFB] text-textSecondary hover:border-primary/40"
                     }`}>
                     <div className="text-base mb-0.5">{c.emoji}</div>{c.label}
                   </button>
@@ -88,18 +88,18 @@ export default function AddExpenseModal({ isOpen, onClose, onAdd }: AddExpenseMo
               <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Description</label>
               <input required value={description} onChange={e => setDescription(e.target.value)}
                 placeholder="e.g. Monthly groceries — May"
-                className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Amount (₹)</label>
                 <input type="number" required min={1} value={amount} onChange={e => setAmount(Number(e.target.value))}
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-bold outline-none focus:border-primary transition-colors font-mono" />
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-bold outline-none focus:border-primary transition-colors font-mono" />
               </div>
               <div>
                 <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Date</label>
                 <input type="date" required value={expenseDate} onChange={e => setExpenseDate(e.target.value)}
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
               </div>
             </div>
             <div>
@@ -108,7 +108,7 @@ export default function AddExpenseModal({ isOpen, onClose, onAdd }: AddExpenseMo
                 {methods.map(m => (
                   <button key={m} type="button" onClick={() => setPaymentMethod(m)}
                     className={`py-2 rounded-xl border text-[9px] font-bold uppercase tracking-wider transition-colors outline-none ${
-                      paymentMethod === m ? "border-primary bg-primary text-white" : "border-border bg-[#F8F9FC] text-textSecondary"
+                      paymentMethod === m ? "border-primary bg-primary text-white" : "border-border bg-[#FFFDFB] text-textSecondary"
                     }`}>{m.replace("_", " ")}
                   </button>
                 ))}
@@ -118,7 +118,7 @@ export default function AddExpenseModal({ isOpen, onClose, onAdd }: AddExpenseMo
               <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Vendor Name (Optional)</label>
               <input value={vendorName} onChange={e => setVendorName(e.target.value)}
                 placeholder="e.g. Fresh Mart"
-                className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
             </div>
             <div className="flex justify-end gap-2.5 pt-2 border-t border-border/60">
               <button type="button" onClick={onClose}

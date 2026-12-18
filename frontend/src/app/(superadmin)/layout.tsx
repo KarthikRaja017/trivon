@@ -1,83 +1,131 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuthStore } from "../../store/authStore";
+import { useLogout } from "../../hooks/useAuth";
 import RoleGuard from "../../components/auth/RoleGuard";
-import { LayoutDashboard, Users, Building2, Ticket, Settings, LogOut } from "lucide-react";
+import Logo from "../../components/ui/Logo";
+import { ACCENT, type Accent } from "../../components/ui/primitives";
+import { LayoutDashboard, Users, Building2, LogOut, ChevronDown } from "lucide-react";
 
+/** Superadmin shell: light sidebar (nav only) + header with the
+ *  profile/logout dropdown, matching the dashboard shell pattern. */
 export default function SuperAdminLayout({ children }: { children: React.ReactNode }) {
-  const { user, logout } = useAuthStore();
+  const user = useAuthStore((s) => s.user);
+  const logoutMutation = useLogout();
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => { setMounted(true); }, []);
   useEffect(() => {
-    setMounted(true);
+    const onClick = (e: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) setProfileOpen(false);
+    };
+    document.addEventListener("mousedown", onClick);
+    return () => document.removeEventListener("mousedown", onClick);
   }, []);
 
   if (!mounted) return null;
 
-  const menu = [
-    { name: "Overview", icon: LayoutDashboard, path: "/superadmin" },
-    { name: "Owners", icon: Users, path: "/superadmin/owners" },
-    { name: "Properties", icon: Building2, path: "/superadmin/properties" },
+  const menu: { name: string; icon: typeof LayoutDashboard; path: string; accent: Accent }[] = [
+    { name: "Overview", icon: LayoutDashboard, path: "/superadmin", accent: "saffron" },
+    { name: "Owners", icon: Users, path: "/superadmin/owners", accent: "violet" },
+    { name: "Properties", icon: Building2, path: "/superadmin/properties", accent: "teal" },
   ];
+  const displayName = user?.name || "Super Admin";
+  const initials = displayName.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
 
   return (
     <RoleGuard allowedRoles={["superadmin"]}>
-      <div className="min-h-screen bg-[#F8F9FC] text-textPrimary flex select-none">
-        {/* Sidebar */}
-        <aside className="w-64 bg-white border-r border-border/80 flex flex-col fixed inset-y-0 z-10">
-          <div className="p-6">
-            <h1 className="text-xl font-black text-textPrimary tracking-tight flex items-center gap-2">
-              <span className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-sm text-white">T</span>
-              TRIVON <span className="text-primary text-xs uppercase tracking-widest font-bold ml-1">Admin</span>
-            </h1>
+      <div className="flex min-h-screen bg-background text-textPrimary">
+        <aside className="fixed inset-y-0 z-30 hidden w-64 flex-col border-r border-border bg-white md:flex">
+          <div className="flex h-16 items-center gap-2 border-b border-border px-5">
+            <Logo href="/superadmin" />
+            <span className="badge-violet">Admin</span>
           </div>
-          
-          <nav className="flex-1 px-4 py-6 space-y-2">
+          <nav className="flex-1 space-y-1 px-3 py-5" aria-label="Superadmin">
+            <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-textMuted">Platform</p>
             {menu.map((item) => {
               const isActive = pathname === item.path || pathname?.startsWith(item.path + "/");
               return (
                 <Link
                   key={item.name}
                   href={item.path}
-                  className={`flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition-colors ${
-                    isActive ? "bg-primary/10 text-primary" : "hover:bg-hoverBg text-textSecondary hover:text-textPrimary"
+                  className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 font-semibold transition-all hover:translate-x-0.5 ${
+                    isActive ? "bg-primary-50 text-primary-700 shadow-sm" : "text-textSecondary hover:bg-hoverBg hover:text-textPrimary"
                   }`}
                 >
-                  <item.icon size={18} className={isActive ? "stroke-[2.5]" : "stroke-2"} />
+                  {isActive && <span className="absolute left-0 top-[18%] bottom-[18%] w-[3px] rounded-full bg-primary" />}
+                  <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${ACCENT[item.accent].bg} ${ACCENT[item.accent].text}`}>
+                    <item.icon size={18} aria-hidden />
+                  </span>
                   {item.name}
                 </Link>
               );
             })}
           </nav>
-          
-          <div className="p-4 border-t border-border/80">
-            <div className="flex items-center gap-3 px-4 py-3 mb-2">
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-xs font-bold text-white">
-                SA
-              </div>
-              <div>
-                <p className="text-sm font-bold text-textPrimary">{user?.name || "Super Admin"}</p>
-                <p className="text-[10px] uppercase tracking-widest font-bold text-textMuted">Platform Admin</p>
-              </div>
-            </div>
-            <button
-              onClick={logout}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-error hover:bg-error/10 transition-colors outline-none"
-            >
-              <LogOut size={18} />
-              Sign Out
-            </button>
-          </div>
         </aside>
 
-        {/* Main Content */}
-        <main className="flex-1 ml-64 p-8 max-w-[1400px]">
-          {children}
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col md:ml-64">
+          <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border bg-white/90 px-4 backdrop-blur-md sm:px-6">
+            <div className="flex items-center gap-3 md:hidden">
+              <Logo href="/superadmin" />
+              <span className="badge-violet">Admin</span>
+            </div>
+            <p className="hidden font-display text-base font-bold md:block">Platform administration</p>
+
+            <div className="relative" ref={profileRef}>
+              <button
+                onClick={() => setProfileOpen((v) => !v)}
+                className="group flex items-center gap-2.5 rounded-full focus:outline-none"
+                aria-haspopup="menu" aria-expanded={profileOpen}
+              >
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-violet2-500 to-primary font-display text-[13px] font-bold text-white shadow-pop transition-transform group-hover:scale-105">
+                  {initials}
+                </span>
+                <span className="hidden text-left sm:block">
+                  <span className="block max-w-[140px] truncate text-xs font-bold leading-tight">{displayName}</span>
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-textMuted">Platform Admin</span>
+                </span>
+                <ChevronDown size={14} className="text-textMuted" aria-hidden />
+              </button>
+              {profileOpen && (
+                <div className="absolute right-0 z-50 mt-2.5 w-[240px] origin-top-right animate-popIn rounded-2xl border border-border bg-white py-2.5 shadow-pop" role="menu">
+                  <div className="mb-1.5 border-b border-border/80 px-4 pb-2.5">
+                    <p className="truncate text-sm font-bold">{displayName}</p>
+                    {user?.email && <p className="truncate text-[11px] text-textMuted">{user.email}</p>}
+                    <span className="badge-violet mt-1.5">Superadmin</span>
+                  </div>
+                  <button
+                    onClick={() => { setProfileOpen(false); logoutMutation.mutate(); }}
+                    className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-xs font-bold text-error transition-colors hover:bg-rose2-50"
+                  >
+                    <LogOut size={16} aria-hidden /> Sign Out
+                  </button>
+                </div>
+              )}
+            </div>
+          </header>
+
+          {/* Mobile nav */}
+          <nav className="flex gap-2 overflow-x-auto border-b border-border bg-white px-4 py-2.5 md:hidden" aria-label="Superadmin mobile">
+            {menu.map((item) => {
+              const isActive = pathname === item.path || pathname?.startsWith(item.path + "/");
+              return (
+                <Link key={item.name} href={item.path}
+                  className={`flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold ${isActive ? "bg-primary text-white shadow-primary" : "bg-hoverBg text-textSecondary"}`}>
+                  <item.icon size={14} aria-hidden /> {item.name}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-6 md:p-8">{children}</main>
+        </div>
       </div>
     </RoleGuard>
   );

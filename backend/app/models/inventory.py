@@ -16,6 +16,11 @@ class InventoryItem(BaseModel):
     location = db.Column(db.String(100), nullable=True)  # Storage room / storage depot location
     unit_price = db.Column(db.Integer, nullable=False, default=0)
     min_threshold = db.Column(db.Integer, nullable=False, default=5)
+    # Industrial rebuild: durable assets vs consumable stock
+    item_type = db.Column(db.String(20), nullable=False, default="asset")  # asset | consumable
+    asset_tag = db.Column(db.String(50), nullable=True)  # e.g. TRV-AST-0042 (assets)
+    condition = db.Column(db.String(30), nullable=False, default="good")  # good | fair | damaged | under_repair
+    unit = db.Column(db.String(20), nullable=False, default="pcs")  # pcs | kg | litre | pack | set
 
     # Relationships
     pg_property = db.relationship("PGProperty", backref=db.backref("inventory_items", lazy="dynamic", cascade="all, delete-orphan"))
@@ -52,6 +57,9 @@ class InventoryAllocation(BaseModel):
     room_id = db.Column(db.String(36), db.ForeignKey("rooms.id", ondelete="SET NULL"), nullable=True)  # None = Common Area
     quantity = db.Column(db.Integer, nullable=False, default=1)
     notes = db.Column(db.String(255), nullable=True)
+    allocated_to = db.Column(db.String(100), nullable=True)  # person/area label, e.g. resident name
+    status = db.Column(db.String(20), nullable=False, default="active")  # active | returned
+    returned_at = db.Column(db.DateTime, nullable=True)
 
     # Relationships
     inventory_item = db.relationship("InventoryItem", backref=db.backref("allocations", lazy="dynamic", cascade="all, delete-orphan"))
@@ -59,6 +67,9 @@ class InventoryAllocation(BaseModel):
 
     def to_dict(self) -> dict:
         data = super().to_dict()
+        data["item_name"] = self.inventory_item.name if self.inventory_item else "Unknown Item"
+        if self.returned_at:
+            data["returned_at"] = self.returned_at.isoformat()
         if self.room:
             data["room_number"] = self.room.room_number
             data["floor"] = self.room.floor
@@ -77,8 +88,15 @@ class ProcurementRequest(BaseModel):
     inventory_item_id = db.Column(db.String(36), db.ForeignKey("inventory_items.id", ondelete="CASCADE"), nullable=False)
     quantity = db.Column(db.Integer, nullable=False)
     unit_price = db.Column(db.Integer, nullable=False)
-    status = db.Column(db.String(30), nullable=False, default="pending")  # pending, approved, completed, cancelled
+    # requested -> approved -> ordered -> received (legacy pending/completed normalised in API)
+    status = db.Column(db.String(30), nullable=False, default="requested")
     notes = db.Column(db.String(255), nullable=True)
+    vendor_name = db.Column(db.String(120), nullable=True)
+    requested_by = db.Column(db.String(36), db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    approved_by = db.Column(db.String(36), db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    expected_date = db.Column(db.Date, nullable=True)
+    ordered_at = db.Column(db.DateTime, nullable=True)
+    received_at = db.Column(db.DateTime, nullable=True)
 
     # Relationships
     inventory_item = db.relationship("InventoryItem", backref=db.backref("procurement_requests", lazy="dynamic", cascade="all, delete-orphan"))
@@ -91,6 +109,8 @@ class ProcurementRequest(BaseModel):
         data = super().to_dict()
         data["total_price"] = self.total_price
         data["item_name"] = self.inventory_item.name if self.inventory_item else "Unknown Item"
+        if self.expected_date:
+            data["expected_date"] = self.expected_date.isoformat()
         return data
 
 
@@ -110,3 +130,32 @@ class InventoryDocument(BaseModel):
 
     def to_dict(self) -> dict:
         return super().to_dict()
+
+
+class StockLedgerEntry(BaseModel):
+    """Append-only stock movement ledger for consumables (and purchase receipts).
+    Wastage is entry_type='wastage' with a cost, so one ledger powers both tabs."""
+    __tablename__ = "stock_ledger_entries"
+
+    pg_id = db.Column(db.String(36), db.ForeignKey("pg_properties.id", ondelete="CASCADE"), nullable=False)
+    inventory_item_id = db.Column(db.String(36), db.ForeignKey("inventory_items.id", ondelete="CASCADE"), nullable=False)
+    entry_type = db.Column(db.String(30), nullable=False)  # stock_in | stock_out | wastage | purchase_received | adjustment
+    quantity = db.Column(db.Integer, nullable=False)  # signed delta applied to total_quantity
+    reason = db.Column(db.String(255), nullable=True)
+    unit_cost = db.Column(db.Integer, nullable=False, default=0)
+    balance_after = db.Column(db.Integer, nullable=False, default=0)
+    created_by = db.Column(db.String(36), db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_by_name = db.Column(db.String(100), nullable=True)
+
+    inventory_item = db.relationship("InventoryItem", backref=db.backref("stock_ledger", lazy="dynamic", cascade="all, delete-orphan"))
+
+    @property
+    def total_cost(self) -> int:
+        return abs(self.quantity) * (self.unit_cost or 0)
+
+    def to_dict(self) -> dict:
+        data = super().to_dict()
+        data["item_name"] = self.inventory_item.name if self.inventory_item else "Unknown Item"
+        data["unit"] = self.inventory_item.unit if self.inventory_item else "pcs"
+        data["total_cost"] = self.total_cost
+        return data

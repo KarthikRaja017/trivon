@@ -37,7 +37,7 @@ export default function Header() {
   const isResident = user?.role === "resident";
 
   const currentPGName = isResident 
-    ? (pgProperty?.name || "MGS PG Co-Living") 
+    ? (pgProperty?.name || "Your PG") 
     : (currentPG ? currentPG.name : "Select PG Property");
 
   const [notifOpen, setNotifOpen] = useState(false);
@@ -95,31 +95,20 @@ export default function Header() {
 
   const [notifications, setNotifications] = useState<any[]>([]);
 
-  // Load notifications from localStorage on mount
+  // Notifications come only from real push events stored by the FCM toast;
+  // never seed placeholder/mock entries.
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const isRes = user?.role === "resident";
-    const saved = localStorage.getItem("trivon_user_notifications");
-    let localNotifs = saved ? JSON.parse(saved) : [];
-    
-    // Reset mock notifications if user is resident to load resident-specific real updates
-    if (localNotifs.length === 0 || (isRes && localNotifs.some(n => n.id.startsWith("mock-")))) {
-      if (isRes) {
-        localNotifs = [
-          { id: "res-1", text: "Welcome to MGS PG Co-Living! 🏠", subText: "Hope you have an amazing stay today at MGS PG.", time: "Just Now", icon: "Bell", color: "text-primary bg-primary/10", unread: true },
-          { id: "res-2", text: "Rent Invoice TRV-2026 for May is active", subText: "Please verify and settle your outstanding dues by the 5th.", time: "1 hr ago", icon: "IndianRupee", color: "text-success bg-success/10", unread: true },
-          { id: "res-3", text: "Biometric Audit Alert ⚠️", subText: "Critical thumbprint verification scheduled for Sunday evening.", time: "3 hrs ago", icon: "AlertTriangle", color: "text-warning bg-warning/10", unread: false }
-        ];
-      } else {
-        localNotifs = [
-          { id: "mock-1", text: "Priya paid ₹8,500 May rent", time: "2 mins ago", icon: "IndianRupee", color: "text-success bg-success/10", unread: false },
-          { id: "mock-2", text: "Room 204: Water leakage reported", time: "15 mins ago", icon: "AlertTriangle", color: "text-warning bg-warning/10", unread: false },
-          { id: "mock-3", text: "Lunch tokens generated", time: "1 hr ago", icon: "UtensilsCrossed", color: "text-primary bg-primary/10", unread: false }
-        ];
-      }
-      localStorage.setItem("trivon_user_notifications", JSON.stringify(localNotifs));
+    try {
+      const saved = localStorage.getItem("trivon_user_notifications");
+      const parsed = saved ? JSON.parse(saved) : [];
+      const real = Array.isArray(parsed)
+        ? parsed.filter((n: any) => n && typeof n.id === "string" && !n.id.startsWith("mock-") && !/^res-[0-9]+$/.test(n.id))
+        : [];
+      setNotifications(real);
+    } catch {
+      setNotifications([]);
     }
-    setNotifications(localNotifs);
   }, [user]);
 
   // Listen to foreground notifications
@@ -157,7 +146,7 @@ export default function Header() {
             subText: body,
             time: "Just Now",
             icon: "Bell",
-            color: "text-[#FF5B00] bg-[#FFF5F0]",
+            color: "text-[#FF6B00] bg-[#FFF3E8]",
             unread: true
           };
           const updated = [newNotif, ...localNotifs];
@@ -196,18 +185,18 @@ export default function Header() {
   };
 
   // Resolve user visual markers
-  const displayName = user?.name || (isResident ? "Resident User" : "Ramesh Iyer");
+  const displayName = user?.name || "Account";
   const initials = displayName
     .split(" ")
     .map((n) => n[0])
     .join("")
     .substring(0, 2)
     .toUpperCase();
-  const roleLabel = isResident ? "Resident" : "Owner";
+  const roleLabel = user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : "Member";
 
   return (
     <header
-      className="fixed top-0 right-0 h-16 bg-white border-b border-border z-30 transition-all duration-250 ease-in-out flex items-center justify-between px-6 select-none"
+      className="fixed top-0 right-0 h-16 bg-white/90 backdrop-blur-md border-b border-border z-30 transition-all duration-250 ease-in-out flex items-center justify-between px-4 sm:px-6 select-none"
       style={{
         left: typeof window !== "undefined" && window.innerWidth >= 768 
           ? (isCollapsed ? "72px" : "260px") 
@@ -259,13 +248,13 @@ export default function Header() {
           <input
             type="text"
             placeholder="Search anything... (⌘K)"
-            className="w-full bg-inputBg border border-border rounded-full py-2 pl-10 pr-4 text-[13px] text-textPrimary placeholder:text-textMuted focus:bg-white focus:outline-none focus:ring-3 focus:ring-primary/12 transition-all"
+            className="w-full bg-inputBg border border-border rounded-full py-2 pl-10 pr-4 text-[13px] text-textPrimary placeholder:text-textMuted focus:bg-white focus:outline-none focus:ring-4 focus:ring-primary/12 transition-all"
           />
         </div>
       )}
 
       {/* RIGHT SIDE: Widgets controls */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 sm:gap-4">
         
         {/* Notification Bell Dropdown */}
         <div className="relative" ref={notifRef}>
@@ -282,7 +271,7 @@ export default function Header() {
           </button>
 
           {notifOpen && (
-            <div className="absolute right-0 mt-2.5 w-[320px] bg-white rounded-2xl border border-border shadow-lg py-2 z-50 animate-fadeIn">
+            <div className="absolute right-0 mt-2.5 w-[320px] max-w-[90vw] bg-white rounded-2xl border border-border shadow-pop py-2 z-50 animate-popIn origin-top-right">
               <div className="flex justify-between items-center px-4 py-2 border-b border-border/80">
                 <span className="text-xs font-bold text-textPrimary uppercase tracking-wider">
                   Notifications ({unreadCount})
@@ -298,14 +287,14 @@ export default function Header() {
               <div className="divide-y divide-border/60 max-h-[350px] overflow-y-auto">
                 {notifications.length === 0 ? (
                   <div className="p-6 text-center text-textMuted text-xs font-semibold">
-                    No new notifications
+                    No notifications yet — updates from your PG will appear here.
                   </div>
                 ) : (
                   notifications.map((notif) => {
                     const Icon = getIconComponent(notif.icon);
                     return (
-                      <div key={notif.id} className={`p-3.5 hover:bg-hoverBg flex gap-3 transition-colors relative ${notif.unread ? "bg-[#FFF5F0]/30" : ""}`}>
-                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${notif.color || "text-[#FF5B00] bg-[#FFF5F0]"}`}>
+                      <div key={notif.id} className={`p-3.5 hover:bg-hoverBg flex gap-3 transition-colors relative ${notif.unread ? "bg-[#FFF3E8]/30" : ""}`}>
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${notif.color || "text-[#FF6B00] bg-[#FFF3E8]"}`}>
                           <Icon size={16} />
                         </div>
                         <div className="space-y-0.5 min-w-0 flex-1">
@@ -314,7 +303,7 @@ export default function Header() {
                               {notif.text}
                             </p>
                             {notif.unread && (
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#FF5B00] shrink-0 mt-1.5" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00] shrink-0 mt-1.5" />
                             )}
                           </div>
                           {notif.subText && (
@@ -337,9 +326,9 @@ export default function Header() {
 
         {/* PG Property Selector */}
         {isResident ? (
-          <div className="flex items-center gap-2 bg-[#F0F4FF] border border-[#4F7CFF]/15 text-primary rounded-xl py-1.5 px-3 select-none">
+          <div className="flex items-center gap-2 bg-[#FFF9F3] border border-[#FF6B00]/15 text-primary rounded-xl py-1.5 px-3 select-none">
             <Building2 size={16} className="text-primary" />
-            <span className="text-[13px] font-extrabold text-textPrimary max-w-[150px] truncate uppercase tracking-wider">
+            <span className="text-[13px] font-extrabold text-textPrimary max-w-[84px] sm:max-w-[150px] truncate uppercase tracking-wider">
               {currentPGName}
             </span>
           </div>
@@ -350,14 +339,14 @@ export default function Header() {
               className="flex items-center gap-2 bg-inputBg border border-border hover:bg-hoverBg rounded-xl py-1.5 px-3 select-none transition-colors outline-none cursor-pointer"
             >
               <Building2 size={16} className="text-primary" />
-              <span className="text-[13px] font-bold text-textPrimary max-w-[150px] truncate">
+              <span className="text-[13px] font-bold text-textPrimary max-w-[84px] sm:max-w-[150px] truncate">
                 {currentPG ? currentPG.name : "Select PG Property"}
               </span>
               <ChevronDown size={14} className="text-textMuted" />
             </button>
 
             {pgDropdownOpen && (
-              <div className="absolute right-0 mt-2.5 w-[240px] bg-white rounded-2xl border border-border shadow-lg py-2.5 z-50 animate-fadeIn text-xs font-semibold text-textSecondary">
+              <div className="absolute right-0 mt-2.5 w-[240px] bg-white rounded-2xl border border-border shadow-pop py-2.5 z-50 animate-popIn origin-top-right text-xs font-semibold text-textSecondary">
                 <div className="px-4 py-1.5 border-b border-border/85 text-[10px] font-extrabold text-textMuted uppercase tracking-wider">
                   My PG Properties
                 </div>
@@ -409,7 +398,7 @@ export default function Header() {
             className="flex items-center gap-2.5 hover:opacity-90 transition-opacity focus:outline-none group"
           >
             {user?.profile_photo ? (
-              <div className="w-9 h-9 rounded-full overflow-hidden border border-primary/15 shadow-sm transition-transform group-hover:scale-102">
+              <div className="w-9 h-9 rounded-full overflow-hidden border border-primary/15 shadow-sm transition-transform group-hover:scale-105">
                 <img
                   src={user.profile_photo}
                   alt={displayName}
@@ -417,7 +406,7 @@ export default function Header() {
                 />
               </div>
             ) : (
-              <div className="w-9 h-9 bg-primary/10 text-primary flex items-center justify-center rounded-full font-bold text-[14px] shadow-sm select-none border border-primary/15 transition-transform group-hover:scale-102">
+              <div className="w-9 h-9 bg-gradient-to-br from-primary to-amber-500 text-white flex items-center justify-center rounded-full font-display font-bold text-[13px] shadow-primary select-none transition-transform group-hover:scale-105">
                 {initials}
               </div>
             )}
@@ -435,7 +424,12 @@ export default function Header() {
           </button>
 
           {profileOpen && (
-            <div className="absolute right-0 mt-2.5 w-[220px] bg-white rounded-2xl border border-border shadow-lg py-2.5 z-50 animate-fadeIn font-medium">
+            <div className="absolute right-0 mt-2.5 w-[240px] bg-white rounded-2xl border border-border shadow-pop py-2.5 z-50 animate-popIn origin-top-right font-medium">
+              <div className="px-4 pb-2.5 mb-1.5 border-b border-border/80">
+                <p className="text-sm font-bold text-textPrimary truncate">{displayName}</p>
+                {user?.email && <p className="text-[11px] text-textMuted truncate">{user.email}</p>}
+                <span className="badge-saffron mt-1.5">{roleLabel}</span>
+              </div>
               <Link
                 href="/dashboard/profile"
                 onClick={() => setProfileOpen(false)}

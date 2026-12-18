@@ -15,6 +15,8 @@ class ResidentDocument(BaseModel):
     file_size = db.Column(db.Integer, nullable=False)
     mime_type = db.Column(db.String(100), nullable=False)
     is_verified = db.Column(db.Boolean, default=False, nullable=False)
+    verification_status = db.Column(db.String(20), nullable=False, default="pending")  # pending | verified | rejected
+    rejection_reason = db.Column(db.Text, nullable=True)
     verified_by = db.Column(db.String(36), db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     verified_at = db.Column(db.DateTime, nullable=True)
     uploaded_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)

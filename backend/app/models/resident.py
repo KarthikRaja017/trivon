@@ -20,6 +20,17 @@ class ResidentProfile(BaseModel):
     status = db.Column(db.String(30), nullable=False, default="active") # active, checked_out, on_leave, notice_period
     notice_date = db.Column(db.Date, nullable=True)
     notice_period_days = db.Column(db.Integer, nullable=False, default=30)
+    notice_reason = db.Column(db.Text, nullable=True)
+    expected_vacate_date = db.Column(db.Date, nullable=True)
+    # KYC rollup: pending | verified | rejected (derived from documents, kept in sync)
+    kyc_status = db.Column(db.String(20), nullable=False, default="pending")
+    # Vacate settlement snapshot (deposit - dues - damage = refund payable)
+    settlement_dues = db.Column(db.Integer, nullable=True)
+    settlement_damage = db.Column(db.Integer, nullable=True)
+    settlement_refund = db.Column(db.Integer, nullable=True)  # negative => balance owed by resident
+    settlement_checklist = db.Column(db.JSON, default=list, nullable=False)
+    settlement_notes = db.Column(db.Text, nullable=True)
+    settlement_recorded_at = db.Column(db.DateTime, nullable=True)
     purpose_of_stay = db.Column(db.String(100), nullable=False)
     company_or_college = db.Column(db.String(150), nullable=True)
     permanent_address = db.Column(db.Text, nullable=False)
@@ -62,4 +73,10 @@ class ResidentProfile(BaseModel):
             data["check_out_date"] = self.check_out_date.isoformat()
         if self.notice_date:
             data["notice_date"] = self.notice_date.isoformat()
+        if self.expected_vacate_date:
+            data["expected_vacate_date"] = self.expected_vacate_date.isoformat()
+        if self.settlement_recorded_at:
+            data["settlement_recorded_at"] = self.settlement_recorded_at.isoformat()
+        # Friendly aliases used by the industrial UI; DB keeps legacy values
+        data["display_status"] = {"notice_period": "on_notice", "checked_out": "vacated"}.get(self.status, self.status)
         return data

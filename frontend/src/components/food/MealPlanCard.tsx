@@ -86,7 +86,7 @@ function ResidentMealRow({
   if (!enabled) return null;
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between p-3 bg-[#F8F9FC] rounded-xl border border-border/60">
+      <div className="flex items-center justify-between p-3 bg-[#FFFDFB] rounded-xl border border-border/60">
         <div className="flex items-center gap-2">
           <span className="text-base">{emoji}</span>
           <span className="text-xs font-bold text-textPrimary">{label}</span>
@@ -98,8 +98,8 @@ function ResidentMealRow({
       {message && (
         <div className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-bold ${
           isUrgent
-            ? "bg-[#FFF1F0] text-[#FF3B30] border border-[#FF3B30]/15"
-            : "bg-[#FFF8ED] text-[#FF8C42] border border-[#FFB800]/20"
+            ? "bg-[#FFEDEF] text-[#DC2626] border border-[#DC2626]/15"
+            : "bg-[#FFF6E0] text-[#FF8433] border border-[#D97706]/20"
         }`}>
           <Bell size={10} className="shrink-0" />
           {message}
@@ -171,7 +171,7 @@ export default function MealPlanCard({ mealPlan, onSave, isSaving = false, isAdm
                   <Clock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-textMuted" />
                   <input type="time" value={formData.breakfast_time || ""}
                     onChange={(e) => set("breakfast_time", e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-primary transition-colors" />
+                    className="w-full bg-[#FFFDFB] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-primary transition-colors" />
                 </div>
               )}
             </div>
@@ -193,7 +193,7 @@ export default function MealPlanCard({ mealPlan, onSave, isSaving = false, isAdm
                   <Clock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-textMuted" />
                   <input type="time" value={formData.lunch_time || ""}
                     onChange={(e) => set("lunch_time", e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-primary transition-colors" />
+                    className="w-full bg-[#FFFDFB] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-primary transition-colors" />
                 </div>
               )}
             </div>
@@ -215,13 +215,13 @@ export default function MealPlanCard({ mealPlan, onSave, isSaving = false, isAdm
                   <Clock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-textMuted" />
                   <input type="time" value={formData.dinner_time || ""}
                     onChange={(e) => set("dinner_time", e.target.value)}
-                    className="w-full bg-[#F8F9FC] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-primary transition-colors" />
+                    className="w-full bg-[#FFFDFB] border border-border/80 pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold outline-none focus:border-primary transition-colors" />
                 </div>
               )}
             </div>
 
             {/* Token System */}
-            <label className="flex items-start gap-3 cursor-pointer p-3 rounded-xl border border-border/50 hover:bg-[#F8F9FC] transition-colors">
+            <label className="flex items-start gap-3 cursor-pointer p-3 rounded-xl border border-border/50 hover:bg-[#FFFDFB] transition-colors">
               <input type="checkbox" checked={!!formData.token_system_enabled}
                 onChange={(e) => set("token_system_enabled", e.target.checked)}
                 className="mt-1 accent-primary w-4 h-4" />

@@ -39,8 +39,6 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
 parts/
 sdist/
 var/
@@ -91,3 +89,17 @@ venv.bak/
 
 # OS files
 Thumbs.db
+
+# Trivon secrets & runtime data (never commit)
+*.db
+*.sqlite
+*.sqlite3
+backend/instance/
+instance/
+backend/uploads/
+uploads/
+firebase-service-account.json
+**/firebase-service-account.json
+service-account*.json
+screenshots-ui/
+.demo/

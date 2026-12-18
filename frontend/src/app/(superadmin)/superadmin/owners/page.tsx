@@ -20,6 +20,7 @@ interface Owner {
 export default function OwnersAdminPage() {
   const [owners, setOwners] = useState<Owner[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [editingOwnerId, setEditingOwnerId] = useState<string | null>(null);
@@ -27,6 +28,7 @@ export default function OwnersAdminPage() {
   const [deletingOwnerId, setDeletingOwnerId] = useState<string | null>(null);
 
   const fetchOwners = async () => {
+    setLoadError(null);
     try {
       const res = await api.get("/superadmin/owners");
       if (res.data.success) {
@@ -34,6 +36,7 @@ export default function OwnersAdminPage() {
       }
     } catch (err) {
       console.error(err);
+      setLoadError("Owners could not be loaded. Please retry.");
     } finally {
       setLoading(false);
     }
@@ -44,7 +47,12 @@ export default function OwnersAdminPage() {
   }, []);
 
   if (loading) {
-    return <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-indigo-500 mx-auto mt-20" />;
+    return (
+      <div className="space-y-6 animate-pulse" aria-label="Loading">
+        <div className="h-16 w-72 rounded-2xl bg-white border border-slate-200" />
+        <div className="h-80 rounded-2xl bg-white border border-slate-200" />
+      </div>
+    );
   }
 
   return (
@@ -62,6 +70,16 @@ export default function OwnersAdminPage() {
           Add Owner
         </button>
       </div>
+
+      {loadError && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-red-50 border border-red-200 rounded-2xl">
+          <p className="text-xs font-bold text-red-700">{loadError}</p>
+          <button type="button" onClick={fetchOwners}
+            className="shrink-0 bg-red-500 hover:bg-red-600 text-white font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-xl">
+            Retry
+          </button>
+        </div>
+      )}
 
       <AddOwnerModal 
         isOpen={isAddModalOpen} 

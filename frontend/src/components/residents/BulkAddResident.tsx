@@ -259,7 +259,7 @@ export default function BulkAddResident() {
           </div>
 
           <div className="space-y-6">
-            <div className="border-2 border-dashed border-border rounded-2xl p-10 text-center bg-[#F8F9FC] hover:bg-[#F4F6FF] border-spacing-2 transition-colors">
+            <div className="border-2 border-dashed border-border rounded-2xl p-10 text-center bg-[#FFFDFB] hover:bg-[#FFF9F3] border-spacing-2 transition-colors">
               <input
                 type="file"
                 accept=".xlsx"
@@ -376,7 +376,7 @@ export default function BulkAddResident() {
 
           {/* SUMMARY CARDS */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-[#F8F9FC] border border-border/80 rounded-2xl p-4 flex items-center gap-4 select-none">
+            <div className="bg-[#FFFDFB] border border-border/80 rounded-2xl p-4 flex items-center gap-4 select-none">
               <div className="w-10 h-10 bg-primary/8 text-primary rounded-xl flex items-center justify-center shrink-0">
                 <FileSpreadsheet size={18} className="stroke-[2.5]" />
               </div>
@@ -386,7 +386,7 @@ export default function BulkAddResident() {
               </div>
             </div>
 
-            <div className="bg-[#EDFDF3] border border-success/20 rounded-2xl p-4 flex items-center gap-4 select-none">
+            <div className="bg-[#E6F7EC] border border-success/20 rounded-2xl p-4 flex items-center gap-4 select-none">
               <div className="w-10 h-10 bg-success/8 text-success rounded-xl flex items-center justify-center shrink-0">
                 <CheckCircle size={18} className="stroke-[2.5]" />
               </div>
@@ -396,7 +396,7 @@ export default function BulkAddResident() {
               </div>
             </div>
 
-            <div className={`border rounded-2xl p-4 flex items-center gap-4 select-none ${invalidRecords > 0 ? "bg-[#FFF1F0] border-danger/20" : "bg-[#F8F9FC] border-border/80"}`}>
+            <div className={`border rounded-2xl p-4 flex items-center gap-4 select-none ${invalidRecords > 0 ? "bg-[#FFEDEF] border-danger/20" : "bg-[#FFFDFB] border-border/80"}`}>
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${invalidRecords > 0 ? "bg-danger/8 text-danger" : "bg-textMuted/10 text-textMuted"}`}>
                 <AlertTriangle size={18} className="stroke-[2.5]" />
               </div>
@@ -412,7 +412,7 @@ export default function BulkAddResident() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs font-semibold">
                 <thead>
-                  <tr className="bg-[#F8F9FC] border-b border-border text-[10px] font-extrabold uppercase tracking-wider text-textSecondary select-none">
+                  <tr className="bg-[#FFFDFB] border-b border-border text-[10px] font-extrabold uppercase tracking-wider text-textSecondary select-none">
                     <th className="py-3.5 px-4 text-center w-14">Row</th>
                     <th className="py-3.5 px-4 min-w-[200px]">Full Name</th>
                     <th className="py-3.5 px-4 min-w-[220px]">Email Address</th>
@@ -425,7 +425,7 @@ export default function BulkAddResident() {
                 <tbody className="divide-y divide-border/60">
                   {validationList.map((row) => (
                     <tr key={row.row} className={`hover:bg-hoverBg/20 transition-colors ${row.status === "invalid" ? "bg-red-50/10" : ""}`}>
-                      <td className="py-3 px-4 text-center font-bold text-textSecondary bg-[#F8F9FC]/40 w-14 select-none">#{row.row}</td>
+                      <td className="py-3 px-4 text-center font-bold text-textSecondary bg-[#FFFDFB]/40 w-14 select-none">#{row.row}</td>
                       
                       {/* Full Name Cell */}
                       <td className="py-2 px-3">
@@ -557,7 +557,7 @@ export default function BulkAddResident() {
                 setValidationList([]);
                 setRawRows([]);
               }}
-              className="px-6 py-3 border border-border text-textPrimary font-extrabold text-xs rounded-xl hover:bg-[#F8F9FC] transition-colors"
+              className="px-6 py-3 border border-border text-textPrimary font-extrabold text-xs rounded-xl hover:bg-[#FFFDFB] transition-colors"
             >
               Upload Another Spreadsheet
             </button>

@@ -102,9 +102,9 @@ const fmt = (val: number) =>
 
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, { bg: string; label: string }> = {
-    paid:           { bg: "bg-[#EDFDF3] text-[#34C759] border border-[#34C759]/20", label: "Paid" },
+    paid:           { bg: "bg-[#E6F7EC] text-[#16A34A] border border-[#16A34A]/20", label: "Paid" },
     partially_paid: { bg: "bg-blue-50 text-blue-600 border border-blue-200", label: "Partial" },
-    overdue:        { bg: "bg-[#FFF1F0] text-[#FF3B30] border border-[#FF3B30]/20", label: "Overdue" },
+    overdue:        { bg: "bg-[#FFEDEF] text-[#DC2626] border border-[#DC2626]/20", label: "Overdue" },
     sent:           { bg: "bg-amber-50 text-amber-600 border border-amber-200", label: "Pending" },
     draft:          { bg: "bg-gray-100 text-gray-500 border border-gray-200", label: "Draft" },
     cancelled:      { bg: "bg-gray-100 text-gray-400 border border-gray-200", label: "Cancelled" },
@@ -193,24 +193,24 @@ export default function ResidentPaymentTab({ resident }: ResidentPaymentTabProps
         {/* Total Collected */}
         <div className="bg-white p-4 rounded-2xl border border-border shadow-sm">
           <div className="flex items-center gap-2 mb-2">
-            <div className="w-7 h-7 bg-[#EDFDF3] rounded-lg flex items-center justify-center">
-              <CheckCircle2 size={14} className="text-[#34C759]" />
+            <div className="w-7 h-7 bg-[#E6F7EC] rounded-lg flex items-center justify-center">
+              <CheckCircle2 size={14} className="text-[#16A34A]" />
             </div>
             <span className="text-[10px] font-bold text-textMuted uppercase tracking-wider">Total Collected</span>
           </div>
-          <p className="text-xl font-black text-[#34C759] tracking-tight">{fmt(totalPaid)}</p>
+          <p className="text-xl font-black text-[#16A34A] tracking-tight">{fmt(totalPaid)}</p>
           <p className="text-[10px] text-textMuted mt-0.5">{ledger?.payments.length ?? 0} payment{ledger?.payments.length !== 1 ? "s" : ""}</p>
         </div>
 
         {/* Pending / Dues */}
         <div className="bg-white p-4 rounded-2xl border border-border shadow-sm">
           <div className="flex items-center gap-2 mb-2">
-            <div className="w-7 h-7 bg-[#FFF8ED] rounded-lg flex items-center justify-center">
-              <AlertCircle size={14} className="text-[#FFB800]" />
+            <div className="w-7 h-7 bg-[#FFF6E0] rounded-lg flex items-center justify-center">
+              <AlertCircle size={14} className="text-[#D97706]" />
             </div>
             <span className="text-[10px] font-bold text-textMuted uppercase tracking-wider">Pending Dues</span>
           </div>
-          <p className={`text-xl font-black tracking-tight ${pendingAmount > 0 ? "text-[#FF3B30]" : "text-textPrimary"}`}>
+          <p className={`text-xl font-black tracking-tight ${pendingAmount > 0 ? "text-[#DC2626]" : "text-textPrimary"}`}>
             {fmt(pendingAmount)}
           </p>
           <p className="text-[10px] text-textMuted mt-0.5">{pendingInvoices.length} unpaid invoice{pendingInvoices.length !== 1 ? "s" : ""}</p>
@@ -219,12 +219,12 @@ export default function ResidentPaymentTab({ resident }: ResidentPaymentTabProps
         {/* Deposit Balance */}
         <div className="bg-white p-4 rounded-2xl border border-border shadow-sm">
           <div className="flex items-center gap-2 mb-2">
-            <div className="w-7 h-7 bg-[#EEF3FF] rounded-lg flex items-center justify-center">
-              <IndianRupee size={14} className="text-[#4F7CFF]" />
+            <div className="w-7 h-7 bg-[#FFF3E8] rounded-lg flex items-center justify-center">
+              <IndianRupee size={14} className="text-[#FF6B00]" />
             </div>
             <span className="text-[10px] font-bold text-textMuted uppercase tracking-wider">Deposit Held</span>
           </div>
-          <p className="text-xl font-black text-[#4F7CFF] tracking-tight">{fmt(depositBalance)}</p>
+          <p className="text-xl font-black text-[#FF6B00] tracking-tight">{fmt(depositBalance)}</p>
           {totalRefunded > 0 && (
             <p className="text-[10px] text-textMuted mt-0.5 flex items-center gap-1">
               <TrendingDown size={10} /> {fmt(totalRefunded)} refunded
@@ -235,12 +235,12 @@ export default function ResidentPaymentTab({ resident }: ResidentPaymentTabProps
         {/* Next Due Date */}
         <div className="bg-white p-4 rounded-2xl border border-border shadow-sm">
           <div className="flex items-center gap-2 mb-2">
-            <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${isDueSoon ? "bg-[#FFF1F0]" : "bg-[#FFF8ED]"}`}>
-              <Clock size={14} className={isDueSoon ? "text-[#FF3B30]" : "text-[#FFB800]"} />
+            <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${isDueSoon ? "bg-[#FFEDEF]" : "bg-[#FFF6E0]"}`}>
+              <Clock size={14} className={isDueSoon ? "text-[#DC2626]" : "text-[#D97706]"} />
             </div>
             <span className="text-[10px] font-bold text-textMuted uppercase tracking-wider">Next Due</span>
           </div>
-          <p className={`text-base font-black tracking-tight ${isDueSoon ? "text-[#FF3B30]" : "text-amber-500"}`}>
+          <p className={`text-base font-black tracking-tight ${isDueSoon ? "text-[#DC2626]" : "text-amber-500"}`}>
             {nextDueStr}
           </p>
           <p className="text-[10px] text-textMuted mt-0.5">Day {dueDay} of each month</p>
@@ -256,7 +256,7 @@ export default function ResidentPaymentTab({ resident }: ResidentPaymentTabProps
       )}
 
       {!loading && error && (
-        <div className="bg-[#FFF1F0] border border-[#FF3B30]/20 text-[#FF3B30] rounded-2xl p-4 text-sm font-semibold text-center">
+        <div className="bg-[#FFEDEF] border border-[#DC2626]/20 text-[#DC2626] rounded-2xl p-4 text-sm font-semibold text-center">
           {error}
         </div>
       )}
@@ -283,7 +283,7 @@ export default function ResidentPaymentTab({ resident }: ResidentPaymentTabProps
                   onClick={() => setActiveSection(tab)}
                   className={`flex items-center gap-1.5 px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider border-b-2 transition-colors outline-none -mb-px ${
                     activeSection === tab
-                      ? "border-[#4F7CFF] text-[#4F7CFF]"
+                      ? "border-[#FF6B00] text-[#FF6B00]"
                       : "border-transparent text-textMuted hover:text-textPrimary"
                   }`}
                 >
@@ -305,7 +305,7 @@ export default function ResidentPaymentTab({ resident }: ResidentPaymentTabProps
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-[#F8F9FC] border-b border-border text-textSecondary text-[10px] font-bold uppercase tracking-wider">
+                    <thead className="bg-[#FFFDFB] border-b border-border text-textSecondary text-[10px] font-bold uppercase tracking-wider">
                       <tr>
                         <th className="py-3.5 px-4 text-left">Invoice No</th>
                         <th className="py-3.5 px-4 text-left">Billing Period</th>
@@ -352,7 +352,7 @@ export default function ResidentPaymentTab({ resident }: ResidentPaymentTabProps
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-[#F8F9FC] border-b border-border text-textSecondary text-[10px] font-bold uppercase tracking-wider">
+                    <thead className="bg-[#FFFDFB] border-b border-border text-textSecondary text-[10px] font-bold uppercase tracking-wider">
                       <tr>
                         <th className="py-3.5 px-4 text-left">Receipt No</th>
                         <th className="py-3.5 px-4 text-right">Amount Paid</th>
@@ -366,7 +366,7 @@ export default function ResidentPaymentTab({ resident }: ResidentPaymentTabProps
                       {ledger.payments.map((pay) => (
                         <tr key={pay.id} className="hover:bg-hoverBg transition-colors">
                           <td className="py-3.5 px-4 font-mono text-[11px] text-textSecondary">{pay.receipt_number}</td>
-                          <td className="py-3.5 px-4 text-right font-bold text-[#34C759]">{fmt(Number(pay.amount_paid))}</td>
+                          <td className="py-3.5 px-4 text-right font-bold text-[#16A34A]">{fmt(Number(pay.amount_paid))}</td>
                           <td className="py-3.5 px-4">
                             <PaymentMethodBadge method={pay.payment_method} />
                           </td>
@@ -380,7 +380,7 @@ export default function ResidentPaymentTab({ resident }: ResidentPaymentTabProps
                           </td>
                           <td className="py-3.5 px-4 text-center">
                             {pay.is_verified ? (
-                              <span className="bg-[#EDFDF3] text-[#34C759] border border-[#34C759]/20 px-2.5 py-0.5 rounded-full text-[10px] font-bold">
+                              <span className="bg-[#E6F7EC] text-[#16A34A] border border-[#16A34A]/20 px-2.5 py-0.5 rounded-full text-[10px] font-bold">
                                 Verified ✓
                               </span>
                             ) : (
@@ -409,7 +409,7 @@ export default function ResidentPaymentTab({ resident }: ResidentPaymentTabProps
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-[#F8F9FC] border-b border-border text-textSecondary text-[10px] font-bold uppercase tracking-wider">
+                    <thead className="bg-[#FFFDFB] border-b border-border text-textSecondary text-[10px] font-bold uppercase tracking-wider">
                       <tr>
                         <th className="py-3.5 px-4 text-left">Charge Type</th>
                         <th className="py-3.5 px-4 text-left">Description</th>
@@ -431,7 +431,7 @@ export default function ResidentPaymentTab({ resident }: ResidentPaymentTabProps
                           </td>
                           <td className="py-3.5 px-4 text-center">
                             {c.invoice_id ? (
-                              <span className="bg-[#EDFDF3] text-[#34C759] border border-[#34C759]/20 px-2 py-0.5 rounded-full text-[10px] font-bold">Yes</span>
+                              <span className="bg-[#E6F7EC] text-[#16A34A] border border-[#16A34A]/20 px-2 py-0.5 rounded-full text-[10px] font-bold">Yes</span>
                             ) : (
                               <span className="bg-amber-50 text-amber-600 border border-amber-200 px-2 py-0.5 rounded-full text-[10px] font-bold">Pending</span>
                             )}
@@ -459,9 +459,9 @@ export default function ResidentPaymentTab({ resident }: ResidentPaymentTabProps
                       {dep.notes && <p className="text-textMuted text-[10px] mt-0.5">{dep.notes}</p>}
                     </div>
                     <div className="text-right">
-                      <p className="font-black text-[#4F7CFF]">{fmt(Number(dep.amount))}</p>
+                      <p className="font-black text-[#FF6B00]">{fmt(Number(dep.amount))}</p>
                       {dep.refund_amount && (
-                        <p className="text-[10px] text-[#FF3B30] font-bold mt-0.5">
+                        <p className="text-[10px] text-[#DC2626] font-bold mt-0.5">
                           Refunded: {fmt(Number(dep.refund_amount))}
                           {dep.refund_date && ` on ${new Date(dep.refund_date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`}
                         </p>

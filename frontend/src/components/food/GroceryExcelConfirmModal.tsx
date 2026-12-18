@@ -85,7 +85,7 @@ export default function GroceryExcelConfirmModal({
               <div className="bg-white rounded-xl border border-border overflow-x-auto shadow-sm">
                 <table className="w-full text-left border-collapse min-w-[800px]">
                   <thead>
-                    <tr className="bg-[#F8F9FC] border-b border-border/80">
+                    <tr className="bg-[#FFFDFB] border-b border-border/80">
                       <th className="p-3 text-[10px] font-extrabold text-textSecondary uppercase tracking-widest">Name</th>
                       <th className="p-3 text-[10px] font-extrabold text-textSecondary uppercase tracking-widest w-40">Category</th>
                       <th className="p-3 text-[10px] font-extrabold text-textSecondary uppercase tracking-widest w-32">Unit</th>
@@ -106,7 +106,7 @@ export default function GroceryExcelConfirmModal({
                             className="w-full px-2 py-1.5 text-xs font-semibold text-textPrimary bg-transparent border border-transparent hover:border-border/80 focus:border-primary focus:bg-white rounded outline-none transition-all"
                           />
                           {row.possibleDuplicateOf && (
-                            <p className="text-[9px] text-[#FFB800] font-bold uppercase tracking-wider px-2 mt-0.5">
+                            <p className="text-[9px] text-[#D97706] font-bold uppercase tracking-wider px-2 mt-0.5">
                               Matches existing: {row.possibleDuplicateOf}
                             </p>
                           )}
@@ -158,7 +158,7 @@ export default function GroceryExcelConfirmModal({
                         <td className="p-2 text-center">
                           <button
                             onClick={() => { handleRemoveRow(idx); }}
-                            className="p-1.5 text-textMuted hover:text-[#FF3B30] hover:bg-[#FFF1F0] rounded-md transition-colors outline-none"
+                            className="p-1.5 text-textMuted hover:text-[#DC2626] hover:bg-[#FFEDEF] rounded-md transition-colors outline-none"
                             title="Remove Row"
                           >
                             <Trash2 size={14} />

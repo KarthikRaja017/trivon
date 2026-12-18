@@ -1,253 +1,154 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+/** Property drill-down: KPIs, floor occupancy, switch-to-property. */
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, Building2, BedDouble, Plus, Home, Upload } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
+import { Building2, IndianRupee, Users, Wrench } from "lucide-react";
 import api from "../../../../../lib/axios";
-import { usePG } from "../../../../../hooks/usePG";
-import RoomFloorGrid from "../../../../../components/rooms/RoomFloorGrid";
-import AddRoomModal from "../../../../../components/rooms/AddRoomModal";
-import RoomDetailsDrawer from "../../../../../components/rooms/RoomDetailsDrawer";
-import BulkUploadModal from "../../../../../components/rooms/BulkUploadModal";
-import { Room } from "../../../../../types";
+import { inr, titleCase } from "../../../../../lib/format";
+import { usePGStore } from "../../../../../store/pgStore";
+import { Badge, Button, Card, ErrorState, PageHeader } from "../../../../../components/ui/primitives";
+import { Breadcrumbs, KpiStrip, StatusPill } from "../../../../../components/ui/industrial";
+import { errMsg, type PropertyMetrics } from "../../../../../components/dashboard/types";
 
-export default function PGLayoutPage() {
-  const params = useParams();
+export default function PropertyDetailPage() {
+  const params = useParams<{ pgId: string }>();
   const router = useRouter();
-  const pgId = params.pgId as string;
-  const { properties } = usePG();
-  
-  const property = properties.find((p) => p.id === pgId);
-  
-  const [rooms, setRooms] = useState<Room[]>([]);
+  const { currentPG, setPG } = usePGStore();
+  const [data, setData] = useState<PropertyMetrics | null>(null);
   const [loading, setLoading] = useState(true);
-  
-  // Modals and Drawers
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
-  const [selectedFloorForAdd, setSelectedFloorForAdd] = useState<number>(0);
-  const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [roomToEdit, setRoomToEdit] = useState<Room | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [flash, setFlash] = useState<string | null>(null);
 
-  const fetchRooms = async () => {
+  const load = useCallback(async () => {
+    setLoading(true); setError(null);
     try {
-      const res = await api.get(`/rooms/${pgId}`);
-      if (res.data.success) {
-        setRooms(res.data.data);
-      }
-    } catch (err) {
-      console.error("Failed to fetch rooms", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+      const res = await api.get(`/portfolio/${params.pgId}/summary`);
+      setData(res.data.data);
+    } catch (e) {
+      setError(errMsg(e, "Property not found, or it is not one of yours."));
+    } finally { setLoading(false); }
+  }, [params.pgId]);
 
-  useEffect(() => {
-    if (pgId) {
-      fetchRooms();
-    }
-  }, [pgId]);
+  useEffect(() => { load(); }, [load]);
 
-  if (!property) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] text-center">
-        <h2 className="text-xl font-extrabold text-textPrimary tracking-tight">Property Not Found</h2>
-        <Link href="/dashboard/multi-pg" className="text-primary font-bold mt-2">Go back to Multi-PG</Link>
-      </div>
-    );
-  }
+  if (loading) return <div className="space-y-4" aria-label="Loading property">
+    <div className="skeleton h-16 w-1/2" /><div className="skeleton h-64 w-full" /></div>;
+  if (error || !data) return <ErrorState message={error ?? undefined} onRetry={load} />;
 
-  const handleAddRoom = (floorNum: number) => {
-    setRoomToEdit(null);
-    setSelectedFloorForAdd(floorNum);
-    setIsAddModalOpen(true);
-  };
-
-  const handleRoomClick = (room: Room) => {
-    setSelectedRoom(room);
-    setIsDrawerOpen(true);
-  };
-
-  const handleSaveRoom = async (data: any) => {
+  const isActive = currentPG?.id === data.id;
+  const switchTo = async () => {
+    setBusy(true); setFlash(null);
     try {
-      if (roomToEdit) {
-        await api.put(`/rooms/${pgId}/${roomToEdit.id}`, data);
-      } else {
-        await api.post(`/rooms/${pgId}`, data);
-      }
-      await fetchRooms();
-      setIsAddModalOpen(false);
-      setIsDrawerOpen(false);
-      setRoomToEdit(null);
-    } catch (err) {
-      console.error("Failed to save room", err);
-      alert("Failed to save room.");
-    }
-  };
-
-  const handleDeleteRoom = async () => {
-    if (!selectedRoom) return;
-    try {
-      await api.delete(`/rooms/${pgId}/${selectedRoom.id}`);
-      await fetchRooms();
-      setIsDrawerOpen(false);
-      setSelectedRoom(null);
-    } catch (err: any) {
-      console.error("Delete failed", err);
-      alert(err.response?.data?.message || "Cannot delete room.");
-    }
-  };
-
-  const handleStatusChange = async (status: string) => {
-    if (!selectedRoom) return;
-    try {
-      await api.put(`/rooms/${pgId}/${selectedRoom.id}`, { status });
-      await fetchRooms();
-    } catch (err) {
-      console.error("Status update failed", err);
-    }
-  };
-
-  const handleBedCountChange = async (newTotalBeds: number) => {
-    if (!selectedRoom) return;
-    try {
-      await api.put(`/rooms/${pgId}/${selectedRoom.id}`, { total_beds: newTotalBeds });
-      await fetchRooms();
-      setSelectedRoom(prev => prev ? { ...prev, total_beds: newTotalBeds } : null);
-    } catch (err) {
-      console.error("Failed to update bed count", err);
-      alert("Failed to update bed count.");
-    }
+      await api.post("/portfolio/select", { pg_id: data.id });
+      setPG({
+        id: data.id, name: data.name, address: data.address, city: data.city,
+        pincode: data.pincode, owner_id: data.owner_id,
+        total_floors: data.total_floors, total_rooms: data.total_rooms,
+        total_beds: data.total_beds, amenities: data.amenities ?? [],
+        is_active: data.is_active,
+      });
+      router.push("/dashboard");
+    } catch (e) {
+      setFlash(errMsg(e, "Could not switch property."));
+    } finally { setBusy(false); }
   };
 
   return (
-    <div className="space-y-6 md:space-y-8 select-none max-w-5xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div className="flex items-center gap-4">
-          <button 
-            onClick={() => router.push("/dashboard/multi-pg")}
-            className="w-10 h-10 bg-white border border-border rounded-xl flex items-center justify-center text-textSecondary hover:text-primary hover:border-primary/40 transition-colors outline-none"
-          >
-            <ChevronLeft size={20} />
-          </button>
-          <div>
-            <h1 className="text-2xl font-extrabold text-textPrimary tracking-tight">
-              {property.name} Layout
-            </h1>
-            <p className="text-xs text-textSecondary font-semibold mt-0.5">
-              Manage floors, rooms, and bed configurations for this property.
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setIsBulkUploadOpen(true)}
-            className="flex items-center gap-2 px-4 py-2.5 bg-white border border-border rounded-xl text-xs font-bold uppercase tracking-wider text-textSecondary hover:text-primary hover:border-primary/40 transition-colors outline-none"
-          >
-            <Upload size={14} />
-            Bulk Upload
-          </button>
-          <button
-            onClick={() => handleAddRoom(0)}
-            className="flex items-center gap-2 px-4 py-2.5 bg-[#1C3FAA] hover:bg-[#1534A0] text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-colors outline-none"
-          >
-            <Plus size={14} />
-            Add Room
-          </button>
-        </div>
-      </div>
+    <div>
+      <Breadcrumbs items={[
+        { label: "Home", href: "/dashboard" },
+        { label: "Multi-PG", href: "/dashboard/multi-pg" },
+        { label: data.name },
+      ]} />
+      <PageHeader title={data.name} illustration="portfolio"
+        subtitle={`${data.address}, ${data.city} ${data.pincode}`}
+        actions={
+          <span className="flex items-center gap-2">
+            <StatusPill status={data.approval_status ?? "active"} />
+            <Badge accent="neutral">{titleCase(data.subscription_plan ?? "free")} plan</Badge>
+            <Button loading={busy} disabled={isActive} onClick={switchTo}>
+              {isActive ? "Currently managing" : "Switch to this property"}
+            </Button>
+          </span>
+        } />
 
-      {/* Property Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white border border-border rounded-2xl p-4 flex items-center gap-4 shadow-sm">
-          <div className="w-12 h-12 bg-[#EEF2FF] text-[#4F7CFF] rounded-xl flex items-center justify-center">
-            <Building2 size={24} />
-          </div>
-          <div>
-            <p className="text-[10px] font-extrabold text-textMuted uppercase tracking-widest leading-none mb-1">Total Floors</p>
-            <p className="text-2xl font-black text-textPrimary tracking-tight">{property.total_floors}</p>
-          </div>
-        </div>
-        <div className="bg-white border border-border rounded-2xl p-4 flex items-center gap-4 shadow-sm">
-          <div className="w-12 h-12 bg-[#EDFDF3] text-[#34C759] rounded-xl flex items-center justify-center">
-            <Home size={24} />
-          </div>
-          <div>
-            <p className="text-[10px] font-extrabold text-textMuted uppercase tracking-widest leading-none mb-1">Total Rooms</p>
-            <p className="text-2xl font-black text-textPrimary tracking-tight">{rooms.length}</p>
-          </div>
-        </div>
-        <div className="bg-white border border-border rounded-2xl p-4 flex items-center gap-4 shadow-sm">
-          <div className="w-12 h-12 bg-[#FFF8ED] text-[#FFB800] rounded-xl flex items-center justify-center">
-            <BedDouble size={24} />
-          </div>
-          <div>
-            <p className="text-[10px] font-extrabold text-textMuted uppercase tracking-widest leading-none mb-1">Total Beds</p>
-            <p className="text-2xl font-black text-textPrimary tracking-tight">
-              {rooms.reduce((acc, r) => acc + (r.total_beds || 0), 0)}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {loading ? (
-        <div className="flex items-center justify-center min-h-[300px]">
-          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary" />
-        </div>
-      ) : (
-        <RoomFloorGrid 
-          rooms={rooms} 
-          residents={[]} // We can keep residents empty for now since we just manage layout here, or fetch them if needed
-          totalFloors={property.total_floors}
-          onRoomClick={handleRoomClick}
-          onAddRoom={handleAddRoom}
-        />
+      {flash && (
+        <p className="mb-4 rounded-xl border border-rose2-100 bg-rose2-50 px-4 py-3 text-sm font-medium text-textPrimary" role="alert">
+          {flash}
+        </p>
       )}
 
-      {/* Add / Edit Room Modal */}
-      <AddRoomModal
-        isOpen={isAddModalOpen}
-        onClose={() => {
-          setIsAddModalOpen(false);
-          setRoomToEdit(null);
-        }}
-        roomToEdit={roomToEdit}
-        defaultFloor={selectedFloorForAdd}
-        onSave={handleSaveRoom}
-      />
+      <KpiStrip kpis={[
+        { label: "Occupancy", value: `${data.occupancy_rate}%`,
+          sub: `${data.occupied_beds} of ${data.beds} beds`,
+          icon: <Users size={16} className="text-violet2-600" aria-hidden /> },
+        { label: "Residents", value: data.active_residents,
+          sub: `${data.rooms_count} rooms set up`,
+          icon: <Building2 size={16} className="text-green2-600" aria-hidden /> },
+        { label: "Collected this month", value: inr(data.collected_this_month),
+          sub: `of ${inr(data.billed_this_month)} billed`,
+          icon: <IndianRupee size={16} className="text-green2-600" aria-hidden /> },
+        { label: "Open tickets", value: data.open_tickets, sub: "maintenance queue",
+          icon: <Wrench size={16} className="text-blue2-600" aria-hidden /> },
+      ]} />
 
-      {/* Bulk Upload Modal */}
-      <BulkUploadModal
-        isOpen={isBulkUploadOpen}
-        pgId={pgId}
-        pgName={property.name}
-        totalFloors={property.total_floors}
-        onClose={() => setIsBulkUploadOpen(false)}
-        onSuccess={() => {
-          fetchRooms();
-        }}
-      />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card className="p-5">
+          <h2 className="font-display font-bold text-textPrimary">Floor occupancy</h2>
+          {!data.floors || data.floors.length === 0 ? (
+            <p className="py-6 text-center text-sm text-textSecondary">
+              No rooms set up yet for this property.
+            </p>
+          ) : (
+            <ul className="mt-4 space-y-3">
+              {data.floors.map((f) => (
+                <li key={f.floor}>
+                  <div className="flex justify-between text-sm">
+                    <span className="font-semibold text-textPrimary">Floor {f.floor}</span>
+                    <span className="text-textSecondary">
+                      {f.occupied}/{f.beds} beds · {f.rooms} rooms
+                    </span>
+                  </div>
+                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full bg-green2-500"
+                      style={{ width: `${f.beds ? Math.round((f.occupied / f.beds) * 100) : 0}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
 
-      {/* Room Details Drawer */}
-      <RoomDetailsDrawer
-        isOpen={isDrawerOpen}
-        onClose={() => {
-          setIsDrawerOpen(false);
-          setSelectedRoom(null);
-        }}
-        room={selectedRoom}
-        residents={[]} // Mocked empty
-        onEdit={() => {
-          setRoomToEdit(selectedRoom);
-          setIsAddModalOpen(true);
-        }}
-        onDelete={handleDeleteRoom}
-        onStatusChange={handleStatusChange}
-        onBedCountChange={handleBedCountChange}
-      />
+        <Card className="p-5">
+          <h2 className="font-display font-bold text-textPrimary">Property</h2>
+          <dl className="mt-3 divide-y divide-border text-sm">
+            {[
+              ["Declared floors", data.total_floors],
+              ["Declared rooms", data.total_rooms],
+              ["Declared beds", data.total_beds],
+              ["Amenities", (data.amenities ?? []).join(", ") || "—"],
+            ].map(([label, value]) => (
+              <div key={String(label)} className="flex justify-between gap-3 py-2.5">
+                <dt className="text-textSecondary">{label}</dt>
+                <dd className="text-right font-semibold text-textPrimary">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link href="/dashboard/settings" className="btn-secondary btn-sm">Property settings</Link>
+            <Link href="/operations" className="btn-secondary btn-sm">Operations board</Link>
+            <Link href="/dashboard/multi-pg" className="btn-ghost btn-sm">All properties</Link>
+          </div>
+          {!isActive && (
+            <p className="mt-3 text-xs text-textMuted">
+              Switch to this property to manage its residents, billing and operations.
+            </p>
+          )}
+        </Card>
+      </div>
     </div>
   );
 }

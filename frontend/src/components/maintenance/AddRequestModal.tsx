@@ -123,10 +123,10 @@ export default function AddRequestModal({ isOpen, onClose, onAdd }: AddRequestMo
   ];
 
   const priorities = [
-    { value: "low", label: "Low", color: "#34C759" },
-    { value: "medium", label: "Medium", color: "#FFB800" },
-    { value: "high", label: "High", color: "#FF8C42" },
-    { value: "urgent", label: "Urgent", color: "#FF3B30" },
+    { value: "low", label: "Low", color: "#16A34A" },
+    { value: "medium", label: "Medium", color: "#D97706" },
+    { value: "high", label: "High", color: "#FF8433" },
+    { value: "urgent", label: "Urgent", color: "#DC2626" },
   ];
 
   return (
@@ -160,17 +160,17 @@ export default function AddRequestModal({ isOpen, onClose, onAdd }: AddRequestMo
               <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Title / Issue Name</label>
               <input required value={title} onChange={e => setTitle(e.target.value)}
                 placeholder="e.g. Water leakage in bathroom"
-                className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
             </div>
             <div>
               <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Room Number</label>
               {isResident ? (
                 <input disabled required value={room}
                   placeholder="e.g. 204"
-                  className="w-full bg-[#F3F4F6] border border-border/80 px-3 py-2.5 rounded-xl text-textMuted font-semibold cursor-not-allowed outline-none" />
+                  className="w-full bg-[#FBF1E8] border border-border/80 px-3 py-2.5 rounded-xl text-textMuted font-semibold cursor-not-allowed outline-none" />
               ) : (
                 <select required value={room} onChange={e => setRoom(e.target.value)}
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors cursor-pointer"
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors cursor-pointer"
                 >
                   <option value="">-- Select Room Number --</option>
                   {roomsGroupedByFloor.map((group) => (
@@ -191,7 +191,7 @@ export default function AddRequestModal({ isOpen, onClose, onAdd }: AddRequestMo
                 {categories.map(c => (
                   <button key={c.value} type="button" onClick={() => setCategory(c.value)}
                     className={`p-2 rounded-xl border text-center text-[10px] font-bold uppercase tracking-wider transition-colors outline-none ${
-                      category === c.value ? "border-primary bg-primary/8 text-primary" : "border-border bg-[#F8F9FC] text-textSecondary hover:border-primary/40"
+                      category === c.value ? "border-primary bg-primary/8 text-primary" : "border-border bg-[#FFFDFB] text-textSecondary hover:border-primary/40"
                     }`}>
                     <div className="text-base mb-0.5">{c.emoji}</div>
                     {c.label}
@@ -205,7 +205,7 @@ export default function AddRequestModal({ isOpen, onClose, onAdd }: AddRequestMo
                 {priorities.map(p => (
                   <button key={p.value} type="button" onClick={() => setPriority(p.value)}
                     className={`py-2 rounded-xl border text-[10px] font-bold uppercase tracking-wider transition-colors outline-none ${
-                      priority === p.value ? "border-transparent text-white" : "border-border bg-[#F8F9FC] text-textSecondary"
+                      priority === p.value ? "border-transparent text-white" : "border-border bg-[#FFFDFB] text-textSecondary"
                     }`}
                     style={priority === p.value ? { backgroundColor: p.color } : {}}>
                     {p.label}
@@ -217,7 +217,7 @@ export default function AddRequestModal({ isOpen, onClose, onAdd }: AddRequestMo
               <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Description</label>
               <textarea required value={description} onChange={e => setDescription(e.target.value)}
                 rows={3} placeholder="Describe the issue in detail..."
-                className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors resize-none" />
+                className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors resize-none" />
             </div>
             <div className="flex justify-end gap-2.5 pt-2 border-t border-border/60">
               <button type="button" onClick={onClose}

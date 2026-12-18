@@ -23,15 +23,15 @@ export default function MaintenanceWidget({ items }: MaintenanceWidgetProps) {
   const openCount = items.filter(i => i.status !== "resolved").length;
 
   const priorityColors = {
-    high: "bg-[#FF3B30]",
-    medium: "bg-[#FFB800]",
-    low: "bg-[#4F7CFF]"
+    high: "bg-[#DC2626]",
+    medium: "bg-[#D97706]",
+    low: "bg-[#FF6B00]"
   };
 
   const statusBadges = {
-    open: { bg: "bg-[#FFF1F0]", text: "text-[#FF3B30]", label: "Open" },
-    in_progress: { bg: "bg-[#FFF8ED]", text: "text-[#FFB800]", label: "In Progress" },
-    resolved: { bg: "bg-[#EDFDF3]", text: "text-[#34C759]", label: "Resolved" }
+    open: { bg: "bg-[#FFEDEF]", text: "text-[#DC2626]", label: "Open" },
+    in_progress: { bg: "bg-[#FFF6E0]", text: "text-[#D97706]", label: "In Progress" },
+    resolved: { bg: "bg-[#E6F7EC]", text: "text-[#16A34A]", label: "Resolved" }
   };
 
   return (

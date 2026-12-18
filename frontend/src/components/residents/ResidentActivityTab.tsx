@@ -21,7 +21,7 @@ export default function ResidentActivityTab({ resident }: ResidentActivityTabPro
       case "document":
         return { icon: <ShieldCheck size={14} />, colorClass: "bg-purple-100 text-purple-600 border-purple-200" };
       case "onboard":
-        return { icon: <UserCheck size={14} />, colorClass: "bg-[#4F7CFF]/15 text-[#4F7CFF] border-[#4F7CFF]/30" };
+        return { icon: <UserCheck size={14} />, colorClass: "bg-[#FF6B00]/15 text-[#FF6B00] border-[#FF6B00]/30" };
       case "meal":
         return { icon: <Utensils size={14} />, colorClass: "bg-orange-100 text-orange-600 border-orange-200" };
       case "room_shift":
@@ -34,7 +34,7 @@ export default function ResidentActivityTab({ resident }: ResidentActivityTabPro
   if (isLoading) {
     return (
       <div className="flex justify-center items-center py-12">
-        <div className="w-6 h-6 border-2 border-[#4F7CFF] border-t-transparent rounded-full animate-spin"></div>
+        <div className="w-6 h-6 border-2 border-[#FF6B00] border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }

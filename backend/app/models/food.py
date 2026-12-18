@@ -29,6 +29,13 @@ class MealPlan(BaseModel):
     meal_combo_discount = db.Column(db.Numeric(10, 2), default=1000.0, nullable=False)
     
     token_system_enabled = db.Column(db.Boolean, default=True, nullable=False)
+    # Confirmation cut-offs: after this time (IST) the headcount for the meal
+    # is locked for the cook. Null = derived as meal_time minus 2 hours.
+    breakfast_cutoff = db.Column(db.Time, nullable=True)
+    lunch_cutoff = db.Column(db.Time, nullable=True)
+    dinner_cutoff = db.Column(db.Time, nullable=True)
+    # Charge per guest meal; 0 = fall back to per_meal_cost.
+    guest_meal_charge = db.Column(db.Numeric(10, 2), default=0.0, nullable=False)
     menu_notification_time = db.Column(db.Time, default=datetime.strptime("21:00", "%H:%M").time(), nullable=False)
 
     # Relationships
@@ -207,4 +214,36 @@ class WeeklyFoodMenu(BaseModel):
         data["breakfast_price"] = float(self.breakfast_price)
         data["lunch_price"] = float(self.lunch_price)
         data["dinner_price"] = float(self.dinner_price)
+        return data
+
+
+class GuestMealRequest(BaseModel):
+    """Guest meal requested by a resident; on approval the charge is added
+    to the resident as an OtherCharge (charge_type='guest_fee')."""
+    __tablename__ = "guest_meal_requests"
+
+    pg_id = db.Column(db.String(36), db.ForeignKey("pg_properties.id", ondelete="CASCADE"), nullable=False)
+    resident_id = db.Column(db.String(36), db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    guest_name = db.Column(db.String(100), nullable=True)
+    meal_type = db.Column(db.String(20), nullable=False)  # breakfast, lunch, dinner
+    date = db.Column(db.Date, nullable=False, index=True)
+    guest_count = db.Column(db.Integer, default=1, nullable=False)
+    charge_amount = db.Column(db.Numeric(10, 2), default=0.0, nullable=False)
+    status = db.Column(db.String(20), default="pending", nullable=False)  # pending, approved, rejected
+    notes = db.Column(db.Text, nullable=True)
+    decided_by = db.Column(db.String(36), db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    decided_at = db.Column(db.DateTime, nullable=True)
+    other_charge_id = db.Column(db.String(36), db.ForeignKey("other_charges.id", ondelete="SET NULL"), nullable=True)
+
+    resident = db.relationship("User", foreign_keys=[resident_id], backref=db.backref("guest_meals", lazy="dynamic"))
+    decider = db.relationship("User", foreign_keys=[decided_by])
+
+    def to_dict(self) -> dict:
+        data = super().to_dict()
+        data["charge_amount"] = float(self.charge_amount or 0)
+        if self.date:
+            data["date"] = self.date.isoformat()
+        if self.decided_at:
+            data["decided_at"] = self.decided_at.isoformat()
+        data["resident_name"] = self.resident.name if self.resident else "Unknown"
         return data

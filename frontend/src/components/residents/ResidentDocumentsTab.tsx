@@ -122,11 +122,11 @@ export default function ResidentDocumentsTab({ resident, refetch }: ResidentDocu
               </span>
               {idProof ? (
                 idProof.is_verified ? (
-                  <span className="bg-[#EDFDF3] text-success border border-success/20 px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1">
+                  <span className="bg-[#E6F7EC] text-success border border-success/20 px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1">
                     <CheckCircle size={10} /> Verified
                   </span>
                 ) : (
-                  <span className="bg-[#FFF8E6] text-warning border border-warning/20 px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1">
+                  <span className="bg-[#FFF6E0] text-warning border border-warning/20 px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1">
                     <AlertTriangle size={10} /> Review Needed
                   </span>
                 )
@@ -139,7 +139,7 @@ export default function ResidentDocumentsTab({ resident, refetch }: ResidentDocu
 
             {idProof ? (
               <div className="flex items-center gap-3 mt-4">
-                <div className="p-3 bg-[#F0F4FF] text-[#4F7CFF] rounded-xl shrink-0">
+                <div className="p-3 bg-[#FFF9F3] text-[#FF6B00] rounded-xl shrink-0">
                   <FileText size={20} />
                 </div>
                 <div className="min-w-0">
@@ -162,7 +162,7 @@ export default function ResidentDocumentsTab({ resident, refetch }: ResidentDocu
                 {!idProof.is_verified && (
                   <button
                     onClick={() => handleVerify(idProof.id)}
-                    className="flex-1 py-2.5 px-3 bg-[#34C759] hover:bg-[#34C759]/90 text-white rounded-lg font-bold text-xs transition-colors"
+                    className="flex-1 py-2.5 px-3 bg-[#16A34A] hover:bg-[#16A34A]/90 text-white rounded-lg font-bold text-xs transition-colors"
                   >
                     Verify Scan
                   </button>
@@ -171,14 +171,14 @@ export default function ResidentDocumentsTab({ resident, refetch }: ResidentDocu
                   href={idProof.file_path}
                   target="_blank"
                   rel="noreferrer"
-                  className={`py-2.5 px-4 bg-[#F8F9FC] border border-border text-textPrimary hover:bg-hoverBg rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${idProof.is_verified ? 'flex-1' : ''}`}
+                  className={`py-2.5 px-4 bg-[#FFFDFB] border border-border text-textPrimary hover:bg-hoverBg rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${idProof.is_verified ? 'flex-1' : ''}`}
                   title="Preview"
                 >
                   <ExternalLink size={14} /> Preview
                 </a>
                 <button
                   onClick={() => handleDelete(idProof.id)}
-                  className="p-2.5 border border-[#FF3B30]/30 text-[#FF3B30] hover:bg-[#FF3B30]/5 rounded-lg transition-colors cursor-pointer"
+                  className="p-2.5 border border-[#DC2626]/30 text-[#DC2626] hover:bg-[#DC2626]/5 rounded-lg transition-colors cursor-pointer"
                   title="Delete"
                 >
                   <Trash2 size={16} />
@@ -189,7 +189,7 @@ export default function ResidentDocumentsTab({ resident, refetch }: ResidentDocu
                 className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer ${
                   uploadingType === "id_proof"
                     ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                    : "bg-[#4F7CFF] hover:bg-[#4F7CFF]/90 text-white"
+                    : "bg-[#FF6B00] hover:bg-[#FF6B00]/90 text-white"
                 }`}
               >
                 {uploadingType === "id_proof" ? "Uploading..." : <><Upload size={14} /> Upload ID Proof</>}
@@ -214,11 +214,11 @@ export default function ResidentDocumentsTab({ resident, refetch }: ResidentDocu
               </span>
               {addressProof ? (
                 addressProof.is_verified ? (
-                  <span className="bg-[#EDFDF3] text-success border border-success/20 px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1">
+                  <span className="bg-[#E6F7EC] text-success border border-success/20 px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1">
                     <CheckCircle size={10} /> Verified
                   </span>
                 ) : (
-                  <span className="bg-[#FFF8E6] text-warning border border-warning/20 px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1">
+                  <span className="bg-[#FFF6E0] text-warning border border-warning/20 px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1">
                     <AlertTriangle size={10} /> Review Needed
                   </span>
                 )
@@ -231,7 +231,7 @@ export default function ResidentDocumentsTab({ resident, refetch }: ResidentDocu
 
             {addressProof ? (
               <div className="flex items-center gap-3 mt-4">
-                <div className="p-3 bg-[#F0F4FF] text-[#4F7CFF] rounded-xl shrink-0">
+                <div className="p-3 bg-[#FFF9F3] text-[#FF6B00] rounded-xl shrink-0">
                   <FileText size={20} />
                 </div>
                 <div className="min-w-0">
@@ -254,7 +254,7 @@ export default function ResidentDocumentsTab({ resident, refetch }: ResidentDocu
                 {!addressProof.is_verified && (
                   <button
                     onClick={() => handleVerify(addressProof.id)}
-                    className="flex-1 py-2.5 px-3 bg-[#34C759] hover:bg-[#34C759]/90 text-white rounded-lg font-bold text-xs transition-colors"
+                    className="flex-1 py-2.5 px-3 bg-[#16A34A] hover:bg-[#16A34A]/90 text-white rounded-lg font-bold text-xs transition-colors"
                   >
                     Verify Scan
                   </button>
@@ -263,14 +263,14 @@ export default function ResidentDocumentsTab({ resident, refetch }: ResidentDocu
                   href={addressProof.file_path}
                   target="_blank"
                   rel="noreferrer"
-                  className={`py-2.5 px-4 bg-[#F8F9FC] border border-border text-textPrimary hover:bg-hoverBg rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${addressProof.is_verified ? 'flex-1' : ''}`}
+                  className={`py-2.5 px-4 bg-[#FFFDFB] border border-border text-textPrimary hover:bg-hoverBg rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${addressProof.is_verified ? 'flex-1' : ''}`}
                   title="Preview"
                 >
                   <ExternalLink size={14} /> Preview
                 </a>
                 <button
                   onClick={() => handleDelete(addressProof.id)}
-                  className="p-2.5 border border-[#FF3B30]/30 text-[#FF3B30] hover:bg-[#FF3B30]/5 rounded-lg transition-colors cursor-pointer"
+                  className="p-2.5 border border-[#DC2626]/30 text-[#DC2626] hover:bg-[#DC2626]/5 rounded-lg transition-colors cursor-pointer"
                   title="Delete"
                 >
                   <Trash2 size={16} />
@@ -281,7 +281,7 @@ export default function ResidentDocumentsTab({ resident, refetch }: ResidentDocu
                 className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer ${
                   uploadingType === "address_proof"
                     ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                    : "bg-[#4F7CFF] hover:bg-[#4F7CFF]/90 text-white"
+                    : "bg-[#FF6B00] hover:bg-[#FF6B00]/90 text-white"
                 }`}
               >
                 {uploadingType === "address_proof" ? "Uploading..." : <><Upload size={14} /> Upload Address Proof</>}

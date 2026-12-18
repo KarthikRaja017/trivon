@@ -16,6 +16,7 @@ class Room(BaseModel):
     monthly_rent = db.Column(db.Integer, nullable=False)
     amenities = db.Column(db.JSON, default=list, nullable=False)
     status = db.Column(db.String(30), nullable=False, default="available") # available, fully_occupied, maintenance, reserved
+    maintenance_beds = db.Column(db.JSON, default=list, nullable=False)  # bed labels blocked for maintenance
 
     # Relationships
     pg_property = db.relationship("PGProperty", foreign_keys=[pg_id], backref=db.backref("rooms", lazy="dynamic", cascade="all, delete-orphan"))

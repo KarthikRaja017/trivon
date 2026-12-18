@@ -170,7 +170,7 @@ export default function BulkUploadModal({
       {/* Modal */}
       <div className="relative bg-white w-full max-w-xl rounded-2xl border border-border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Gradient header */}
-        <div className="bg-gradient-to-r from-[#1C3FAA] to-[#4F7CFF] px-6 py-5 flex items-center justify-between shrink-0">
+        <div className="bg-gradient-to-r from-[#2563EB] to-[#FF6B00] px-6 py-5 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-white/15 rounded-xl flex items-center justify-center">
               <TableProperties size={20} className="text-white" />
@@ -196,7 +196,7 @@ export default function BulkUploadModal({
         <div className="overflow-y-auto flex-1 p-6 space-y-5">
 
           {/* Step 1: Template Config */}
-          <div className="bg-[#F8F9FC] border border-border/60 rounded-2xl p-4 space-y-3">
+          <div className="bg-[#FFFDFB] border border-border/60 rounded-2xl p-4 space-y-3">
             <p className="text-[10px] font-extrabold text-textMuted uppercase tracking-widest">
               Step 1 — Download Template
             </p>
@@ -233,7 +233,7 @@ export default function BulkUploadModal({
             <button
               onClick={handleDownloadTemplate}
               disabled={downloadingTemplate}
-              className="flex items-center gap-2 bg-[#1C3FAA] hover:bg-[#1534A0] disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl transition-colors outline-none"
+              className="flex items-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl transition-colors outline-none"
             >
               {downloadingTemplate ? (
                 <Loader2 size={14} className="animate-spin" />
@@ -310,7 +310,7 @@ export default function BulkUploadModal({
                 </>
               ) : (
                 <>
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-colors ${isDragging ? "bg-primary/15" : "bg-[#F0F2F8]"}`}>
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-colors ${isDragging ? "bg-primary/15" : "bg-[#FBF1E8]"}`}>
                     <Upload size={22} className={isDragging ? "text-primary" : "text-textMuted"} />
                   </div>
                   <div className="text-center">
@@ -331,15 +331,15 @@ export default function BulkUploadModal({
             <div className="space-y-3">
               {/* Summary Chips */}
               <div className="grid grid-cols-3 gap-3">
-                <div className="bg-[#EDFDF3] rounded-xl p-3 text-center border border-success/20">
+                <div className="bg-[#E6F7EC] rounded-xl p-3 text-center border border-success/20">
                   <p className="text-2xl font-black text-success">{result.imported}</p>
                   <p className="text-[10px] font-extrabold text-success/70 uppercase tracking-wider mt-0.5">Imported</p>
                 </div>
-                <div className={`rounded-xl p-3 text-center border ${result.failed > 0 ? "bg-[#FFF1F0] border-error/20" : "bg-[#F0F2F8] border-border/40"}`}>
+                <div className={`rounded-xl p-3 text-center border ${result.failed > 0 ? "bg-[#FFEDEF] border-error/20" : "bg-[#FBF1E8] border-border/40"}`}>
                   <p className={`text-2xl font-black ${result.failed > 0 ? "text-error" : "text-textMuted"}`}>{result.failed}</p>
                   <p className={`text-[10px] font-extrabold uppercase tracking-wider mt-0.5 ${result.failed > 0 ? "text-error/70" : "text-textMuted"}`}>Failed</p>
                 </div>
-                <div className="bg-[#F0F2F8] rounded-xl p-3 text-center border border-border/40">
+                <div className="bg-[#FBF1E8] rounded-xl p-3 text-center border border-border/40">
                   <p className="text-2xl font-black text-textPrimary">{result.total_rows_processed}</p>
                   <p className="text-[10px] font-extrabold text-textMuted uppercase tracking-wider mt-0.5">Total Rows</p>
                 </div>
@@ -356,8 +356,8 @@ export default function BulkUploadModal({
               )}
 
               {result.imported > 0 && result.failed > 0 && (
-                <div className="flex items-center gap-3 bg-[#FFF8ED] border border-[#FFB800]/30 rounded-xl p-3">
-                  <AlertTriangle size={18} className="text-[#FFB800] shrink-0" />
+                <div className="flex items-center gap-3 bg-[#FFF6E0] border border-[#D97706]/30 rounded-xl p-3">
+                  <AlertTriangle size={18} className="text-[#D97706] shrink-0" />
                   <p className="text-xs font-bold text-amber-800">
                     {result.imported} room{result.imported !== 1 ? "s" : ""} imported. {result.failed} row{result.failed !== 1 ? "s" : ""} had errors.
                   </p>
@@ -367,7 +367,7 @@ export default function BulkUploadModal({
               {/* Error rows */}
               {result.errors.length > 0 && (
                 <div className="border border-error/20 rounded-xl overflow-hidden">
-                  <div className="bg-[#FFF1F0] px-4 py-2.5 flex items-center gap-2">
+                  <div className="bg-[#FFEDEF] px-4 py-2.5 flex items-center gap-2">
                     <FileX size={14} className="text-error" />
                     <p className="text-[10px] font-extrabold text-error uppercase tracking-wider">
                       Validation Errors — {result.errors.length} row{result.errors.length !== 1 ? "s" : ""}
@@ -378,7 +378,7 @@ export default function BulkUploadModal({
                       <div key={err.row} className="bg-white">
                         <button
                           onClick={() => toggleRowExpand(err.row)}
-                          className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-[#FFF8F8] transition-colors outline-none"
+                          className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-[#FFEDEF] transition-colors outline-none"
                         >
                           <div className="flex items-center gap-2 text-left">
                             <span className="text-[10px] font-extrabold text-error/60 bg-error/8 px-1.5 py-0.5 rounded-md">
@@ -428,7 +428,7 @@ export default function BulkUploadModal({
               </button>
               <button
                 onClick={handleClose}
-                className="px-5 py-2.5 bg-[#1C3FAA] hover:bg-[#1534A0] text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-colors outline-none"
+                className="px-5 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-colors outline-none"
               >
                 Done
               </button>
@@ -444,7 +444,7 @@ export default function BulkUploadModal({
               <button
                 onClick={handleUpload}
                 disabled={!selectedFile || uploading}
-                className="flex items-center gap-2 px-5 py-2.5 bg-[#1C3FAA] hover:bg-[#1534A0] disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-colors outline-none"
+                className="flex items-center gap-2 px-5 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-colors outline-none"
               >
                 {uploading ? (
                   <>

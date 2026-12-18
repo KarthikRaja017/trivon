@@ -19,19 +19,19 @@ export default function GroceryStockCard({ item, onRestock, role = "staff" }: Gr
   const isLow = current_stock <= minimum_stock_alert && current_stock > minimum_stock_alert * 0.5;
 
   let statusText = "Adequate";
-  let statusColor = "bg-[#EDFDF3] text-[#34C759]";
+  let statusColor = "bg-[#E6F7EC] text-[#16A34A]";
   let progressBarColor = "bg-primary";
   let AlertIcon = CheckCircle2;
 
   if (isCritical) {
     statusText = "Critical";
-    statusColor = "bg-[#FFF1F0] text-[#FF3B30]";
-    progressBarColor = "bg-[#FF3B30]";
+    statusColor = "bg-[#FFEDEF] text-[#DC2626]";
+    progressBarColor = "bg-[#DC2626]";
     AlertIcon = AlertCircle;
   } else if (isLow) {
     statusText = "Low Stock";
-    statusColor = "bg-[#FFF8ED] text-[#FFB800]";
-    progressBarColor = "bg-[#FFB800]";
+    statusColor = "bg-[#FFF6E0] text-[#D97706]";
+    progressBarColor = "bg-[#D97706]";
     AlertIcon = AlertCircle;
   }
 
@@ -82,7 +82,7 @@ export default function GroceryStockCard({ item, onRestock, role = "staff" }: Gr
         {onRestock && (role === "owner" || role === "staff") && (
           <button
             onClick={() => onRestock(item)}
-            className="flex items-center gap-1 text-[9px] font-extrabold text-[#FF8C42] hover:text-[#FF8C42]/80 uppercase tracking-widest transition-colors outline-none"
+            className="flex items-center gap-1 text-[9px] font-extrabold text-[#FF8433] hover:text-[#FF8433]/80 uppercase tracking-widest transition-colors outline-none"
           >
             <span>Restock</span>
             <ChevronRight size={10} className="stroke-[2.5]" />

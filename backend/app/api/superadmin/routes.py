@@ -43,7 +43,6 @@ def get_owners():
             "is_active": o.is_active,
             "created_at": o.created_at.isoformat() if o.created_at else None,
             "pg_count": pg_count,
-            "password": o.plain_password # Requested by user
         })
     return success_response(data=data)
 
@@ -242,7 +241,6 @@ def get_owner_details(owner_id):
         "is_active": owner.is_active,
         "created_at": owner.created_at.isoformat() if owner.created_at else None,
         "profile": profile.to_dict() if profile else None,
-        "password": owner.plain_password # Requested by user
     }
     return success_response(data=data)
 

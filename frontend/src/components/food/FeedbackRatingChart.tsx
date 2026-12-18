@@ -15,9 +15,9 @@ interface FeedbackRatingChartProps {
 export default function FeedbackRatingChart({ ratings }: FeedbackRatingChartProps) {
   // Map data specifically for Recharts
   const chartData = [
-    { name: "Breakfast", rating: ratings.breakfast, fill: "#4F7CFF" },
-    { name: "Lunch", rating: ratings.lunch, fill: "#FF8C42" },
-    { name: "Dinner", rating: ratings.dinner, fill: "#FFB800" },
+    { name: "Breakfast", rating: ratings.breakfast, fill: "#FF6B00" },
+    { name: "Lunch", rating: ratings.lunch, fill: "#FF8433" },
+    { name: "Dinner", rating: ratings.dinner, fill: "#D97706" },
   ];
 
   // Custom tooltips for charting hover animations
@@ -45,7 +45,7 @@ export default function FeedbackRatingChart({ ratings }: FeedbackRatingChartProp
       <div className="flex items-center justify-between pb-4 border-b border-border/60">
         <div>
           <h4 className="text-sm font-bold text-textPrimary uppercase tracking-wider flex items-center gap-1.5">
-            <Smile size={14} className="text-[#34C759]" />
+            <Smile size={14} className="text-[#16A34A]" />
             Meal Feedback Ratings
           </h4>
           <p className="text-[11px] font-bold text-textMuted uppercase tracking-wider mt-0.5">
@@ -58,21 +58,21 @@ export default function FeedbackRatingChart({ ratings }: FeedbackRatingChartProp
       <div className="flex-1 min-h-[190px] mt-4 relative">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={chartData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB/60" />
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F0E2D6/60" />
             <XAxis 
               dataKey="name" 
               tickLine={false} 
               axisLine={false} 
-              tick={{ fontSize: 10, fontWeight: 700, fill: "#6B7280" }} 
+              tick={{ fontSize: 10, fontWeight: 700, fill: "#5B6472" }} 
             />
             <YAxis 
               domain={[0, 5]} 
               tickLine={false} 
               axisLine={false} 
               tickCount={6}
-              tick={{ fontSize: 10, fontWeight: 700, fill: "#9CA3AF" }} 
+              tick={{ fontSize: 10, fontWeight: 700, fill: "#8A93A3" }} 
             />
-            <Tooltip content={<CustomTooltip />} cursor={{ fill: "#F8F9FC", opacity: 0.6 }} />
+            <Tooltip content={<CustomTooltip />} cursor={{ fill: "#FFFDFB", opacity: 0.6 }} />
             <Bar dataKey="rating" radius={[8, 8, 0, 0]} barSize={40}>
               {chartData.map((entry, index) => (
                 <Cell key={`cell-${index}`} fill={entry.fill} />
@@ -84,21 +84,21 @@ export default function FeedbackRatingChart({ ratings }: FeedbackRatingChartProp
 
       {/* Numeric Quick Badges */}
       <div className="grid grid-cols-3 gap-2 border-t border-border/60 pt-4 mt-2">
-        <div className="text-center bg-[#F8F9FC] py-2 px-1.5 rounded-xl border border-border/40">
+        <div className="text-center bg-[#FFFDFB] py-2 px-1.5 rounded-xl border border-border/40">
           <span className="block text-[8px] text-textMuted font-extrabold uppercase tracking-widest leading-none">Breakfast</span>
-          <span className="inline-flex items-center gap-0.5 text-xs font-black text-[#4F7CFF] mt-1.5">
+          <span className="inline-flex items-center gap-0.5 text-xs font-black text-[#FF6B00] mt-1.5">
             {ratings.breakfast.toFixed(1)} ★
           </span>
         </div>
-        <div className="text-center bg-[#F8F9FC] py-2 px-1.5 rounded-xl border border-border/40">
+        <div className="text-center bg-[#FFFDFB] py-2 px-1.5 rounded-xl border border-border/40">
           <span className="block text-[8px] text-textMuted font-extrabold uppercase tracking-widest leading-none">Lunch</span>
-          <span className="inline-flex items-center gap-0.5 text-xs font-black text-[#FF8C42] mt-1.5">
+          <span className="inline-flex items-center gap-0.5 text-xs font-black text-[#FF8433] mt-1.5">
             {ratings.lunch.toFixed(1)} ★
           </span>
         </div>
-        <div className="text-center bg-[#F8F9FC] py-2 px-1.5 rounded-xl border border-border/40">
+        <div className="text-center bg-[#FFFDFB] py-2 px-1.5 rounded-xl border border-border/40">
           <span className="block text-[8px] text-textMuted font-extrabold uppercase tracking-widest leading-none">Dinner</span>
-          <span className="inline-flex items-center gap-0.5 text-xs font-black text-[#FFB800] mt-1.5">
+          <span className="inline-flex items-center gap-0.5 text-xs font-black text-[#D97706] mt-1.5">
             {ratings.dinner.toFixed(1)} ★
           </span>
         </div>

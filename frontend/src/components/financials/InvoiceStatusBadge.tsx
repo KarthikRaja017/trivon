@@ -10,7 +10,7 @@ export default function InvoiceStatusBadge({ status }: InvoiceStatusBadgeProps) 
 
   switch (status) {
     case "paid":
-      bg = "bg-[#EDFDF3] text-[#34C759]";
+      bg = "bg-[#E6F7EC] text-[#16A34A]";
       label = "Paid";
       break;
     case "partially_paid":
@@ -19,15 +19,15 @@ export default function InvoiceStatusBadge({ status }: InvoiceStatusBadgeProps) 
       break;
     case "pending":
     case "sent":
-      bg = "bg-[#FFF8ED] text-[#FFB800]";
+      bg = "bg-[#FFF6E0] text-[#D97706]";
       label = "Sent";
       break;
     case "overdue":
-      bg = "bg-[#FFF1F0] text-[#FF3B30]";
+      bg = "bg-[#FFEDEF] text-[#DC2626]";
       label = "Overdue";
       break;
     case "draft":
-      bg = "bg-gray-100 text-[#6B7280]";
+      bg = "bg-gray-100 text-[#5B6472]";
       label = "Draft";
       break;
     case "cancelled":

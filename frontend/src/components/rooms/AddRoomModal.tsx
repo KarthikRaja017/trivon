@@ -176,7 +176,7 @@ export default function AddRoomModal({
               <select
                 id="floor"
                 {...register("floor", { valueAsNumber: true })}
-                className="w-full bg-inputBg border-1.5 border-border rounded-xl py-3 px-4 text-sm text-textPrimary outline-none focus:bg-white focus:border-primary focus:shadow-input transition-all"
+                className="w-full bg-inputBg border border-border rounded-xl py-3 px-4 text-sm text-textPrimary outline-none focus:bg-white focus:border-primary focus:shadow-input transition-all"
               >
                 {Array.from({ length: Math.max(currentPG?.total_floors || 10, 1) }).map((_, i) => (
                   <option key={i} value={i}>
@@ -185,7 +185,7 @@ export default function AddRoomModal({
                 ))}
               </select>
               {errors.floor && (
-                <p className="text-[#FF3B30] text-[10px] font-bold mt-1">
+                <p className="text-[#DC2626] text-[10px] font-bold mt-1">
                   {errors.floor.message}
                 </p>
               )}
@@ -201,7 +201,7 @@ export default function AddRoomModal({
                 id="room_type"
                 disabled={!!roomToEdit}
                 {...register("room_type")}
-                className="w-full bg-inputBg border-1.5 border-border rounded-xl py-3 px-4 text-sm text-textPrimary outline-none focus:bg-white focus:border-primary focus:shadow-input transition-all disabled:opacity-60"
+                className="w-full bg-inputBg border border-border rounded-xl py-3 px-4 text-sm text-textPrimary outline-none focus:bg-white focus:border-primary focus:shadow-input transition-all disabled:opacity-60"
               >
                 <option value="single">Single Sharing</option>
                 <option value="double">Double Sharing</option>
@@ -218,23 +218,23 @@ export default function AddRoomModal({
                 <button
                   type="button"
                   onClick={() => setValue("total_beds", Math.max(1, totalBeds - 1), { shouldValidate: true })}
-                  className="w-11 h-11 rounded-xl border border-border bg-[#F8F9FC] text-textSecondary hover:border-primary/40 hover:text-primary flex items-center justify-center transition-all outline-none"
+                  className="w-11 h-11 rounded-xl border border-border bg-[#FFFDFB] text-textSecondary hover:border-primary/40 hover:text-primary flex items-center justify-center transition-all outline-none"
                 >
                   <Minus size={16} strokeWidth={3} />
                 </button>
-                <div className="flex-1 h-11 rounded-xl border-1.5 border-border flex items-center justify-center font-black text-textPrimary text-lg">
+                <div className="flex-1 h-11 rounded-xl border border-border flex items-center justify-center font-black text-textPrimary text-lg">
                   {totalBeds}
                 </div>
                 <button
                   type="button"
                   onClick={() => setValue("total_beds", totalBeds + 1, { shouldValidate: true })}
-                  className="w-11 h-11 rounded-xl border border-border bg-[#F8F9FC] text-textSecondary hover:border-primary/40 hover:text-primary flex items-center justify-center transition-all outline-none"
+                  className="w-11 h-11 rounded-xl border border-border bg-[#FFFDFB] text-textSecondary hover:border-primary/40 hover:text-primary flex items-center justify-center transition-all outline-none"
                 >
                   <Plus size={16} strokeWidth={3} />
                 </button>
               </div>
               {errors.total_beds && (
-                <p className="text-[#FF3B30] text-[10px] font-bold mt-1">
+                <p className="text-[#DC2626] text-[10px] font-bold mt-1">
                   {errors.total_beds.message}
                 </p>
               )}
@@ -257,7 +257,7 @@ export default function AddRoomModal({
               <select
                 id="status"
                 {...register("status")}
-                className="w-full bg-inputBg border-1.5 border-border rounded-xl py-3 px-4 text-sm text-textPrimary outline-none focus:bg-white focus:border-primary focus:shadow-input transition-all"
+                className="w-full bg-inputBg border border-border rounded-xl py-3 px-4 text-sm text-textPrimary outline-none focus:bg-white focus:border-primary focus:shadow-input transition-all"
               >
                 <option value="available">Available</option>
                 <option value="maintenance">Under Maintenance</option>
@@ -304,7 +304,7 @@ export default function AddRoomModal({
             <LoadingButton
               type="submit"
               isLoading={isSubmitting}
-              className="px-6 py-2.5 bg-[#FF8C42] hover:bg-[#FF8C42]/90 text-white rounded-xl text-xs font-bold shadow-sm"
+              className="px-6 py-2.5 bg-[#FF8433] hover:bg-[#FF8433]/90 text-white rounded-xl text-xs font-bold shadow-sm"
             >
               {roomToEdit ? "Save Changes" : "Create Room Listing"}
             </LoadingButton>

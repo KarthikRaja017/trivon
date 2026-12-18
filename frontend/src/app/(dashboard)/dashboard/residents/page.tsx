@@ -1,293 +1,187 @@
 "use client";
 
-import React, { useState } from "react";
-import { useResidents } from "../../../../hooks/residents/useResidents";
-import { ResidentFilters as FilterType, Resident } from "../../../../types";
-import ResidentFilters from "../../../../components/residents/ResidentFilters";
-import ResidentTable from "../../../../components/residents/ResidentTable";
-import ResidentCard from "../../../../components/residents/ResidentCard";
-import { Users, Home, AlertTriangle, IndianRupee } from "lucide-react";
-import { useResidentStore } from "../../../../store/residentStore";
+/** Residents directory — KPIs, searchable/filterable table, CSV, bulk actions. */
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { BedDouble, Megaphone, ShieldAlert, Timer, UserPlus, Users } from "lucide-react";
 import api from "../../../../lib/axios";
-import RecordPaymentModal from "../../../../components/financials/RecordPaymentModal";
-import { usePayments } from "../../../../hooks/financials/usePayments";
-import { RentPayment, RentInvoice } from "../../../../types/financials";
+import { downloadCsv, fmtDate, inr, titleCase } from "../../../../lib/format";
+import { Badge, Button, PageHeader } from "../../../../components/ui/primitives";
+import { DataTable, KpiStrip, StatusPill, type Column } from "../../../../components/ui/industrial";
+import { apiError, displayStatus, type DirectoryRow, type RoomRow } from "../../../../components/residents/types";
+
+interface Stats {
+  active_residents: number; on_notice: number; vacant_beds: number;
+  kyc_pending: number; occupancy_rate: number; total_beds: number;
+}
 
 export default function ResidentsPage() {
-  const [viewMode, setViewMode] = useState<"table" | "grid">("table");
-  const [activeTab, setActiveTab] = useState<"active" | "past">("active");
-  
-  // States matching filters
-  const [filters, setFilters] = useState<FilterType>({
-    search: "",
-    status: "all_active",
-    floor: "all",
-    purpose_of_stay: "all",
-    sort_by: "name",
-    sort_order: "asc",
-  });
+  const [rows, setRows] = useState<DirectoryRow[]>([]);
+  const [rooms, setRooms] = useState<RoomRow[]>([]);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [announce, setAnnounce] = useState<{ targets: DirectoryRow[]; title: string; message: string } | null>(null);
+  const [announceBusy, setAnnounceBusy] = useState(false);
 
-  // Calculate actual filters depending on tab
-  const activeFilters = {
-    ...filters,
-    status: activeTab === "past" ? "checked_out" : filters.status,
-  };
+  const load = useCallback(async () => {
+    setLoading(true); setError(null);
+    try {
+      const [res, st, rm] = await Promise.all([
+        api.get("/residents", { params: { status: "all" } }),
+        api.get("/residents/stats"),
+        api.get("/residents/rooms"),
+      ]);
+      setRows(res.data.data ?? []);
+      setStats(st.data.data ?? null);
+      setRooms(rm.data.data ?? []);
+    } catch (e) {
+      setError(apiError(e, "Could not load residents."));
+    } finally { setLoading(false); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
-  const { data: residents, stats, isLoading } = useResidents(activeFilters);
-  const { checkoutResident, giveNotice, deleteResident } = useResidentStore();
-  const { recordPayment } = usePayments();
+  const tableRows = useMemo(() => rows.map((r) => ({ ...r, id: r.profile.id })), [rows]);
+  type Row = (typeof tableRows)[number];
 
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [selectedInvoice, setSelectedInvoice] = useState<RentInvoice | null>(null);
-  const [isFetchingInvoice, setIsFetchingInvoice] = useState(false);
-
-  const handleAction = (action: string, resident: Resident) => {
-    if (action === "checkout") {
-      if (confirm(`Are you sure you want to check out ${resident.user.name}?`)) {
-        api.post(`/residents/${resident.profile.id}/checkout`)
-          .then(() => {
-            checkoutResident(resident.profile.id);
-            alert(`${resident.user.name} checked out successfully.`);
-            window.location.reload();
-          })
-          .catch((err) => {
-            console.error(err);
-            alert("Failed to check out resident.");
-          });
-      }
-    } else if (action === "delete") {
-      if (confirm(`Are you sure you want to permanently delete ${resident.user.name}? This action cannot be undone and deletes all documents and history.`)) {
-        api.delete(`/residents/${resident.profile.id}/hard`)
-          .then(() => {
-            deleteResident(resident.profile.id);
-            alert("Resident permanently deleted.");
-            window.location.reload();
-          })
-          .catch((err) => {
-            console.error(err);
-            alert("Failed to delete resident.");
-          });
-      }
-    } else if (action === "notice") {
-      const noticeDate = new Date().toISOString().split("T")[0];
-      if (confirm(`Set notice period for ${resident.user.name} starting today?`)) {
-        api.post(`/residents/${resident.profile.id}/notice`, { notice_date: noticeDate })
-          .then(() => {
-            giveNotice(resident.profile.id, noticeDate);
-            alert(`Notice period set successfully for ${resident.user.name}.`);
-            window.location.reload();
-          })
-          .catch((err) => {
-            console.error(err);
-            alert("Failed to set notice period.");
-          });
-      }
-    } else if (action === "bulk_delete") {
-      const ids = resident as unknown as string[];
-      if (confirm(`Are you sure you want to permanently delete ${ids.length} residents? This cannot be undone.`)) {
-        Promise.all(ids.map(id => api.delete(`/residents/${id}/hard`)))
-          .then(() => {
-            ids.forEach(id => deleteResident(id));
-            alert(`${ids.length} residents permanently deleted.`);
-            window.location.reload();
-          })
-          .catch(err => {
-            console.error(err);
-            alert("Some residents could not be deleted.");
-          });
-      }
-    } else if (action === "meals") {
-      alert(`Meals management for ${resident.user.name} is coming soon!`);
-    } else if (action === "payment") {
-      setIsFetchingInvoice(true);
-      api.get("/financials/invoices", { params: { resident_id: resident.profile.id } })
-        .then(res => {
-          const invoices = res.data?.data?.invoices || [];
-          // Find first unpaid/pending invoice
-          const pendingInvoice = invoices.find((inv: any) => 
-            ["sent", "overdue", "partially_paid", "draft"].includes(inv.status)
-          );
-          if (pendingInvoice) {
-            // Map keys appropriately for the RecordPaymentModal
-            setSelectedInvoice({
-              id: pendingInvoice.id,
-              invoice_number: pendingInvoice.invoice_number,
-              resident_name: resident.user.name,
-              total_amount: pendingInvoice.total_amount,
-              due_date: pendingInvoice.due_date,
-              status: pendingInvoice.status,
-              pg_id: pendingInvoice.pg_id,
-              resident_id: pendingInvoice.resident_id,
-              rent_amount: pendingInvoice.rent_amount,
-              meal_amount: pendingInvoice.meal_amount,
-              other_charges: pendingInvoice.other_charges,
-              discount: pendingInvoice.discount,
-              late_fee: pendingInvoice.late_fee,
-              billing_month: pendingInvoice.billing_month || (new Date().getMonth() + 1),
-              billing_year: pendingInvoice.billing_year || new Date().getFullYear()
-            });
-            setShowPaymentModal(true);
-          } else {
-            alert(`No pending invoices found for ${resident.user.name}. Generate an invoice in the Financials tab first.`);
-          }
-        })
-        .catch(err => {
-          console.error(err);
-          alert("Failed to load invoice information for payment.");
-        })
-        .finally(() => {
-          setIsFetchingInvoice(false);
-        });
-    }
-  };
-
-  // Stats Card data
-  const statCards = [
-    {
-      title: "Total Residents",
-      value: stats.total_residents,
-      icon: <Users size={20} className="text-[#4F7CFF]" />,
-      bg: "bg-[#4F7CFF]/8",
-      sub: `${stats.active} Active • ${stats.checked_out} Checked Out`,
-    },
-    {
-      title: "Occupancy Rate",
-      value: `${stats.occupancy_rate}%`,
-      icon: <Home size={20} className="text-[#34C759]" />,
-      bg: "bg-[#34C759]/8",
-      sub: "Active occupancy rate",
-    },
-    {
-      title: "In Notice Period",
-      value: stats.notice_period,
-      icon: <AlertTriangle size={20} className="text-[#FFB800]" />,
-      bg: "bg-[#FFB800]/8",
-      sub: "Vacating soon",
-    },
-    {
-      title: "Pending Rents",
-      value: new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(stats.pending_rents || 0),
-      icon: <IndianRupee size={20} className="text-[#FF3B30]" />,
-      bg: "bg-[#FF3B30]/8",
-      sub: `${stats.overdue_reminders || 0} Overdue reminders`,
-    },
+  const columns: Column<Row>[] = [
+    { key: "name", header: "Resident", sortable: true, value: (r) => r.user?.name ?? "",
+      render: (r) => (
+        <span>
+          <span className="font-semibold text-textPrimary">{r.user?.name}</span>
+          <span className="block text-xs text-textSecondary">{r.user?.email}</span>
+        </span>) },
+    { key: "room", header: "Room / Bed", sortable: true,
+      value: (r) => `${r.room.room_number}-${r.profile.bed_number}`,
+      render: (r) => r.room.id
+        ? <span>Room {r.room.room_number} · Bed {r.profile.bed_number}
+            <span className="block text-xs text-textSecondary">Floor {r.room.floor} · {titleCase(r.room.room_type)}</span></span>
+        : "—" },
+    { key: "phone", header: "Phone", value: (r) => r.user?.phone ?? "" },
+    { key: "rent", header: "Rent", sortable: true, value: (r) => r.profile.monthly_rent,
+      render: (r) => inr(r.profile.monthly_rent) },
+    { key: "payment", header: "This month", value: (r) => r.payment_status,
+      render: (r) => r.payment_status === "no_invoice"
+        ? <Badge accent="neutral">No invoice</Badge>
+        : <StatusPill status={r.payment_status} /> },
+    { key: "kyc", header: "KYC", value: (r) => r.kyc_status,
+      render: (r) => <StatusPill status={r.kyc_status} /> },
+    { key: "status", header: "Status", value: (r) => displayStatus(r.profile),
+      render: (r) => (
+        <span>
+          <StatusPill status={displayStatus(r.profile)} />
+          {r.notice && <span className="block text-xs text-textSecondary">
+            vacates {fmtDate(r.notice.expected_vacate_date)} ({r.notice.days_remaining}d)</span>}
+        </span>) },
+    { key: "joined", header: "Joined", sortable: true, value: (r) => r.profile.check_in_date,
+      render: (r) => fmtDate(r.profile.check_in_date) },
   ];
 
+  const exportSelected = (selected: Row[]) => downloadCsv("residents-selected.csv",
+    selected.map((r) => ({
+      Name: r.user?.name, Phone: r.user?.phone, Email: r.user?.email,
+      Room: r.room.room_number, Bed: r.profile.bed_number,
+      Rent: r.profile.monthly_rent, Payment: r.payment_status,
+      KYC: r.kyc_status, Status: displayStatus(r.profile),
+      Joined: r.profile.check_in_date,
+    })));
+
+  const sendAnnouncement = async () => {
+    if (!announce) return;
+    setAnnounceBusy(true);
+    try {
+      const res = await api.post("/residents/announcement", {
+        resident_ids: announce.targets.map((r) => r.profile.id),
+        title: announce.title, message: announce.message,
+      });
+      setNotice(`${res.data.data.recorded_in_app} resident(s) — ${res.data.data.note}`);
+      setAnnounce(null);
+    } catch (e) { setNotice(apiError(e)); }
+    finally { setAnnounceBusy(false); }
+  };
+
   return (
-    <div className="space-y-6 text-left">
-      {/* Header and Title */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold text-textPrimary tracking-tight">Residents Management</h1>
-          <p className="text-xs text-textSecondary">
-            Onboard new residents, manage room occupancy, food plans, and track payments.
-          </p>
-        </div>
-      </div>
+    <div>
+      <PageHeader eyebrow="Residents" title="Resident directory"
+        subtitle="Everyone staying at this PG — payment, KYC and notice status at a glance."
+        illustration="community"
+        actions={<Link href="/dashboard/residents/add"><Button><UserPlus size={16} aria-hidden /> Onboard resident</Button></Link>} />
 
-      {/* Aggregate Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {statCards.map((card, i) => (
-          <div
-            key={i}
-            className="bg-white p-5 rounded-2xl border border-border shadow-sm flex items-center justify-between transition-all hover:shadow-md select-none text-left"
-          >
-            <div className="space-y-1">
-              <span className="text-[10px] text-textSecondary uppercase font-bold tracking-widest block">
-                {card.title}
-              </span>
-              <span className="text-2xl font-extrabold text-textPrimary tracking-tight">
-                {card.value}
-              </span>
-              <span className="text-[10px] text-textSecondary block font-medium">
-                {card.sub}
-              </span>
-            </div>
-            <div className={`p-3 rounded-xl ${card.bg} shrink-0`}>
-              {card.icon}
-            </div>
-          </div>
-        ))}
-      </div>
+      <KpiStrip kpis={[
+        { label: "Active residents", value: stats?.active_residents ?? "—",
+          sub: stats ? `${stats.occupancy_rate}% of ${stats.total_beds} beds occupied` : undefined,
+          icon: <Users size={16} className="text-violet2-600" aria-hidden /> },
+        { label: "On notice", value: stats?.on_notice ?? "—", sub: "Beds freeing up soon",
+          icon: <Timer size={16} className="text-amber2-600" aria-hidden /> },
+        { label: "Vacant beds", value: stats?.vacant_beds ?? "—", sub: "Ready to allot",
+          icon: <BedDouble size={16} className="text-green2-600" aria-hidden /> },
+        { label: "KYC pending", value: stats?.kyc_pending ?? "—", sub: "Documents awaiting verification",
+          icon: <ShieldAlert size={16} className="text-rose2-600" aria-hidden /> },
+      ]} />
 
-      {/* Tabs */}
-      <div className="flex items-center gap-6 border-b border-border/80">
-        <button
-          onClick={() => setActiveTab("active")}
-          className={`pb-3 text-sm font-bold border-b-2 transition-colors ${
-            activeTab === "active"
-              ? "border-[#4F7CFF] text-[#4F7CFF]"
-              : "border-transparent text-textSecondary hover:text-textPrimary"
-          }`}
-        >
-          Active Residents
-        </button>
-        <button
-          onClick={() => setActiveTab("past")}
-          className={`pb-3 text-sm font-bold border-b-2 transition-colors ${
-            activeTab === "past"
-              ? "border-[#4F7CFF] text-[#4F7CFF]"
-              : "border-transparent text-textSecondary hover:text-textPrimary"
-          }`}
-        >
-          Past Residents
-        </button>
-      </div>
-
-      {/* Filter Block Component */}
-      <ResidentFilters
-        filters={filters}
-        onFilterChange={(next) => setFilters(next)}
-        onSearch={(q) => setFilters((prev) => ({ ...prev, search: q }))}
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        totalCount={residents.length}
-        isPastResidents={activeTab === "past"}
-      />
-
-      {/* Main Content Layout views */}
-      {isLoading ? (
-        <div className="bg-white rounded-2xl border border-border p-12 text-center text-textSecondary font-bold animate-pulse">
-          Loading residents...
-        </div>
-      ) : viewMode === "table" ? (
-        <ResidentTable 
-          residents={residents} 
-          isLoading={isLoading} 
-          onAction={handleAction} 
-        />
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {residents.map((res) => (
-            <ResidentCard 
-              key={res.profile.id} 
-              resident={res} 
-              onAction={handleAction} 
-            />
-          ))}
+      {notice && (
+        <div className="mb-4 flex items-start gap-2 rounded-xl border border-primary-100 bg-primary-50 px-4 py-3 text-sm text-textPrimary" role="status">
+          <Megaphone size={16} className="mt-0.5 shrink-0 text-primary-700" aria-hidden />
+          <span>{notice}</span>
+          <button className="ml-auto font-semibold text-textSecondary" onClick={() => setNotice(null)}>Dismiss</button>
         </div>
       )}
 
-      {/* Dynamic Payment Recording Modal connected to backend UPI/Cash POS checkout */}
-      <RecordPaymentModal
-        isOpen={showPaymentModal}
-        onClose={() => { setShowPaymentModal(false); setSelectedInvoice(null); }}
-        invoice={selectedInvoice}
-        onRecord={async (invoiceId, amount, method, reference, notes, screenshotUrl) => {
-          await recordPayment({
-            invoice_id: invoiceId,
-            amount_paid: amount,
-            payment_method: method as RentPayment["payment_method"],
-            transaction_reference: reference || undefined,
-            receipt_screenshot: screenshotUrl || undefined,
-            payment_date: new Date().toISOString().split("T")[0],
-            notes: notes || undefined,
-          });
-          setShowPaymentModal(false);
-          setSelectedInvoice(null);
-          alert("Payment recorded successfully!");
-        }}
-      />
+      {announce && (
+        <section className="card mb-4 px-5 py-4" aria-label="Notice-board announcement">
+          <h2 className="font-display text-base font-bold text-textPrimary">
+            Notice-board announcement to {announce.targets.length} resident(s)
+          </h2>
+          <p className="mt-0.5 text-sm text-textSecondary">
+            Saved to each resident&apos;s in-app activity / notice board only.
+            SMS, WhatsApp and push delivery are not connected.
+          </p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <label className="block"><span className="label">Title</span>
+              <input className="input" value={announce.title}
+                onChange={(e) => setAnnounce({ ...announce, title: e.target.value })} /></label>
+            <label className="block"><span className="label">Message</span>
+              <input className="input" value={announce.message}
+                onChange={(e) => setAnnounce({ ...announce, message: e.target.value })} /></label>
+          </div>
+          <div className="mt-3 flex gap-2">
+            <Button size="sm" loading={announceBusy}
+              disabled={!announce.title.trim() || !announce.message.trim()}
+              onClick={sendAnnouncement}>Post in-app</Button>
+            <Button size="sm" variant="secondary" onClick={() => setAnnounce(null)}>Cancel</Button>
+          </div>
+        </section>
+      )}
+
+      <DataTable rows={tableRows} columns={columns} loading={loading} error={error} onRetry={load}
+        searchKeys={(r) => `${r.user?.name} ${r.user?.phone} ${r.user?.email} ${r.room.room_number} ${r.profile.bed_number}`}
+        filters={[
+          { key: "status", label: "Status", options: [
+            { value: "active", label: "Active" }, { value: "on_notice", label: "On notice" },
+            { value: "on_leave", label: "On leave" }, { value: "vacated", label: "Vacated" }] },
+          { key: "room", label: "Room", options: rooms.map((r) => ({ value: r.id, label: `Room ${r.room_number}` })) },
+          { key: "payment", label: "Payment", options: [
+            { value: "paid", label: "Paid" }, { value: "due", label: "Due" },
+            { value: "partially_paid", label: "Partially paid" }, { value: "overdue", label: "Overdue" },
+            { value: "no_invoice", label: "No invoice" }] },
+          { key: "kyc", label: "KYC", options: [
+            { value: "verified", label: "Verified" }, { value: "pending", label: "Pending" },
+            { value: "rejected", label: "Rejected" }] },
+        ]}
+        filterFn={(r, f) =>
+          (!f.status || displayStatus(r.profile) === f.status) &&
+          (!f.room || r.room.id === f.room) &&
+          (!f.payment || r.payment_status === f.payment) &&
+          (!f.kyc || r.kyc_status === f.kyc)}
+        rowHref={(r) => `/dashboard/residents/${r.profile.id}`}
+        bulkActions={[
+          { label: "Notice-board announcement", onClick: (sel) => setAnnounce({ targets: sel, title: "", message: "" }) },
+          { label: "Export selected", onClick: exportSelected },
+        ]}
+        exportName="residents.csv"
+        emptyTitle="No residents yet"
+        emptyMessage="Onboard your first resident to start filling beds." />
     </div>
   );
 }

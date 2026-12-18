@@ -1,48 +1,122 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* Trivon — light theme design system. Fonts are loaded centrally in
+   src/app/layout.tsx (Outfit display + Public Sans body via next/font). */
+
 @layer base {
+  :root {
+    --trivon-primary: #ff6b00;
+    --trivon-teal: #0e9594;
+    --trivon-violet: #7c4dff;
+    --trivon-blue: #2563eb;
+    --trivon-green: #16a34a;
+    --trivon-ink: #1f2430;
+    color-scheme: light;
+  }
+  html { scroll-behavior: smooth; }
   body {
-    background-color: #F0F4FF;
-    color: #1A1D23;
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    background-color: #fff9f3;
+    color: #1f2430;
+    font-family: var(--font-public-sans), system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-
   h1, h2, h3, h4, h5, h6 {
-    color: #1A1D23;
-    font-weight: 700;
+    font-family: var(--font-outfit), var(--font-public-sans), sans-serif;
+    color: #1f2430;
+    letter-spacing: -0.01em;
   }
+  ::selection { background: #ffe4cc; color: #c24e00; }
+  :focus-visible {
+    outline: 2px solid rgba(255, 107, 0, 0.55);
+    outline-offset: 2px;
+  }
+  input, textarea, select, button, a {
+    transition: background-color .18s ease, border-color .18s ease,
+      color .18s ease, box-shadow .18s ease, transform .18s ease, opacity .18s ease;
+  }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #f0d9c4; border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: #ffa25c; }
 }
 
-/* Custom premium input animations */
-input, textarea {
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+@layer components {
+  /* ---- Buttons ---- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5
+      text-sm font-semibold select-none disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+  .btn-primary { @apply btn bg-primary text-white shadow-primary hover:bg-primary-hover hover:-translate-y-px active:translate-y-0; }
+  .btn-teal { @apply btn bg-accent text-white shadow-accent hover:bg-accent-hover hover:-translate-y-px; }
+  .btn-secondary { @apply btn bg-white text-textPrimary border border-border hover:border-primary-200 hover:bg-primary-50; }
+  .btn-ghost { @apply btn text-textSecondary hover:bg-hoverBg hover:text-primary-700; }
+  .btn-danger { @apply btn bg-error text-white shadow-error hover:bg-red-700; }
+  .btn-sm { @apply px-3.5 py-1.5 text-xs; }
+  .btn-lg { @apply px-7 py-3.5 text-base; }
+
+  /* ---- Forms ---- */
+  .label { @apply block text-xs font-semibold text-textPrimary tracking-wide mb-1.5; }
+  .input {
+    @apply w-full bg-inputBg border border-border rounded-xl py-3 px-4 text-sm
+      text-textPrimary placeholder:text-textMuted outline-none
+      focus:bg-white focus:border-primary-300 focus:shadow-input;
+  }
+  .input-error { @apply border-error focus:border-error focus:shadow-none; }
+  .field-error { @apply text-xs font-medium text-error block mt-1.5 animate-fadeIn; }
+  .field-hint { @apply text-xs text-textMuted block mt-1.5; }
+
+  /* ---- Surfaces ---- */
+  .card { @apply bg-white border border-border rounded-card shadow-card; }
+  .card-hover { @apply card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover hover:border-primary-100; }
+  .page-title { @apply font-display text-2xl md:text-3xl font-bold text-textPrimary tracking-tight; }
+  .page-subtitle { @apply text-sm text-textSecondary mt-1; }
+  .section-title { @apply font-display text-lg font-bold text-textPrimary; }
+  .eyebrow { @apply text-[11px] font-bold uppercase tracking-[0.14em] text-primary-600; }
+
+  /* ---- Badges (status) ---- */
+  .badge { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold leading-none; }
+  .badge-saffron { @apply badge bg-primary-50 text-primary-700; }
+  .badge-teal { @apply badge bg-accent-50 text-accent-600; }
+  .badge-violet { @apply badge bg-violet2-50 text-violet2-600; }
+  .badge-blue { @apply badge bg-blue2-50 text-blue2-600; }
+  .badge-green { @apply badge bg-green2-50 text-green2-600; }
+  .badge-amber { @apply badge bg-amber2-50 text-amber2-600; }
+  .badge-rose { @apply badge bg-rose2-50 text-rose2-600; }
+  .badge-neutral { @apply badge bg-muted text-textSecondary; }
+
+  /* ---- Tables ---- */
+  .table-wrap { @apply card overflow-x-auto; }
+  .table { @apply w-full text-left text-sm; }
+  .table thead th {
+    @apply px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-textMuted
+      bg-primary-50/60 border-b border-border whitespace-nowrap;
+  }
+  .table tbody td { @apply px-4 py-3.5 text-textPrimary border-b border-border/60 align-middle; }
+  .table tbody tr { @apply transition-colors hover:bg-hoverBg/60; }
+  .table tbody tr:last-child td { @apply border-b-0; }
+
+  /* ---- States ---- */
+  .empty-state { @apply card flex flex-col items-center justify-center text-center px-6 py-12 animate-fadeIn; }
+  .error-state { @apply card flex flex-col items-center justify-center text-center px-6 py-12 border-rose2-100 bg-rose2-50/40 animate-fadeIn; }
+  .skeleton {
+    @apply rounded-xl bg-[linear-gradient(90deg,#FBF1E8_25%,#FFF3E8_50%,#FBF1E8_75%)]
+      bg-[length:800px_100%] animate-shimmer;
+  }
+  .stat-card { @apply card-hover p-5 relative overflow-hidden; }
+
+  /* Stagger helper: set style={{ '--stagger': i }} on children */
+  .stagger > * { animation: slideUp .5s cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--stagger, 0) * 70ms); }
+  .reveal { animation: slideUp .55s cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--stagger, 0) * 90ms); }
 }
 
-button {
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Clean, modern scrollbars matching the airy palette */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: #F0F4FF;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #E5E7EB;
-  border-radius: 10px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #4F7CFF;
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

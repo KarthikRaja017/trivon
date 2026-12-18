@@ -7,27 +7,27 @@ interface ResidentStatusBadgeProps {
 export default function ResidentStatusBadge({ status }: ResidentStatusBadgeProps) {
   const configs = {
     active: {
-      bg: "bg-[#EDFDF3]",
-      text: "text-[#34C759]",
-      dot: "bg-[#34C759]",
+      bg: "bg-[#E6F7EC]",
+      text: "text-[#16A34A]",
+      dot: "bg-[#16A34A]",
       label: "Active",
     },
     checked_out: {
-      bg: "bg-[#F3F4F6]",
-      text: "text-[#6B7280]",
-      dot: "bg-[#6B7280]",
+      bg: "bg-[#FBF1E8]",
+      text: "text-[#5B6472]",
+      dot: "bg-[#5B6472]",
       label: "Checked Out",
     },
     on_leave: {
-      bg: "bg-[#EEF3FF]",
-      text: "text-[#4F7CFF]",
-      dot: "bg-[#4F7CFF]",
+      bg: "bg-[#FFF3E8]",
+      text: "text-[#FF6B00]",
+      dot: "bg-[#FF6B00]",
       label: "On Leave",
     },
     notice_period: {
-      bg: "bg-[#FFF8ED]",
-      text: "text-[#FFB800]",
-      dot: "bg-[#FFB800]",
+      bg: "bg-[#FFF6E0]",
+      text: "text-[#D97706]",
+      dot: "bg-[#D97706]",
       label: "Notice Period",
     },
   };

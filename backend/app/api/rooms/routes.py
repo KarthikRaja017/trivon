@@ -402,3 +402,237 @@ def delete_room(pg_id, room_id):
             errors={"error": str(e)},
             status_code=500
         )
+
+
+# ==========================================
+# INDUSTRIAL ROOMS / BEDS (caller's PG, owner+staff; resident read-only board)
+# ==========================================
+from app.models.resident import ResidentProfile
+from app.utils.audit import log_audit
+from app.utils.decorators import pg_member_required, role_required
+from app.api.residents.occupancy import (
+    bed_map_for_room, check_bed_available, maintenance_beds, norm_bed,
+    room_dict, room_residents, sync_room,
+)
+
+
+def _caller():
+    user = User.query.get(get_jwt_identity())
+    if not user or user.deleted_at is not None or not user.is_active or not user.pg_id:
+        return None, None
+    return user, user.pg_id
+
+
+def _room_in_pg(room_id, pg_id):
+    return Room.query.filter_by(id=room_id, pg_id=pg_id, deleted_at=None).first()
+
+
+def _validate_room_payload(data, partial=False):
+    errors = {}
+    if not partial or "room_number" in data:
+        if not str(data.get("room_number") or "").strip():
+            errors["room_number"] = "Room number is required"
+    if not partial or "total_beds" in data:
+        try:
+            if int(data.get("total_beds")) < 1:
+                errors["total_beds"] = "Total beds must be at least 1"
+        except (TypeError, ValueError):
+            errors["total_beds"] = "Total beds must be a number"
+    if not partial or "monthly_rent" in data:
+        try:
+            if int(data.get("monthly_rent")) <= 0:
+                errors["monthly_rent"] = "Monthly rent must be greater than 0"
+        except (TypeError, ValueError):
+            errors["monthly_rent"] = "Monthly rent must be a number"
+    if data.get("room_type") and data["room_type"] not in VALID_ROOM_TYPES:
+        errors["room_type"] = f"Room type must be one of {sorted(VALID_ROOM_TYPES)}"
+    if data.get("status") and data["status"] not in ("available", "fully_occupied", "maintenance", "reserved"):
+        errors["status"] = "Invalid room status"
+    return errors
+
+
+@rooms_bp.route('/bed-map', methods=['GET'])
+@pg_member_required
+def bed_map():
+    """GET /api/rooms/bed-map — floor-wise occupancy board + KPIs for caller's PG."""
+    user, pg_id = _caller()
+    if not user:
+        return error_response(message="Active PG association required", status_code=403)
+    rooms = (Room.query.filter_by(pg_id=pg_id, deleted_at=None)
+             .order_by(Room.floor, Room.room_number).all())
+    floors = {}
+    totals = {"total_beds": 0, "occupied": 0, "vacant": 0, "on_notice": 0, "maintenance": 0}
+    for room in rooms:
+        sync_room(room)
+        data = room_dict(room, with_beds=True)
+        floors.setdefault(room.floor, []).append(data)
+        totals["total_beds"] += room.total_beds
+        for bed in data["beds"]:
+            if bed["state"] in totals:
+                totals[bed["state"]] += 1
+            if bed["state"] == "on_notice":
+                totals["occupied"] += 1
+    db.session.commit()
+    totals["occupancy_rate"] = round(totals["occupied"] * 100 / totals["total_beds"]) if totals["total_beds"] else 0
+    return success_response(data={
+        "floors": [{"floor": f, "rooms": floors[f]} for f in sorted(floors)],
+        "rooms": [room_dict(r, with_beds=True) for r in rooms],
+        "kpis": totals,
+    }, message="Bed map loaded")
+
+
+@rooms_bp.route('/room', methods=['POST'])
+@role_required(["owner", "staff"])
+def create_room_in_pg():
+    """POST /api/rooms/room — create room in caller's PG."""
+    user, pg_id = _caller()
+    if not user:
+        return error_response(message="Active PG association required", status_code=403)
+    data = request.get_json() or {}
+    errors = _validate_room_payload(data)
+    if errors:
+        return error_response(message="Validation failed", errors=errors, status_code=400)
+    room_number = str(data["room_number"]).strip()
+    if Room.query.filter_by(pg_id=pg_id, room_number=room_number, deleted_at=None).first():
+        return error_response(message=f"Room {room_number} already exists", status_code=409)
+    room = Room(pg_id=pg_id, room_number=room_number, floor=int(data.get("floor") or 0),
+                room_type=data.get("room_type") or "single", total_beds=int(data["total_beds"]),
+                occupied_beds=0, monthly_rent=int(data["monthly_rent"]),
+                amenities=data.get("amenities") or [],
+                status=data.get("status") or "available", maintenance_beds=[])
+    db.session.add(room); db.session.flush()
+    log_audit(user, "room.created", "room", room.id,
+              f"Created room {room.room_number} ({room.total_beds} beds)", pg_id=pg_id)
+    db.session.commit()
+    return created_response(data=room_dict(room, with_beds=True), message="Room created successfully")
+
+
+@rooms_bp.route('/room/<room_id>', methods=['GET'])
+@pg_member_required
+def room_detail(room_id):
+    """GET /api/rooms/room/<id> — beds + residents + audit history."""
+    user, pg_id = _caller()
+    if not user:
+        return error_response(message="Active PG association required", status_code=403)
+    room = _room_in_pg(room_id, pg_id)
+    if not room:
+        return error_response(message="Room not found", status_code=404)
+    sync_room(room); db.session.commit()
+    data = room_dict(room, with_beds=True)
+    data["residents"] = [{
+        "id": p.id, "user_id": p.user_id,
+        "name": p.user.name if p.user else None,
+        "phone": p.user.phone if p.user else None,
+        "bed_number": p.bed_number, "status": p.status,
+        "monthly_rent": p.monthly_rent,
+        "check_in_date": p.check_in_date.isoformat() if p.check_in_date else None,
+    } for p in room_residents(room)]
+    return success_response(data=data, message="Room loaded")
+
+
+@rooms_bp.route('/room/<room_id>', methods=['PUT'])
+@role_required(["owner", "staff"])
+def update_room_in_pg(room_id):
+    """PUT /api/rooms/room/<id> — edit room with integrity checks."""
+    user, pg_id = _caller()
+    if not user:
+        return error_response(message="Active PG association required", status_code=403)
+    room = _room_in_pg(room_id, pg_id)
+    if not room:
+        return error_response(message="Room not found", status_code=404)
+    data = request.get_json() or {}
+    errors = _validate_room_payload(data, partial=True)
+    if errors:
+        return error_response(message="Validation failed", errors=errors, status_code=400)
+    sync_room(room)
+    if "total_beds" in data and int(data["total_beds"]) < room.occupied_beds:
+        return error_response(
+            message=f"Cannot reduce beds below occupied count ({room.occupied_beds} occupied)",
+            status_code=409)
+    if data.get("status") in ("maintenance", "reserved") and room.occupied_beds > 0:
+        return error_response(
+            message=f"Cannot mark room {data['status']} while it has occupants", status_code=409)
+    if data.get("room_number") and str(data["room_number"]).strip() != room.room_number:
+        clash = Room.query.filter_by(pg_id=pg_id, room_number=str(data["room_number"]).strip(),
+                                     deleted_at=None).first()
+        if clash:
+            return error_response(message=f"Room {data['room_number']} already exists", status_code=409)
+    for field in ("room_number", "room_type", "amenities", "status"):
+        if field in data:
+            setattr(room, field, data[field])
+    for field in ("floor", "total_beds", "monthly_rent"):
+        if field in data:
+            setattr(room, field, int(data[field]))
+    db.session.flush(); sync_room(room)
+    log_audit(user, "room.updated", "room", room.id, f"Updated room {room.room_number}", pg_id=pg_id)
+    db.session.commit()
+    return success_response(data=room_dict(room, with_beds=True), message="Room updated successfully")
+
+
+@rooms_bp.route('/room/<room_id>/allot', methods=['POST'])
+@role_required(["owner", "staff"])
+def allot_bed(room_id):
+    """POST /api/rooms/room/<id>/allot {resident_id, bed_number}
+    Allots/transfers an existing resident to a vacant bed; 409 on conflict."""
+    user, pg_id = _caller()
+    if not user:
+        return error_response(message="Active PG association required", status_code=403)
+    room = _room_in_pg(room_id, pg_id)
+    if not room:
+        return error_response(message="Room not found", status_code=404)
+    data = request.get_json() or {}
+    prof = (ResidentProfile.query.filter_by(id=data.get("resident_id"), pg_id=pg_id).first()
+            or ResidentProfile.query.filter_by(user_id=data.get("resident_id"), pg_id=pg_id).first())
+    if not prof or prof.deleted_at is not None:
+        return error_response(message="Resident not found", status_code=404)
+    if prof.status == "checked_out":
+        return error_response(message="Resident has already vacated", status_code=400)
+    bed = norm_bed(data.get("bed_number"))
+    ok, msg = check_bed_available(room, bed, exclude_profile_id=prof.id)
+    if not ok:
+        return error_response(message=msg, status_code=409)
+    old_room = prof.room
+    prof.room_id = room.id; prof.bed_number = bed
+    db.session.add(prof); db.session.flush()
+    if old_room and old_room.id != room.id:
+        sync_room(old_room)
+    sync_room(room)
+    log_audit(user, "resident.transferred", "resident", prof.id,
+              f"Allotted {prof.user.name if prof.user else prof.id} to room {room.room_number} bed {bed}",
+              pg_id=pg_id, meta={"room_id": room.id, "bed_number": bed})
+    db.session.commit()
+    return success_response(data=room_dict(room, with_beds=True),
+                            message=f"Bed {bed} in room {room.room_number} allotted")
+
+
+@rooms_bp.route('/room/<room_id>/beds/<bed_number>/maintenance', methods=['POST'])
+@role_required(["owner", "staff"])
+def bed_maintenance(room_id, bed_number):
+    """POST /api/rooms/room/<id>/beds/<bed>/maintenance {maintenance: bool}"""
+    user, pg_id = _caller()
+    if not user:
+        return error_response(message="Active PG association required", status_code=403)
+    room = _room_in_pg(room_id, pg_id)
+    if not room:
+        return error_response(message="Room not found", status_code=404)
+    bed = norm_bed(bed_number)
+    want = bool((request.get_json() or {}).get("maintenance", True))
+    beds, _ = bed_map_for_room(room)
+    chip = next((b for b in beds if b["bed_number"] == bed), None)
+    if not chip:
+        return error_response(message=f"Bed {bed} does not exist in room {room.room_number}", status_code=404)
+    if want and chip["state"] in ("occupied", "on_notice"):
+        return error_response(message=f"Bed {bed} is occupied and cannot go under maintenance", status_code=409)
+    current = set(maintenance_beds(room))
+    if want:
+        current.add(bed)
+    else:
+        current.discard(bed)
+    room.maintenance_beds = sorted(current)
+    db.session.add(room); db.session.flush(); sync_room(room)
+    log_audit(user, "room.bed_maintenance", "room", room.id,
+              f"Bed {bed} in room {room.room_number} marked {'maintenance' if want else 'available'}",
+              pg_id=pg_id, meta={"bed_number": bed, "maintenance": want})
+    db.session.commit()
+    return success_response(data=room_dict(room, with_beds=True),
+                            message=f"Bed {bed} {'under maintenance' if want else 'available again'}")

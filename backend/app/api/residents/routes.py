@@ -23,6 +23,12 @@ from app.api.residents.schemas import (
 from app.utils.responses import success_response, error_response, created_response
 from app.utils.decorators import pg_member_required, role_required
 from app.utils.storage import upload_file_to_supabase, delete_file_from_supabase
+from app.utils.audit import log_audit
+from app.api.residents.occupancy import (
+    bed_labels, bed_map_for_room, check_bed_available, current_month_payment_status,
+    derive_kyc_status, norm_bed, notice_countdown, outstanding_dues, room_dict,
+    sync_kyc, sync_room,
+)
 
 residents_bp = Blueprint("residents", __name__)
 
@@ -33,6 +39,33 @@ def get_current_user_and_pg():
     if not user or user.deleted_at is not None or not user.is_active:
         return None, None
     return user, user.pg_id
+
+
+def resident_isolation_block(user, prof):
+    """Resident role may only ever see their own profile. Returns error or None."""
+    if user.role == "resident" and prof is not None and prof.user_id != user.id:
+        return error_response(message="Access forbidden: residents can only view their own profile", status_code=403)
+    return None
+
+
+def directory_row(prof):
+    r_room = prof.room
+    pay = current_month_payment_status(prof)
+    return {
+        "user": prof.user.to_dict() if prof.user else None,
+        "profile": prof.to_dict(),
+        "room": {
+            "id": r_room.id if r_room else None,
+            "room_number": r_room.room_number if r_room else "—",
+            "floor": r_room.floor if r_room else 0,
+            "room_type": r_room.room_type if r_room else "single",
+        },
+        "documents": [d.to_dict() for d in prof.documents.all()],
+        "payment_status": pay["payment_status"],
+        "current_invoice": pay,
+        "kyc_status": prof.kyc_status or derive_kyc_status(prof),
+        "notice": notice_countdown(prof),
+    }
 
 # ==========================================
 # RESIDENTS LIST & ONBOARDING
@@ -51,8 +84,13 @@ def get_residents():
 
     search = request.args.get("search", "").strip()
     status = request.args.get("status", "").strip()
+    # UI aliases -> canonical DB values
+    status = {"on_notice": "notice_period", "vacated": "checked_out"}.get(status, status)
     floor = request.args.get("floor", "").strip()
     purpose = request.args.get("purpose_of_stay", "").strip()
+    room_id = request.args.get("room_id", "").strip()
+    payment = request.args.get("payment", "").strip()
+    kyc = request.args.get("kyc", "").strip()
 
     query = db.session.query(ResidentProfile).join(User, ResidentProfile.user_id == User.id)\
         .filter(ResidentProfile.pg_id == pg_id, ResidentProfile.deleted_at.is_(None))
@@ -74,28 +112,22 @@ def get_residents():
 
     if purpose and purpose != "all":
         query = query.filter(ResidentProfile.purpose_of_stay.ilike(f"%{purpose}%"))
+    if room_id and room_id != "all":
+        query = query.filter(ResidentProfile.room_id == room_id)
+    if user.role == "resident":  # isolation: directory shows only self
+        query = query.filter(ResidentProfile.user_id == user.id)
 
     profiles = query.all()
     results = []
-
     for prof in profiles:
-        r_user = prof.user
-        if not r_user:
+        if not prof.user:
             continue
-            
-        r_room = prof.room
-        room_data = {
-            "room_number": r_room.room_number if r_room else "—",
-            "floor": r_room.floor if r_room else 0,
-            "room_type": r_room.room_type if r_room else "single"
-        }
-        
-        results.append({
-            "user": r_user.to_dict(),
-            "profile": prof.to_dict(),
-            "room": room_data,
-            "documents": [d.to_dict() for d in prof.documents.all()]
-        })
+        row = directory_row(prof)
+        if payment and payment != "all" and row["payment_status"] != payment:
+            continue
+        if kyc and kyc != "all" and row["kyc_status"] != kyc:
+            continue
+        results.append(row)
 
     return success_response(data=results, message="Residents retrieved successfully")
 
@@ -133,8 +165,9 @@ def onboard_resident():
     if not room:
         return error_response(message="Assigned room not found", status_code=404)
 
-    if room.occupied_beds >= room.total_beds:
-        return error_response(message=f"Room {room.room_number} is fully occupied", status_code=400)
+    ok, msg = check_bed_available(room, data["bed_number"])
+    if not ok:
+        return error_response(message=msg, status_code=409)
 
     try:
         # 3. Create User account
@@ -158,7 +191,7 @@ def onboard_resident():
             user_id=new_user.id,
             pg_id=pg_id,
             room_id=room.id,
-            bed_number=data["bed_number"],
+            bed_number=norm_bed(data["bed_number"]),
             check_in_date=data["check_in_date"],
             monthly_rent=data["monthly_rent"],
             security_deposit=data["security_deposit"],
@@ -184,13 +217,35 @@ def onboard_resident():
         db.session.add(new_profile)
         db.session.flush() # Flushes to database to resolve ID
 
-        # 5. Increment Room Beds Occupancy count
-        room.occupied_beds += 1
-        if room.occupied_beds >= room.total_beds:
-            room.status = "fully_occupied"
-        else:
-            room.status = "available"
-        db.session.add(room)
+        # 5. KYC document records (file name / URL record; external Aadhaar
+        #    verification is not connected — verification is manual review)
+        for doc in (json_data.get("documents") or []):
+            if not isinstance(doc, dict) or not doc.get("file_name"):
+                continue
+            db.session.add(ResidentDocument(
+                resident_id=new_profile.id,
+                document_type=doc.get("document_type") or "id_proof",
+                file_path=doc.get("file_url") or doc.get("file_name"),
+                file_name=doc["file_name"],
+                file_size=int(doc.get("file_size") or 0),
+                mime_type=doc.get("mime_type") or "application/octet-stream",
+                is_verified=False, verification_status="pending",
+                notes=doc.get("notes"),
+            ))
+        sync_kyc(new_profile)
+
+        # 6. Security-deposit ledger record (held)
+        if new_profile.security_deposit:
+            from app.models.financials import SecurityDeposit
+            db.session.add(SecurityDeposit(
+                pg_id=pg_id, resident_id=new_profile.id,
+                amount=new_profile.security_deposit,
+                paid_date=data["check_in_date"], status="held",
+            ))
+
+        # 7. Occupancy is derived from profiles, never hand-incremented
+        db.session.flush()
+        sync_room(room)
 
         # 6. Generate Initial Activity Log
         initial_log = ResidentActivityLog(
@@ -201,22 +256,13 @@ def onboard_resident():
             description=f"Onboarded and allocated Room {room.room_number} (Bed {new_profile.bed_number}) at ₹{new_profile.monthly_rent}/month. Checked in with a security deposit of ₹{new_profile.security_deposit}."
         )
         db.session.add(initial_log)
-
+        log_audit(user, "resident.onboarded", "resident", new_profile.id,
+                  f"Onboarded {new_user.name} into room {room.room_number} bed {new_profile.bed_number}",
+                  pg_id=pg_id, meta={"room_id": room.id, "bed_number": new_profile.bed_number})
         db.session.commit()
 
-        # Build payload return
-        room_data = {
-            "room_number": room.room_number,
-            "floor": room.floor,
-            "room_type": room.room_type
-        }
-        res_data = {
-            "user": new_user.to_dict(),
-            "profile": new_profile.to_dict(),
-            "room": room_data,
-            "documents": [],
-            "meal_otp": new_profile.meal_otp
-        }
+        res_data = directory_row(new_profile)
+        res_data["meal_otp"] = new_profile.meal_otp
 
         return created_response(data=res_data, message=f"Resident onboarded successfully. Meal OTP: {new_profile.meal_otp}")
 
@@ -370,8 +416,9 @@ def bulk_onboard_residents():
                 failures.append({"row": row_num, "name": name, "reason": f"Room '{room_num_input}' not found"})
                 continue
 
-            if room.occupied_beds >= room.total_beds:
-                failures.append({"row": row_num, "name": name, "reason": f"Room {room.room_number} is full"})
+            ok, msg = check_bed_available(room, data.get("bed_number", "A"))
+            if not ok:
+                failures.append({"row": row_num, "name": name, "reason": msg})
                 continue
 
             # Create User
@@ -424,13 +471,8 @@ def bulk_onboard_residents():
             db.session.add(new_profile)
             db.session.flush()
 
-            # Update Room status
-            room.occupied_beds += 1
-            if room.occupied_beds >= room.total_beds:
-                room.status = "fully_occupied"
-            else:
-                room.status = "available"
-            db.session.add(room)
+            db.session.flush()
+            sync_room(room)
 
             # Activity Log
             initial_log = ResidentActivityLog(
@@ -480,20 +522,39 @@ def get_resident_detail(res_id):
 
     if not prof or prof.deleted_at is not None:
         return error_response(message="Resident not found", status_code=404)
+    blocked = resident_isolation_block(user, prof)
+    if blocked:
+        return blocked
 
-    room_data = {
-        "room_number": prof.room.room_number if prof.room else "—",
-        "floor": prof.room.floor if prof.room else 0,
-        "room_type": prof.room.room_type if prof.room else "single"
-    }
+    from app.models.financials import RentInvoice, RentPayment, SecurityDeposit
+    from app.models.maintenance import MaintenanceRequest
+    from app.models.security import VisitorLog, CurfewRequest
 
-    res_data = {
-        "user": prof.user.to_dict(),
-        "profile": prof.to_dict(),
-        "room": room_data,
-        "documents": [d.to_dict() for d in prof.documents.all()]
-    }
+    invoices = (RentInvoice.query.filter_by(resident_id=prof.id, deleted_at=None)
+                .order_by(RentInvoice.billing_year.desc(), RentInvoice.billing_month.desc()).all())
+    payments = (RentPayment.query.filter_by(resident_id=prof.id, deleted_at=None)
+                .order_by(RentPayment.payment_date.desc()).all())
+    deposits = SecurityDeposit.query.filter_by(resident_id=prof.id, deleted_at=None).all()
+    complaints = (MaintenanceRequest.query
+                  .filter_by(pg_id=pg_id, resident_id=prof.user_id, deleted_at=None)
+                  .order_by(MaintenanceRequest.created_at.desc()).all())
+    visitors = (VisitorLog.query.filter_by(pg_id=pg_id, resident_id=prof.id, deleted_at=None)
+                .order_by(VisitorLog.entry_time.desc()).limit(50).all())
+    curfews = (CurfewRequest.query.filter_by(resident_id=prof.id, deleted_at=None)
+               .order_by(CurfewRequest.request_date.desc()).limit(50).all())
 
+    res_data = directory_row(prof)
+    res_data.update({
+        "billing": {
+            "invoices": [i.to_dict() for i in invoices],
+            "payments": [pay.to_dict() for pay in payments],
+            "deposits": [d.to_dict() for d in deposits],
+            "outstanding": outstanding_dues(prof),
+        },
+        "complaints": [c.to_dict() for c in complaints],
+        "visitors": [v.to_dict() for v in visitors],
+        "gate_passes": [c.to_dict() for c in curfews],
+    })
     return success_response(data=res_data, message="Resident loaded successfully")
 
 
@@ -529,31 +590,29 @@ def update_resident(res_id):
             r_user.phone = data["phone"]
         db.session.add(r_user)
 
-        # 2. Handle room changes
-        if "room_id" in data and data["room_id"] != prof.room_id:
-            # Decrement old room
-            if prof.room:
-                old_room = prof.room
-                old_room.occupied_beds = max(0, old_room.occupied_beds - 1)
-                old_room.status = "available"
-                db.session.add(old_room)
-
-            # Increment new room
-            new_room = Room.query.filter_by(id=data["room_id"], pg_id=pg_id).first()
+        # 2. Handle room/bed changes with bed-integrity checks
+        target_room_id = data.get("room_id", prof.room_id)
+        target_bed = norm_bed(data.get("bed_number", prof.bed_number))
+        if target_room_id != prof.room_id or target_bed != norm_bed(prof.bed_number):
+            new_room = Room.query.filter_by(id=target_room_id, pg_id=pg_id, deleted_at=None).first()
             if not new_room:
                 return error_response(message="Selected room does not exist", status_code=404)
-            if new_room.occupied_beds >= new_room.total_beds:
-                return error_response(message="New room is already full", status_code=400)
-
-            new_room.occupied_beds += 1
-            if new_room.occupied_beds >= new_room.total_beds:
-                new_room.status = "fully_occupied"
-            db.session.add(new_room)
-            
+            ok, msg = check_bed_available(new_room, target_bed, exclude_profile_id=prof.id)
+            if not ok:
+                return error_response(message=msg, status_code=409)
+            old_room = prof.room
             prof.room_id = new_room.id
+            prof.bed_number = target_bed
+            db.session.flush()
+            if old_room:
+                sync_room(old_room)
+            sync_room(new_room)
+            log_audit(user, "resident.transferred", "resident", prof.id,
+                      f"Transferred {r_user.name} to room {new_room.room_number} bed {target_bed}",
+                      pg_id=pg_id, meta={"room_id": new_room.id, "bed_number": target_bed})
 
         # 3. Update Profile Columns
-        for field in ["bed_number", "monthly_rent", "security_deposit", "rent_due_date",
+        for field in ["monthly_rent", "security_deposit", "rent_due_date",
                       "purpose_of_stay", "company_or_college", "permanent_address",
                       "city_of_origin", "state_of_origin", "id_proof_type", "id_proof_number",
                       "emergency_contact_name", "emergency_contact_phone", "emergency_contact_relation",
@@ -655,6 +714,9 @@ def get_activities(res_id):
     prof = get_resident_profile(res_id, pg_id)
     if not prof:
         return error_response(message="Resident not found", status_code=404)
+    blocked = resident_isolation_block(user, prof)
+    if blocked:
+        return blocked
 
     logs = ResidentActivityLog.query.filter_by(resident_id=prof.id, pg_id=pg_id, deleted_at=None).order_by(ResidentActivityLog.created_at.desc()).all()
     
@@ -715,68 +777,271 @@ def create_activity(res_id):
 @residents_bp.route("/<string:res_id>/notice", methods=["POST"])
 @role_required(["owner", "staff"])
 def give_notice(res_id):
-    """POST /api/residents/<id>/notice"""
+    """POST /api/residents/<id>/notice {notice_date, reason, notice_period_days, expected_vacate_date}
+    Moves resident to on-notice (DB: notice_period) with a vacate countdown."""
     user, pg_id = get_current_user_and_pg()
     if not user or not pg_id:
         return error_response(message="Active PG association required", status_code=403)
-
-    prof = ResidentProfile.query.filter_by(id=res_id, pg_id=pg_id).first()
+    prof = get_resident_profile(res_id, pg_id)
     if not prof or prof.deleted_at is not None:
         return error_response(message="Resident profile not found", status_code=404)
+    if prof.status == "checked_out":
+        return error_response(message="Resident has already vacated", status_code=400)
 
-    json_data = request.get_json() or {}
-    n_date_str = json_data.get("notice_date")
-    
+    data = request.get_json() or {}
     try:
-        if n_date_str:
-            notice_date = datetime.datetime.strptime(n_date_str, "%Y-%m-%d").date()
-        else:
-            notice_date = datetime.date.today()
-    except ValueError:
+        notice_date = (datetime.datetime.strptime(data["notice_date"], "%Y-%m-%d").date()
+                       if data.get("notice_date") else datetime.date.today())
+        expected = (datetime.datetime.strptime(data["expected_vacate_date"], "%Y-%m-%d").date()
+                    if data.get("expected_vacate_date") else None)
+    except (ValueError, TypeError):
         return error_response(message="Invalid date format. Expected YYYY-MM-DD", status_code=400)
+    days = int(data.get("notice_period_days") or prof.notice_period_days or 30)
+    if days < 0:
+        return error_response(message="Notice period cannot be negative", status_code=400)
 
     prof.status = "notice_period"
     prof.notice_date = notice_date
-    
+    prof.notice_period_days = days
+    prof.notice_reason = (data.get("reason") or "").strip() or None
+    prof.expected_vacate_date = expected or (notice_date + datetime.timedelta(days=days))
     db.session.add(prof)
+    db.session.add(ResidentActivityLog(
+        resident_id=prof.id, pg_id=pg_id, activity_type="notice",
+        title="Notice served",
+        description=f"Notice served on {notice_date.isoformat()}; expected vacate {prof.expected_vacate_date.isoformat()}. {prof.notice_reason or ''}".strip()))
+    log_audit(user, "resident.notice_served", "resident", prof.id,
+              f"Served notice to {prof.user.name if prof.user else prof.id}; expected vacate {prof.expected_vacate_date.isoformat()}",
+              pg_id=pg_id, meta={"notice_date": notice_date.isoformat(), "reason": prof.notice_reason})
     db.session.commit()
+    out = prof.to_dict(); out["notice"] = notice_countdown(prof)
+    return success_response(data=out, message="Notice served; resident is now on notice")
 
-    return success_response(data=prof.to_dict(), message="Notice period logged successfully")
+
+@residents_bp.route("/<string:res_id>/notice/withdraw", methods=["POST"])
+@role_required(["owner", "staff"])
+def withdraw_notice(res_id):
+    """POST /api/residents/<id>/notice/withdraw — back to active."""
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    prof = get_resident_profile(res_id, pg_id)
+    if not prof or prof.deleted_at is not None:
+        return error_response(message="Resident profile not found", status_code=404)
+    if prof.status != "notice_period":
+        return error_response(message="Resident is not on notice", status_code=400)
+    prof.status = "active"; prof.notice_date = None
+    prof.notice_reason = None; prof.expected_vacate_date = None
+    db.session.add(prof)
+    log_audit(user, "resident.notice_withdrawn", "resident", prof.id,
+              f"Withdrew notice for {prof.user.name if prof.user else prof.id}", pg_id=pg_id)
+    db.session.commit()
+    return success_response(data=prof.to_dict(), message="Notice withdrawn; resident is active again")
+
+
+@residents_bp.route("/<string:res_id>/transfer", methods=["POST"])
+@role_required(["owner", "staff"])
+def transfer_resident(res_id):
+    """POST /api/residents/<id>/transfer {room_id, bed_number} — 409 on bed conflict."""
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    prof = get_resident_profile(res_id, pg_id)
+    if not prof or prof.deleted_at is not None:
+        return error_response(message="Resident profile not found", status_code=404)
+    if prof.status == "checked_out":
+        return error_response(message="Resident has already vacated", status_code=400)
+    data = request.get_json() or {}
+    new_room = Room.query.filter_by(id=data.get("room_id"), pg_id=pg_id, deleted_at=None).first()
+    if not new_room:
+        return error_response(message="Target room not found", status_code=404)
+    bed = norm_bed(data.get("bed_number"))
+    ok, msg = check_bed_available(new_room, bed, exclude_profile_id=prof.id)
+    if not ok:
+        return error_response(message=msg, status_code=409)
+    old_room, old_bed = prof.room, prof.bed_number
+    prof.room_id = new_room.id; prof.bed_number = bed
+    if data.get("monthly_rent") is not None:
+        prof.monthly_rent = int(data["monthly_rent"])
+    db.session.add(prof); db.session.flush()
+    if old_room:
+        sync_room(old_room)
+    sync_room(new_room)
+    db.session.add(ResidentActivityLog(
+        resident_id=prof.id, pg_id=pg_id, activity_type="transfer", title="Room transferred",
+        description=f"Moved from room {old_room.room_number if old_room else '—'} bed {old_bed} to room {new_room.room_number} bed {bed}."))
+    log_audit(user, "resident.transferred", "resident", prof.id,
+              f"Transferred {prof.user.name if prof.user else prof.id} to room {new_room.room_number} bed {bed}",
+              pg_id=pg_id, meta={"from_room_id": old_room.id if old_room else None, "to_room_id": new_room.id, "bed_number": bed})
+    db.session.commit()
+    return success_response(data=directory_row(prof), message="Resident transferred successfully")
+
+
+@residents_bp.route("/<string:res_id>/vacate-preview", methods=["GET"])
+@pg_member_required
+def vacate_preview(res_id):
+    """GET /api/residents/<id>/vacate-preview — dues + deposit for settlement."""
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    prof = get_resident_profile(res_id, pg_id)
+    if not prof or prof.deleted_at is not None:
+        return error_response(message="Resident profile not found", status_code=404)
+    blocked = resident_isolation_block(user, prof)
+    if blocked:
+        return blocked
+    dues = outstanding_dues(prof)
+    return success_response(data={
+        "resident_id": prof.id,
+        "name": prof.user.name if prof.user else None,
+        "room_number": prof.room.room_number if prof.room else None,
+        "bed_number": prof.bed_number,
+        "status": prof.status,
+        "security_deposit": prof.security_deposit,
+        "monthly_rent": prof.monthly_rent,
+        "notice": notice_countdown(prof),
+        **dues,
+    }, message="Vacate preview loaded")
+
+
+@residents_bp.route("/<string:res_id>/vacate", methods=["POST"])
+@role_required(["owner", "staff"])
+def vacate_resident(res_id):
+    """POST /api/residents/<id>/vacate
+    {checklist:[{item,condition,damage_charge}], dues_amount?, vacate_date?, notes?}
+    Settlement: deposit - dues - damage = refund payable (negative = owed).
+    Frees the bed, records settlement + deposit refund, audit-logs."""
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    prof = get_resident_profile(res_id, pg_id)
+    if not prof or prof.deleted_at is not None:
+        return error_response(message="Resident profile not found", status_code=404)
+    if prof.status == "checked_out":
+        return error_response(message="Resident has already vacated", status_code=400)
+
+    data = request.get_json() or {}
+    checklist = data.get("checklist") or []
+    if not isinstance(checklist, list):
+        return error_response(message="checklist must be a list", status_code=400)
+    clean_checklist, damage_total = [], 0
+    for entry in checklist:
+        if not isinstance(entry, dict) or not str(entry.get("item") or "").strip():
+            return error_response(message="Each checklist item needs an item name", status_code=400)
+        try:
+            charge = int(round(float(entry.get("damage_charge") or 0)))
+        except (TypeError, ValueError):
+            return error_response(message="damage_charge must be a number", status_code=400)
+        if charge < 0:
+            return error_response(message="damage_charge cannot be negative", status_code=400)
+        damage_total += charge
+        clean_checklist.append({"item": str(entry["item"]).strip(),
+                                "condition": str(entry.get("condition") or "ok"),
+                                "damage_charge": charge})
+    dues = outstanding_dues(prof)["total_dues"]
+    if data.get("dues_amount") is not None:
+        try:
+            dues = float(data["dues_amount"])
+        except (TypeError, ValueError):
+            return error_response(message="dues_amount must be a number", status_code=400)
+        if dues < 0:
+            return error_response(message="dues_amount cannot be negative", status_code=400)
+    dues_int = int(round(dues))
+    try:
+        vacate_date = (datetime.datetime.strptime(data["vacate_date"], "%Y-%m-%d").date()
+                       if data.get("vacate_date") else datetime.date.today())
+    except (ValueError, TypeError):
+        return error_response(message="Invalid vacate_date. Expected YYYY-MM-DD", status_code=400)
+
+    deposit = int(prof.security_deposit or 0)
+    refund = deposit - dues_int - damage_total
+    room = prof.room
+
+    prof.status = "checked_out"
+    prof.check_out_date = vacate_date
+    prof.settlement_dues = dues_int
+    prof.settlement_damage = damage_total
+    prof.settlement_refund = refund
+    prof.settlement_checklist = clean_checklist
+    prof.settlement_notes = (data.get("notes") or "").strip() or None
+    prof.settlement_recorded_at = datetime.datetime.utcnow()
+    db.session.add(prof)
+
+    from app.models.financials import SecurityDeposit, OtherCharge
+    dep = (SecurityDeposit.query.filter_by(resident_id=prof.id, deleted_at=None)
+           .order_by(SecurityDeposit.created_at.desc()).first())
+    if dep is None:
+        dep = SecurityDeposit(pg_id=pg_id, resident_id=prof.id, amount=deposit,
+                              paid_date=prof.check_in_date, status="held")
+        db.session.add(dep)
+    dep.refund_amount = max(refund, 0)
+    dep.refund_date = vacate_date
+    dep.status = "fully_refunded" if refund >= deposit else "partially_refunded"
+    dep.deduction_reason = f"Dues ₹{dues_int} + damage ₹{damage_total} deducted from deposit ₹{deposit}."
+    db.session.add(dep)
+    if damage_total > 0:
+        db.session.add(OtherCharge(
+            pg_id=pg_id, resident_id=prof.id, charge_type="damage",
+            description="Room audit damage charges at vacate: " + ", ".join(
+                f"{c['item']} ₹{c['damage_charge']}" for c in clean_checklist if c["damage_charge"] > 0),
+            amount=damage_total, charge_date=vacate_date))
+
+    db.session.flush()
+    if room:
+        sync_room(room)  # bed freed, occupancy re-derived
+    db.session.add(ResidentActivityLog(
+        resident_id=prof.id, pg_id=pg_id, activity_type="checkout", title="Resident vacated",
+        description=f"Vacated on {vacate_date.isoformat()}. Settlement: deposit ₹{deposit} - dues ₹{dues_int} - damage ₹{damage_total} = refund ₹{refund}."))
+    log_audit(user, "resident.vacated", "resident", prof.id,
+              f"Vacated {prof.user.name if prof.user else prof.id}; refund payable ₹{refund}",
+              pg_id=pg_id, meta={"deposit": deposit, "dues": dues_int, "damage": damage_total, "refund": refund})
+    db.session.commit()
+    return success_response(data={
+        "profile": prof.to_dict(),
+        "settlement": {"security_deposit": deposit, "dues": dues_int, "damage": damage_total,
+                       "refund_payable": refund, "balance_owed": max(-refund, 0),
+                       "checklist": clean_checklist, "vacate_date": vacate_date.isoformat()},
+    }, message="Resident vacated; bed freed and settlement recorded")
 
 
 @residents_bp.route("/<string:res_id>/checkout", methods=["POST"])
 @role_required(["owner", "staff"])
 def checkout_resident(res_id):
-    """POST /api/residents/<id>/checkout"""
+    """Legacy alias for vacate with no checklist/dues override."""
+    return vacate_resident(res_id)
+
+
+@residents_bp.route("/announcement", methods=["POST"])
+@role_required(["owner", "staff"])
+def bulk_announcement():
+    """POST /api/residents/announcement {resident_ids, title, message}
+    In-app notice-board record only — no SMS/WhatsApp/push provider is
+    connected, so nothing is delivered externally."""
     user, pg_id = get_current_user_and_pg()
     if not user or not pg_id:
         return error_response(message="Active PG association required", status_code=403)
-
-    prof = ResidentProfile.query.filter_by(id=res_id, pg_id=pg_id).first()
-    if not prof or prof.deleted_at is not None:
-        return error_response(message="Resident profile not found", status_code=404)
-
-    if prof.status == "checked_out":
-        return error_response(message="Resident is already checked out", status_code=400)
-
-    try:
-        # Update Profile
-        prof.status = "checked_out"
-        prof.check_out_date = datetime.date.today()
-        
-        # Free up Bed space
-        if prof.room:
-            room = prof.room
-            room.occupied_beds = max(0, room.occupied_beds - 1)
-            room.status = "available"
-            db.session.add(room)
-
-        db.session.commit()
-        return success_response(data=prof.to_dict(), message="Resident successfully checked out")
-
-    except Exception as e:
-        db.session.rollback()
-        return error_response(message=f"Database commit failure: {str(e)}", status_code=500)
+    data = request.get_json() or {}
+    ids = data.get("resident_ids") or []
+    title = str(data.get("title") or "").strip()
+    message = str(data.get("message") or "").strip()
+    if not ids or not title or not message:
+        return error_response(message="resident_ids, title and message are required", status_code=400)
+    profiles = (ResidentProfile.query
+                .filter(ResidentProfile.id.in_(ids), ResidentProfile.pg_id == pg_id,
+                        ResidentProfile.deleted_at.is_(None)).all())
+    for prof in profiles:
+        db.session.add(ResidentActivityLog(
+            resident_id=prof.id, pg_id=pg_id, activity_type="announcement",
+            title=title, description=message))
+    log_audit(user, "resident.announcement", "resident", None,
+              f"Posted in-app announcement '{title}' to {len(profiles)} resident(s)",
+              pg_id=pg_id, meta={"resident_ids": [p.id for p in profiles]})
+    db.session.commit()
+    return success_response(data={
+        "recorded_in_app": len(profiles),
+        "external_delivery": "not_connected",
+        "note": "Saved to each resident's in-app activity/notice board only. SMS/WhatsApp/push is not connected.",
+    }, message="Announcement recorded in-app")
 
 
 # ==========================================
@@ -791,9 +1056,13 @@ def get_rooms():
     if not user or not pg_id:
         return error_response(message="Active PG association required", status_code=403)
 
-    rooms = Room.query.filter_by(pg_id=pg_id, deleted_at=None).all()
-    schema = RoomSchema(many=True)
-    return success_response(data=schema.dump(rooms), message="Rooms loaded successfully")
+    rooms = (Room.query.filter_by(pg_id=pg_id, deleted_at=None)
+             .order_by(Room.floor, Room.room_number).all())
+    for room in rooms:
+        sync_room(room)
+    db.session.commit()
+    return success_response(data=[room_dict(r, with_beds=True) for r in rooms],
+                            message="Rooms loaded successfully")
 
 
 @residents_bp.route("/rooms/available", methods=["GET"])
@@ -804,9 +1073,16 @@ def get_available_rooms():
     if not user or not pg_id:
         return error_response(message="Active PG association required", status_code=403)
 
-    rooms = Room.query.filter(Room.pg_id == pg_id, Room.deleted_at.is_(None), Room.occupied_beds < Room.total_beds).all()
-    schema = RoomSchema(many=True)
-    return success_response(data=schema.dump(rooms), message="Available rooms loaded successfully")
+    rooms = (Room.query.filter_by(pg_id=pg_id, deleted_at=None)
+             .order_by(Room.floor, Room.room_number).all())
+    available = []
+    for room in rooms:
+        sync_room(room)
+        data = room_dict(room, with_beds=True)
+        if data["vacant_beds"]:
+            available.append(data)
+    db.session.commit()
+    return success_response(data=available, message="Available rooms loaded successfully")
 
 
 @residents_bp.route("/rooms", methods=["POST"])
@@ -828,10 +1104,14 @@ def add_room():
     except ValidationError as err:
         return error_response(message="Validation failed", errors=err.messages, status_code=400)
 
+    if int(data["total_beds"]) < 1:
+        return error_response(message="Total beds must be at least 1", status_code=400)
+    if int(data["monthly_rent"]) <= 0:
+        return error_response(message="Monthly rent must be greater than 0", status_code=400)
     # Check duplicate room number
     existing_room = Room.query.filter_by(pg_id=pg_id, room_number=data["room_number"], deleted_at=None).first()
     if existing_room:
-        return error_response(message=f"Room {data['room_number']} already exists", status_code=400)
+        return error_response(message=f"Room {data['room_number']} already exists", status_code=409)
 
     try:
         new_room = Room(
@@ -846,10 +1126,11 @@ def add_room():
             status=data["status"]
         )
         db.session.add(new_room)
+        db.session.flush()
+        log_audit(user, "room.created", "room", new_room.id,
+                  f"Created room {new_room.room_number} ({new_room.total_beds} beds)", pg_id=pg_id)
         db.session.commit()
-
-        schema_out = RoomSchema()
-        return created_response(data=schema_out.dump(new_room), message="Room created successfully")
+        return created_response(data=room_dict(new_room, with_beds=True), message="Room created successfully")
 
     except Exception as e:
         db.session.rollback()
@@ -879,7 +1160,12 @@ def update_room(room_id):
     except ValidationError as err:
         return error_response(message="Validation failed", errors=err.messages, status_code=400)
 
+    sync_room(room)
     # Integrity checks
+    if "total_beds" in data and int(data["total_beds"]) < 1:
+        return error_response(message="Total beds must be at least 1", status_code=400)
+    if "monthly_rent" in data and int(data["monthly_rent"]) <= 0:
+        return error_response(message="Monthly rent must be greater than 0", status_code=400)
     # 1. Total beds cannot be less than current occupied beds
     if "total_beds" in data and data["total_beds"] < room.occupied_beds:
         return error_response(
@@ -906,17 +1192,12 @@ def update_room(room_id):
             if field in data:
                 setattr(room, field, data[field])
 
-        # Automatically recalculate fully occupied status
-        if room.occupied_beds >= room.total_beds:
-            room.status = "fully_occupied"
-        elif room.status == "fully_occupied" and room.occupied_beds < room.total_beds:
-            room.status = "available"
-
-        db.session.add(room)
+        db.session.flush()
+        sync_room(room)
+        log_audit(user, "room.updated", "room", room.id,
+                  f"Updated room {room.room_number}", pg_id=pg_id)
         db.session.commit()
-
-        schema_out = RoomSchema()
-        return success_response(data=schema_out.dump(room), message="Room updated successfully")
+        return success_response(data=room_dict(room, with_beds=True), message="Room updated successfully")
 
     except Exception as e:
         db.session.rollback()
@@ -938,13 +1219,16 @@ def delete_room(room_id):
     if not room:
         return error_response(message="Room not found", status_code=404)
 
+    sync_room(room)
     if room.occupied_beds > 0:
         return error_response(
             message="Cannot delete a room that currently has active occupants",
-            status_code=400
+            status_code=409
         )
 
     try:
+        log_audit(user, "room.deleted", "room", room.id,
+                  f"Deleted room {room.room_number}", pg_id=pg_id)
         room.soft_delete()
         return success_response(message="Room deleted successfully")
     except Exception as e:
@@ -965,9 +1249,12 @@ def get_resident_documents(res_id):
     if not user or not pg_id:
         return error_response(message="Active PG association required", status_code=403)
 
-    prof = ResidentProfile.query.filter_by(id=res_id, pg_id=pg_id).first()
+    prof = get_resident_profile(res_id, pg_id)
     if not prof:
         return error_response(message="Resident not found", status_code=404)
+    blocked = resident_isolation_block(user, prof)
+    if blocked:
+        return blocked
 
     docs = prof.documents.all()
     schema = ResidentDocumentSchema(many=True)
@@ -985,9 +1272,12 @@ def upload_resident_document(res_id):
     if not user or not pg_id:
         return error_response(message="Active PG association required", status_code=403)
 
-    prof = ResidentProfile.query.filter_by(id=res_id, pg_id=pg_id).first()
+    prof = get_resident_profile(res_id, pg_id)
     if not prof:
         return error_response(message="Resident not found", status_code=404)
+    blocked = resident_isolation_block(user, prof)
+    if blocked:
+        return blocked
 
     if "file" not in request.files:
         return error_response(message="No file uploaded", status_code=400)
@@ -1019,10 +1309,11 @@ def upload_resident_document(res_id):
             file_name=file.filename,
             file_size=file_size,
             mime_type=mime,
-            is_verified=False,
+            is_verified=False, verification_status="pending",
             notes=notes
         )
         db.session.add(new_doc)
+        db.session.flush(); sync_kyc(prof)
         db.session.commit()
 
         schema = ResidentDocumentSchema()
@@ -1072,6 +1363,65 @@ def upload_resident_photo(res_id):
         return error_response(message=f"Photo upload failed: {str(e)}", status_code=500)
 
 
+@residents_bp.route("/<string:res_id>/documents/record", methods=["POST"])
+@pg_member_required
+def record_resident_document(res_id):
+    """POST /api/residents/<id>/documents/record {document_type, file_name, file_url?}
+    File name/URL record only — used when no storage upload is available.
+    External Aadhaar verification is not connected; review is manual."""
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    prof = get_resident_profile(res_id, pg_id)
+    if not prof:
+        return error_response(message="Resident not found", status_code=404)
+    blocked = resident_isolation_block(user, prof)
+    if blocked:
+        return blocked
+    data = request.get_json() or {}
+    if not str(data.get("file_name") or "").strip():
+        return error_response(message="file_name is required", status_code=400)
+    doc = ResidentDocument(
+        resident_id=prof.id,
+        document_type=data.get("document_type") or "id_proof",
+        file_path=data.get("file_url") or data["file_name"],
+        file_name=data["file_name"],
+        file_size=int(data.get("file_size") or 0),
+        mime_type=data.get("mime_type") or "application/octet-stream",
+        is_verified=False, verification_status="pending", notes=data.get("notes"))
+    db.session.add(doc); db.session.flush(); sync_kyc(prof)
+    log_audit(user, "resident.kyc_document_recorded", "resident", prof.id,
+              f"Recorded KYC document {doc.file_name} ({doc.document_type})", pg_id=pg_id)
+    db.session.commit()
+    return created_response(data=doc.to_dict(), message="Document recorded; pending manual verification")
+
+
+@residents_bp.route("/<string:res_id>/documents/<string:doc_id>/reject", methods=["PUT"])
+@role_required(["owner", "staff"])
+def reject_document(res_id, doc_id):
+    """PUT /api/residents/<id>/documents/<doc_id>/reject {reason}"""
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    prof = get_resident_profile(res_id, pg_id)
+    if not prof:
+        return error_response(message="Resident not found", status_code=404)
+    doc = ResidentDocument.query.filter_by(id=doc_id, resident_id=prof.id).first()
+    if not doc:
+        return error_response(message="Document not found", status_code=404)
+    reason = str((request.get_json() or {}).get("reason") or "").strip()
+    doc.is_verified = False
+    doc.verification_status = "rejected"
+    doc.rejection_reason = reason or None
+    doc.verified_by = user.id
+    doc.verified_at = datetime.datetime.utcnow()
+    db.session.add(doc); db.session.flush(); sync_kyc(prof)
+    log_audit(user, "resident.kyc_rejected", "resident", prof.id,
+              f"Rejected KYC document {doc.file_name}" + (f": {reason}" if reason else ""), pg_id=pg_id)
+    db.session.commit()
+    return success_response(data=doc.to_dict(), message="Document rejected")
+
+
 @residents_bp.route("/<string:res_id>/documents/<string:doc_id>/verify", methods=["PUT"])
 @role_required(["owner", "staff"])
 def verify_document(res_id, doc_id):
@@ -1089,14 +1439,17 @@ def verify_document(res_id, doc_id):
         return error_response(message="Document not found", status_code=404)
 
     doc.is_verified = True
+    doc.verification_status = "verified"
+    doc.rejection_reason = None
     doc.verified_by = user.id
     doc.verified_at = datetime.datetime.utcnow()
 
-    db.session.add(doc)
+    db.session.add(doc); db.session.flush(); sync_kyc(prof)
+    log_audit(user, "resident.kyc_verified", "resident", prof.id,
+              f"Verified KYC document {doc.file_name} ({doc.document_type})", pg_id=pg_id)
     db.session.commit()
 
-    schema = ResidentDocumentSchema()
-    return success_response(data=schema.dump(doc), message="Document verified successfully")
+    return success_response(data=doc.to_dict(), message="Document verified successfully")
 
 
 @residents_bp.route("/<string:res_id>/documents/<string:doc_id>", methods=["DELETE"])
@@ -1140,30 +1493,23 @@ def get_stats():
     if not user or not pg_id:
         return error_response(message="Active PG association required", status_code=403)
 
-    total = ResidentProfile.query.filter_by(pg_id=pg_id, deleted_at=None).count()
-    active = ResidentProfile.query.filter_by(pg_id=pg_id, status="active", deleted_at=None).count()
+    base = ResidentProfile.query.filter_by(pg_id=pg_id, deleted_at=None)
+    total = base.count()
+    active = base.filter_by(status="active").count()
     checked_out = ResidentProfile.query.filter_by(pg_id=pg_id, status="checked_out").count()
-    notice = ResidentProfile.query.filter_by(pg_id=pg_id, status="notice_period", deleted_at=None).count()
+    notice = base.filter_by(status="notice_period").count()
+    kyc_pending = base.filter(ResidentProfile.status != "checked_out",
+                              ResidentProfile.kyc_status != "verified").count()
 
     rooms = Room.query.filter_by(pg_id=pg_id, deleted_at=None).all()
+    for room in rooms:
+        sync_room(room)
+    db.session.commit()
     total_beds = sum(r.total_beds for r in rooms)
     occupied_beds = sum(r.occupied_beds for r in rooms)
+    vacant_beds = sum(len(room_dict(r)["vacant_beds"]) for r in rooms)
     rate = int((occupied_beds / total_beds) * 100) if total_beds > 0 else 0
 
-    # Count pending documents: active residents without an 'id_proof' document
-    from app.extensions import db
-    active_resident_ids = [r.id for r in ResidentProfile.query.filter_by(pg_id=pg_id, status="active", deleted_at=None).all()]
-    if active_resident_ids:
-        docs = ResidentDocument.query.filter(
-            ResidentDocument.resident_id.in_(active_resident_ids),
-            ResidentDocument.document_type == 'id_proof'
-        ).all()
-        residents_with_id = set([doc.resident_id for doc in docs])
-        pending_documents = len(active_resident_ids) - len(residents_with_id)
-    else:
-        pending_documents = 0
-
-    # Calculate actual pending rents from invoices
     from app.models.financials import RentInvoice
     unpaid_invoices = RentInvoice.query.filter(
         RentInvoice.pg_id == pg_id,
@@ -1176,11 +1522,17 @@ def get_stats():
     return success_response(data={
         "total_residents": total,
         "active": active,
+        "active_residents": active + notice,
         "checked_out": checked_out,
+        "vacated": checked_out,
         "notice_period": notice,
+        "on_notice": notice,
+        "kyc_pending": kyc_pending,
+        "pending_documents": kyc_pending,
+        "total_beds": total_beds,
+        "occupied_beds": occupied_beds,
+        "vacant_beds": vacant_beds,
         "occupancy_rate": rate,
-        "avg_stay_duration": 8.5,
-        "pending_documents": pending_documents,
         "pending_rents": pending_rents,
         "overdue_reminders": overdue_count,
     }, message="Analytics aggregated successfully")

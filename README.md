@@ -9,7 +9,7 @@ Welcome to **Trivon** — a state-of-the-art, full-stack Co-living and Paying Gu
 ### 💻 Frontend (Next.js Client)
 
 - **Framework**: Next.js 14+ (App Router, Server-Side edge validation, strict route guarding).
-- **Styling**: Custom Vanilla CSS with custom Tailwind utility tokens (Harmony palettes: Deep Navy `#0F1629` background, Saffron `#FF6B00` accents, Sora & Inter fonts, premium glassmorphic presets).
+- **Styling**: Custom Vanilla CSS with custom Tailwind utility tokens (Harmony palettes: Light white theme, Saffron `#FF6B00` primary with teal/violet accents, Outfit & Public Sans fonts).
 - **State Management**: Zustand (Contextual multi-property focus & cookie synchronizer for SSR edge checking).
 - **Data Fetching**: TanStack React Query + Axios (Automatic JWT silent refresh token interceptors).
 - **Data Visualization**: Recharts (Occupancy rates, EBITDA margins, RevPAR overhead charts).
@@ -25,16 +25,24 @@ Welcome to **Trivon** — a state-of-the-art, full-stack Co-living and Paying Gu
 
 ---
 
-## 🇮🇳 Default Login Credentials
+## 🔐 Demo Login (development only)
 
-Both servers are fully configured with a pre-seeded local database. You can instantly sign in using the following accounts (all default passwords are set to `password123`):
+There are **no default passwords**. To create clearly-labelled demo data locally:
 
-| Role              | User Name     | Email                 | Associated Property     | Phone (WhatsApp Verified) |
-| :---------------- | :------------ | :-------------------- | :---------------------- | :------------------------ |
-| **Owner / Admin** | Rajesh Kumar  | `rajesh@trivonpg.com` | Trivon Luxury Co-Living | `9876543210`              |
-| **Staff Member**  | Ramesh Prasad | `ramesh@trivonpg.com` | Trivon Luxury Co-Living | `9876543221`              |
-| **Resident 1**    | Aarav Sharma  | `aarav@trivonpg.com`  | Trivon Luxury Co-Living | `9876543211`              |
-| **Resident 2**    | Diya Patel    | `diya@trivonpg.com`   | Trivon Luxury Co-Living | `9876543212`              |
+```powershell
+cd backend
+$env:FLASK_ENV="development"; $env:SEED_DEMO="true"; $env:SEED_DEMO_PASSWORD="choose-a-password"
+python seed_demo.py
+```
+
+Demo accounts: `owner@demo.trivon.in`, `staff@demo.trivon.in`, `resident@demo.trivon.in`
+(password = your `SEED_DEMO_PASSWORD`). Never seed demo data in production.
+
+## ⚠️ Security actions required before launch
+
+1. **Rotate the Firebase service-account key** in the Firebase console — a key file was committed in git history (`backend/instance/firebase-service-account.json`, now removed + gitignored). Removing the file does not revoke the key.
+2. Set strong `SECRET_KEY` / `JWT_SECRET_KEY` env vars in production (backend refuses to boot without them).
+3. Existing databases: drop the legacy `users.plain_password` column (plaintext storage removed from code) and force password resets if it ever held real passwords.
 
 ---
 

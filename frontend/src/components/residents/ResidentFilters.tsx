@@ -81,9 +81,9 @@ export default function ResidentFilters({
   // Dropdown options
   const statusOptions = [
     { value: "all_active", label: "All Status" },
-    { value: "active", label: "Active", dotColor: "bg-[#34C759]" },
-    { value: "notice_period", label: "Notice Period", dotColor: "bg-[#FFB800]" },
-    { value: "on_leave", label: "On Leave", dotColor: "bg-[#4F7CFF]" },
+    { value: "active", label: "Active", dotColor: "bg-[#16A34A]" },
+    { value: "notice_period", label: "Notice Period", dotColor: "bg-[#D97706]" },
+    { value: "on_leave", label: "On Leave", dotColor: "bg-[#FF6B00]" },
   ];
 
   const floorOptions = [
@@ -125,18 +125,18 @@ export default function ResidentFilters({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         {/* Search Field */}
         <div className="relative w-full md:w-[320px] flex items-center">
-          <Search size={18} className="absolute left-4 text-[#9CA3AF]" />
+          <Search size={18} className="absolute left-4 text-[#8A93A3]" />
           <input
             type="text"
             placeholder="Search by name, room, phone, email..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-[#F8F9FC] border border-[#E5E7EB] rounded-[50px] py-2.5 pl-11 pr-10 text-[13px] text-[#1A1D23] placeholder:text-[#9CA3AF] focus:bg-white focus:border-[#4F7CFF] focus:ring-2 focus:ring-[#4F7CFF]/10 outline-none transition-all"
+            className="w-full bg-[#FFFDFB] border border-[#F0E2D6] rounded-[50px] py-2.5 pl-11 pr-10 text-[13px] text-[#1F2430] placeholder:text-[#8A93A3] focus:bg-white focus:border-[#FF6B00] focus:ring-2 focus:ring-[#FF6B00]/10 outline-none transition-all"
           />
           {searchTerm && (
             <button
               onClick={handleClearSearch}
-              className="absolute right-4 p-1 hover:bg-[#F3F4F6] rounded-full text-[#6B7280] transition-colors"
+              className="absolute right-4 p-1 hover:bg-[#FBF1E8] rounded-full text-[#5B6472] transition-colors"
             >
               <X size={14} />
             </button>
@@ -146,13 +146,13 @@ export default function ResidentFilters({
         {/* Action Controls */}
         <div className="flex items-center gap-3 justify-between md:justify-end shrink-0">
           {/* View Toggles */}
-          <div className="flex items-center bg-[#F8F9FC] p-1 rounded-xl border border-[#E5E7EB]">
+          <div className="flex items-center bg-[#FFFDFB] p-1 rounded-xl border border-[#F0E2D6]">
             <button
               onClick={() => onViewModeChange("table")}
               className={`p-2 rounded-[8px] transition-all ${
                 viewMode === "table"
-                  ? "bg-[#EEF3FF] text-[#4F7CFF] shadow-[0_1px_2px_rgba(79,124,255,0.15)]"
-                  : "text-[#9CA3AF] hover:text-[#6B7280]"
+                  ? "bg-[#FFF3E8] text-[#FF6B00] shadow-[0_1px_2px_rgba(255,107,0,0.15)]"
+                  : "text-[#8A93A3] hover:text-[#5B6472]"
               }`}
               title="Table View"
             >
@@ -162,8 +162,8 @@ export default function ResidentFilters({
               onClick={() => onViewModeChange("grid")}
               className={`p-2 rounded-[8px] transition-all ${
                 viewMode === "grid"
-                  ? "bg-[#EEF3FF] text-[#4F7CFF] shadow-[0_1px_2px_rgba(79,124,255,0.15)]"
-                  : "text-[#9CA3AF] hover:text-[#6B7280]"
+                  ? "bg-[#FFF3E8] text-[#FF6B00] shadow-[0_1px_2px_rgba(255,107,0,0.15)]"
+                  : "text-[#8A93A3] hover:text-[#5B6472]"
               }`}
               title="Grid View"
             >
@@ -174,7 +174,7 @@ export default function ResidentFilters({
           {/* Add Resident CTA Button */}
           <Link
             href="/dashboard/residents/add"
-            className="flex items-center gap-2 bg-[#FF8C42] hover:bg-[#e67e3a] text-white px-5 py-2.5 rounded-full text-xs font-semibold shadow-sm hover:translate-y-[-1px] transition-all"
+            className="flex items-center gap-2 bg-[#FF8433] hover:bg-[#E85D00] text-white px-5 py-2.5 rounded-full text-xs font-semibold shadow-sm hover:translate-y-[-1px] transition-all"
           >
             <UserPlus size={16} />
             <span>Add Resident</span>
@@ -183,7 +183,7 @@ export default function ResidentFilters({
       </div>
 
       {/* ROW 2: Filter Chips */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1 border-t border-[#F8F9FC]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1 border-t border-[#FFFDFB]">
         {/* Left Options Dropdowns */}
         <div className="flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
           {/* Status Dropdown */}
@@ -193,8 +193,8 @@ export default function ResidentFilters({
                 onClick={() => toggleDropdown("status")}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[13px] font-medium transition-all ${
                   filters.status !== "all_active"
-                    ? "border-[#4F7CFF] bg-[#EEF3FF] text-[#4F7CFF]"
-                    : "border-[#E5E7EB] bg-white text-[#6B7280] hover:border-[#9CA3AF]"
+                    ? "border-[#FF6B00] bg-[#FFF3E8] text-[#FF6B00]"
+                    : "border-[#F0E2D6] bg-white text-[#5B6472] hover:border-[#8A93A3]"
                 }`}
               >
                 <span>
@@ -205,15 +205,15 @@ export default function ResidentFilters({
                 <ChevronDown size={14} className="opacity-70" />
               </button>
             {activeDropdown === "status" && (
-              <div className="absolute left-0 mt-1.5 w-48 bg-white border border-[#E5E7EB] rounded-xl shadow-lg z-50 py-1.5">
+              <div className="absolute left-0 mt-1.5 w-48 bg-white border border-[#F0E2D6] rounded-xl shadow-lg z-50 py-1.5">
                 {statusOptions.map((opt) => (
                   <button
                     key={opt.value}
                     onClick={() => handleOptionSelect("status", opt.value)}
-                    className="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[13px] text-[#1A1D23] hover:bg-[#F8F9FC] transition-colors"
+                    className="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[13px] text-[#1F2430] hover:bg-[#FFFDFB] transition-colors"
                   >
                     {opt.dotColor && <span className={`w-1.5 h-1.5 rounded-full ${opt.dotColor}`} />}
-                    <span className={opt.value === filters.status ? "font-semibold text-[#4F7CFF]" : ""}>
+                    <span className={opt.value === filters.status ? "font-semibold text-[#FF6B00]" : ""}>
                       {opt.label}
                     </span>
                   </button>
@@ -229,8 +229,8 @@ export default function ResidentFilters({
               onClick={() => toggleDropdown("floor")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[13px] font-medium transition-all ${
                 filters.floor !== "all"
-                  ? "border-[#4F7CFF] bg-[#EEF3FF] text-[#4F7CFF]"
-                  : "border-[#E5E7EB] bg-white text-[#6B7280] hover:border-[#9CA3AF]"
+                  ? "border-[#FF6B00] bg-[#FFF3E8] text-[#FF6B00]"
+                  : "border-[#F0E2D6] bg-white text-[#5B6472] hover:border-[#8A93A3]"
               }`}
             >
               <span>
@@ -241,14 +241,14 @@ export default function ResidentFilters({
               <ChevronDown size={14} className="opacity-70" />
             </button>
             {activeDropdown === "floor" && (
-              <div className="absolute left-0 mt-1.5 w-40 bg-white border border-[#E5E7EB] rounded-xl shadow-lg z-50 py-1.5">
+              <div className="absolute left-0 mt-1.5 w-40 bg-white border border-[#F0E2D6] rounded-xl shadow-lg z-50 py-1.5">
                 {floorOptions.map((opt) => (
                   <button
                     key={opt.value}
                     onClick={() => handleOptionSelect("floor", opt.value)}
-                    className="flex items-center w-full text-left px-4 py-2 text-[13px] text-[#1A1D23] hover:bg-[#F8F9FC] transition-colors"
+                    className="flex items-center w-full text-left px-4 py-2 text-[13px] text-[#1F2430] hover:bg-[#FFFDFB] transition-colors"
                   >
-                    <span className={opt.value === filters.floor ? "font-semibold text-[#4F7CFF]" : ""}>
+                    <span className={opt.value === filters.floor ? "font-semibold text-[#FF6B00]" : ""}>
                       {opt.label}
                     </span>
                   </button>
@@ -263,8 +263,8 @@ export default function ResidentFilters({
               onClick={() => toggleDropdown("purpose")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[13px] font-medium transition-all ${
                 filters.purpose_of_stay !== "all"
-                  ? "border-[#4F7CFF] bg-[#EEF3FF] text-[#4F7CFF]"
-                  : "border-[#E5E7EB] bg-white text-[#6B7280] hover:border-[#9CA3AF]"
+                  ? "border-[#FF6B00] bg-[#FFF3E8] text-[#FF6B00]"
+                  : "border-[#F0E2D6] bg-white text-[#5B6472] hover:border-[#8A93A3]"
               }`}
             >
               <span>
@@ -275,14 +275,14 @@ export default function ResidentFilters({
               <ChevronDown size={14} className="opacity-70" />
             </button>
             {activeDropdown === "purpose" && (
-              <div className="absolute left-0 mt-1.5 w-52 bg-white border border-[#E5E7EB] rounded-xl shadow-lg z-50 py-1.5">
+              <div className="absolute left-0 mt-1.5 w-52 bg-white border border-[#F0E2D6] rounded-xl shadow-lg z-50 py-1.5">
                 {purposeOptions.map((opt) => (
                   <button
                     key={opt.value}
                     onClick={() => handleOptionSelect("purpose_of_stay", opt.value)}
-                    className="flex items-center w-full text-left px-4 py-2 text-[13px] text-[#1A1D23] hover:bg-[#F8F9FC] transition-colors"
+                    className="flex items-center w-full text-left px-4 py-2 text-[13px] text-[#1F2430] hover:bg-[#FFFDFB] transition-colors"
                   >
-                    <span className={opt.value === filters.purpose_of_stay ? "font-semibold text-[#4F7CFF]" : ""}>
+                    <span className={opt.value === filters.purpose_of_stay ? "font-semibold text-[#FF6B00]" : ""}>
                       {opt.label}
                     </span>
                   </button>
@@ -295,7 +295,7 @@ export default function ResidentFilters({
           <div className="relative">
             <button
               onClick={() => toggleDropdown("sort")}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] hover:border-[#9CA3AF] text-[13px] font-medium transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#F0E2D6] bg-white text-[#5B6472] hover:border-[#8A93A3] text-[13px] font-medium transition-all"
             >
               <span>
                 {`Sort: ${
@@ -307,7 +307,7 @@ export default function ResidentFilters({
               <ChevronDown size={14} className="opacity-70" />
             </button>
             {activeDropdown === "sort" && (
-              <div className="absolute left-0 mt-1.5 w-48 bg-white border border-[#E5E7EB] rounded-xl shadow-lg z-50 py-1.5">
+              <div className="absolute left-0 mt-1.5 w-48 bg-white border border-[#F0E2D6] rounded-xl shadow-lg z-50 py-1.5">
                 {sortOptions.map((opt) => (
                   <button
                     key={opt.value}
@@ -319,9 +319,9 @@ export default function ResidentFilters({
                       });
                       setActiveDropdown(null);
                     }}
-                    className="flex items-center w-full text-left px-4 py-2 text-[13px] text-[#1A1D23] hover:bg-[#F8F9FC] transition-colors"
+                    className="flex items-center w-full text-left px-4 py-2 text-[13px] text-[#1F2430] hover:bg-[#FFFDFB] transition-colors"
                   >
-                    <span className={opt.sortBy === filters.sort_by && opt.sortOrder === filters.sort_order ? "font-semibold text-[#4F7CFF]" : ""}>
+                    <span className={opt.sortBy === filters.sort_by && opt.sortOrder === filters.sort_order ? "font-semibold text-[#FF6B00]" : ""}>
                       {opt.label}
                     </span>
                   </button>
@@ -333,14 +333,14 @@ export default function ResidentFilters({
 
         {/* Right Count + Clear Link */}
         <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-          <span className="text-[13px] font-medium text-[#6B7280]">
+          <span className="text-[13px] font-medium text-[#5B6472]">
             {totalCount} {totalCount === 1 ? "resident" : "residents"}
           </span>
 
           {hasActiveFilters && (
             <button
               onClick={handleClearAllFilters}
-              className="text-[13px] font-bold text-[#4F7CFF] hover:underline cursor-pointer"
+              className="text-[13px] font-bold text-[#FF6B00] hover:underline cursor-pointer"
             >
               + Clear filters
             </button>

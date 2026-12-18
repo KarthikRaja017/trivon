@@ -183,9 +183,9 @@ export default function InvoiceTable({
                           {isStaffOrOwner && inv.status === "draft" && onSend && (
                             <button
                               onClick={() => { onSend(inv.id); setActiveDropdown(null); }}
-                              className="flex items-center gap-2 px-3 py-2 text-textSecondary hover:bg-[#FFF8ED] rounded-lg transition-colors w-full text-left"
+                              className="flex items-center gap-2 px-3 py-2 text-textSecondary hover:bg-[#FFF6E0] rounded-lg transition-colors w-full text-left"
                             >
-                              <Send size={14} className="text-[#FFB800]" />
+                              <Send size={14} className="text-[#D97706]" />
                               Mark Sent
                             </button>
                           )}

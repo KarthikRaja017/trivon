@@ -91,19 +91,19 @@ export default function AddVendorModal({ isOpen, onClose, onAdd, initialData = n
               <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Vendor Name</label>
               <input required value={name} onChange={e => setName(e.target.value)}
                 placeholder="e.g. Rajan Plumbing Works"
-                className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Phone Number</label>
                 <input required value={phone} onChange={e => setPhone(e.target.value)}
                    placeholder="9876543210"
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
               </div>
               <div>
                 <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Specialty</label>
                 <select value={specialty} onChange={e => setSpecialty(e.target.value)}
-                  className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors">
+                  className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors">
                   {specialties.map(s => <option key={s} value={s}>{s.replace("_", " ").toUpperCase()}</option>)}
                 </select>
               </div>
@@ -112,13 +112,13 @@ export default function AddVendorModal({ isOpen, onClose, onAdd, initialData = n
               <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Address</label>
               <input value={address} onChange={e => setAddress(e.target.value)}
                 placeholder="Street, Area, City"
-                className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
+                className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors" />
             </div>
             <div>
               <label className="block text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1.5">Notes</label>
               <textarea value={notes} onChange={e => setNotes(e.target.value)}
                 rows={2} placeholder="e.g. Available 8AM-6PM, GST registered"
-                className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors resize-none" />
+                className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors resize-none" />
             </div>
             <div className="flex justify-end gap-2.5 pt-2 border-t border-border/60">
               <button type="button" onClick={onClose}

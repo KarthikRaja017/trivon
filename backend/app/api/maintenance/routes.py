@@ -10,6 +10,7 @@ from app.extensions import db
 from app.models.user import User
 from app.models.pg_property import PGProperty
 from app.models.room import Room
+from app.models.resident import ResidentProfile
 from app.models.staff import StaffProfile
 from app.models.maintenance import (
     MaintenanceRequest,
@@ -34,6 +35,7 @@ from app.api.maintenance.schemas import (
 )
 from app.utils.responses import success_response, error_response, created_response
 from app.utils.decorators import pg_member_required, role_required
+from app.utils.audit import log_audit
 
 maintenance_bp = Blueprint("maintenance", __name__)
 
@@ -43,6 +45,28 @@ def get_current_user_and_pg():
     if not user or user.deleted_at is not None or not user.is_active:
         return None, None
     return user, user.pg_id
+
+CATEGORIES = ("plumbing", "electrical", "carpentry", "cleaning", "appliance",
+              "pest_control", "painting", "internet", "security", "other")
+PRIORITIES = ("low", "medium", "high", "urgent")
+
+
+def _enrich(req):
+    data = req.to_dict()
+    data["resident_name"] = req.resident.name if req.resident else "Unknown"
+    data["assigned_staff_name"] = (
+        req.assigned_staff.name if req.assigned_staff
+        else (f"{req.vendor_name} (vendor)" if req.vendor_name else "Unassigned"))
+    data["room"] = req.room.room_number if req.room else None
+    return data
+
+
+def _get_ticket(request_id, pg_id):
+    return MaintenanceRequest.query.filter(
+        MaintenanceRequest.id == request_id,
+        MaintenanceRequest.pg_id == pg_id,
+        MaintenanceRequest.deleted_at.is_(None)).first()
+
 
 # ==========================================
 # MAINTENANCE REQUESTS
@@ -113,11 +137,7 @@ def get_requests():
         staff_user = req.assigned_staff
         room_obj = req.room
         
-        req_data = req.to_dict()
-        req_data["resident_name"] = res_user.name if res_user else "Unknown"
-        req_data["assigned_staff_name"] = staff_user.name if staff_user else "Unassigned"
-        req_data["room"] = room_obj.room_number if room_obj else "—"
-        results.append(req_data)
+        results.append(_enrich(req))
 
     return success_response(data={
         "requests": results,
@@ -140,16 +160,30 @@ def create_request():
     except ValidationError as err:
         return error_response(message="Validation errors", errors=err.messages, status_code=400)
 
+    if data["category"] not in CATEGORIES:
+        return error_response(message=f"category must be one of {list(CATEGORIES)}", status_code=400)
+    if data["priority"] not in PRIORITIES:
+        return error_response(message=f"priority must be one of {list(PRIORITIES)}", status_code=400)
+
+    # Owner/staff may file on behalf of a resident in this PG.
+    resident_id = user.id
+    body = request.get_json() or {}
+    if user.role in ("owner", "staff") and body.get("resident_id"):
+        target = User.query.filter_by(id=body["resident_id"], pg_id=pg_id, role="resident").first()
+        if not target:
+            return error_response(message="Resident not found in this PG", status_code=404)
+        resident_id = target.id
+
     # If resident, set room_id automatically from profile
     room_id = data.get("room_id")
-    if user.role == "resident":
-        res_profile = ResidentProfile.query.filter(ResidentProfile.user_id == user.id).first()
-        if res_profile:
+    if user.role == "resident" or resident_id != user.id:
+        res_profile = ResidentProfile.query.filter(ResidentProfile.user_id == resident_id).first()
+        if res_profile and res_profile.room_id:
             room_id = res_profile.room_id
 
     req = MaintenanceRequest(
         pg_id=pg_id,
-        resident_id=user.id,
+        resident_id=resident_id,
         room_id=room_id,
         category=data["category"],
         title=data["title"],
@@ -170,9 +204,12 @@ def create_request():
         note="Request created"
     )
     db.session.add(log)
+    log_audit(user, "ticket_created", "maintenance_request", req.id,
+              f"Ticket created: {req.title} ({req.category}, {req.priority} priority)",
+              pg_id=pg_id)
     db.session.commit()
 
-    return created_response(data=req.to_dict(), message="Maintenance request filed successfully")
+    return created_response(data=_enrich(req), message="Maintenance request filed successfully")
 
 
 @maintenance_bp.route("/requests/<request_id>", methods=["GET"])
@@ -278,26 +315,44 @@ def assign_request(request_id):
     except ValidationError as err:
         return error_response(message="Validation errors", errors=err.messages, status_code=400)
 
+    if req.status in ("closed", "cancelled", "resolved"):
+        return error_response(message=f"Cannot assign a {req.status} ticket", status_code=409)
     old_status = req.status
-    req.assigned_to = data["assigned_to"]
-    req.status = "assigned"
-    if "due_date" in data:
+    assignee_label = None
+    if data.get("vendor_id"):
+        vendor = VendorContact.query.filter_by(id=data["vendor_id"], pg_id=pg_id).first()
+        if not vendor:
+            return error_response(message="Vendor not found in this PG", status_code=404)
+        req.assigned_to = None
+        req.vendor_name = vendor.name
+        req.vendor_phone = vendor.phone
+        assignee_label = f"{vendor.name} (vendor)"
+    elif data.get("assigned_to"):
+        assignee = User.query.filter_by(id=data["assigned_to"], pg_id=pg_id).first()
+        if not assignee or assignee.role not in ("owner", "staff"):
+            return error_response(message="Assignee must be an owner/staff member of this PG", status_code=400)
+        req.assigned_to = assignee.id
+        req.vendor_name = None
+        req.vendor_phone = None
+        assignee_label = assignee.name
+    else:
+        return error_response(message="Provide assigned_to (staff) or vendor_id", status_code=400)
+    # Assignment moves Open -> Assigned; later states keep their status.
+    if req.status == "open":
+        req.status = "assigned"
+    if "due_date" in data and data["due_date"]:
         req.due_date = data["due_date"]
-    if "estimated_cost" in data:
+    if "estimated_cost" in data and data["estimated_cost"] is not None:
         req.estimated_cost = data["estimated_cost"]
-
-    # Log transition
-    log = MaintenanceStatusLog(
-        request_id=req.id,
-        changed_by=user.id,
-        old_status=old_status,
-        new_status="assigned",
-        note=data.get("note", f"Assigned to staff ID {data['assigned_to']}")
-    )
-    db.session.add(log)
+    db.session.add(MaintenanceStatusLog(
+        request_id=req.id, changed_by=user.id, old_status=old_status,
+        new_status=req.status,
+        note=data.get("note") or f"Assigned to {assignee_label}"))
+    log_audit(user, "ticket_assigned", "maintenance_request", req.id,
+              f"Ticket '{req.title}' assigned to {assignee_label}", pg_id=pg_id)
     db.session.commit()
 
-    return success_response(data=req.to_dict(), message="Staff assigned successfully")
+    return success_response(data=_enrich(req), message="Ticket assigned successfully")
 
 
 @maintenance_bp.route("/requests/<request_id>/status", methods=["POST"])
@@ -325,47 +380,31 @@ def update_request_status(request_id):
     new_status = data["new_status"]
     old_status = req.status
 
-    # Validate transition
-    valid = False
-    if old_status == "open" and new_status in ["assigned", "cancelled"]:
-        valid = True
-    elif old_status == "assigned" and new_status in ["in_progress", "on_hold", "cancelled"]:
-        valid = True
-    elif old_status == "in_progress" and new_status in ["resolved", "on_hold"]:
-        valid = True
-    elif old_status == "on_hold" and new_status in ["in_progress", "cancelled"]:
-        valid = True
-    elif old_status == "resolved" and new_status == "closed":
-        valid = True
-    elif user.role == "owner":  # Super privilege for owner
-        valid = True
-
-    if not valid:
-        return error_response(message=f"Invalid transition from status '{old_status}' to '{new_status}'", status_code=400)
+    # Strict workflow for every role: Open -> Assigned -> In Progress ->
+    # Resolved -> Closed (on_hold/cancelled side exits, terminal states locked).
+    allowed = MaintenanceRequest.TRANSITIONS.get(old_status, ())
+    if new_status not in allowed:
+        return error_response(
+            message=(f"Invalid transition from '{old_status}' to '{new_status}'. "
+                     f"Allowed next states: {', '.join(allowed) or 'none (terminal)'}"),
+            status_code=409)
 
     req.status = new_status
     if new_status == "resolved":
         req.resolved_at = datetime.datetime.utcnow()
         req.resolved_by = user.id
-        if "actual_cost" in data:
-            req.actual_cost = data["actual_cost"]
-        if "vendor_name" in data:
-            req.vendor_name = data["vendor_name"]
-        if "vendor_phone" in data:
-            req.vendor_phone = data["vendor_phone"]
-
-    # Log transition
-    log = MaintenanceStatusLog(
-        request_id=req.id,
-        changed_by=user.id,
-        old_status=old_status,
+        for field in ("actual_cost", "vendor_name", "vendor_phone", "resolution_notes"):
+            if data.get(field) is not None:
+                setattr(req, field, data[field])
+    db.session.add(MaintenanceStatusLog(
+        request_id=req.id, changed_by=user.id, old_status=old_status,
         new_status=new_status,
-        note=data.get("note", f"Status changed to {new_status}")
-    )
-    db.session.add(log)
+        note=data.get("note") or f"Status changed to {new_status}"))
+    log_audit(user, "ticket_status_changed", "maintenance_request", req.id,
+              f"Ticket '{req.title}' moved {old_status} -> {new_status}", pg_id=pg_id)
     db.session.commit()
 
-    return success_response(data=req.to_dict(), message="Status updated successfully")
+    return success_response(data=_enrich(req), message="Status updated successfully")
 
 
 @maintenance_bp.route("/requests/<request_id>/comments", methods=["POST"])
@@ -383,6 +422,8 @@ def add_comment(request_id):
 
     if not req:
         return error_response(message="Request not found", status_code=404)
+    if user.role == "resident" and req.resident_id != user.id:
+        return error_response(message="Access forbidden", status_code=403)
 
     schema = CreateCommentSchema()
     try:
@@ -437,44 +478,63 @@ def rate_request(request_id):
 @maintenance_bp.route("/stats", methods=["GET"])
 @pg_member_required
 def get_stats():
+    """Real computed KPIs + category analytics. Residents see only their own."""
     user, pg_id = get_current_user_and_pg()
     if not user or not pg_id:
         return error_response(message="Active PG association required", status_code=403)
-
-    # General request counters
-    open_c = db.session.query(func.count(MaintenanceRequest.id)).filter(MaintenanceRequest.pg_id == pg_id, MaintenanceRequest.status == "open", MaintenanceRequest.deleted_at.is_(None)).scalar() or 0
-    assigned_c = db.session.query(func.count(MaintenanceRequest.id)).filter(MaintenanceRequest.pg_id == pg_id, MaintenanceRequest.status == "assigned", MaintenanceRequest.deleted_at.is_(None)).scalar() or 0
-    in_progress_c = db.session.query(func.count(MaintenanceRequest.id)).filter(MaintenanceRequest.pg_id == pg_id, MaintenanceRequest.status == "in_progress", MaintenanceRequest.deleted_at.is_(None)).scalar() or 0
-    resolved_c = db.session.query(func.count(MaintenanceRequest.id)).filter(MaintenanceRequest.pg_id == pg_id, MaintenanceRequest.status == "resolved", MaintenanceRequest.deleted_at.is_(None)).scalar() or 0
-    
-    # Categorized breakdown
-    categories = db.session.query(MaintenanceRequest.category, func.count(MaintenanceRequest.id))\
-                           .filter(MaintenanceRequest.pg_id == pg_id, MaintenanceRequest.deleted_at.is_(None))\
-                           .group_by(MaintenanceRequest.category).all()
-    by_category = {cat: count for cat, count in categories}
-
-    # Priority breakdown
-    priorities = db.session.query(MaintenanceRequest.priority, func.count(MaintenanceRequest.id))\
-                           .filter(MaintenanceRequest.pg_id == pg_id, MaintenanceRequest.deleted_at.is_(None))\
-                           .group_by(MaintenanceRequest.priority).all()
-    by_priority = {prio: count for prio, count in priorities}
-
-    # Avg rating
-    avg_rating = db.session.query(func.avg(MaintenanceRequest.resident_rating))\
-                           .filter(MaintenanceRequest.pg_id == pg_id, MaintenanceRequest.resident_rating.isnot(None), MaintenanceRequest.deleted_at.is_(None))\
-                           .scalar() or 4.2
-
+    q = MaintenanceRequest.query.filter(
+        MaintenanceRequest.pg_id == pg_id,
+        MaintenanceRequest.deleted_at.is_(None))
+    if user.role == "resident":
+        q = q.filter(MaintenanceRequest.resident_id == user.id)
+    tickets = q.all()
+    now = datetime.datetime.utcnow()
+    by_status = {}
+    for t in tickets:
+        by_status[t.status] = by_status.get(t.status, 0) + 1
+    breached = [t for t in tickets if t.sla_breached(now) and t.status in MaintenanceRequest.OPEN_STATUSES]
+    resolved = [t for t in tickets if t.resolved_at and t.created_at]
+    resolution_hours = [(t.resolved_at - t.created_at).total_seconds() / 3600 for t in resolved]
+    ratings = [t.resident_rating for t in tickets if t.resident_rating]
+    by_category = {}
+    for t in tickets:
+        entry = by_category.setdefault(t.category, {
+            "category": t.category, "count": 0, "open": 0, "_hours": []})
+        entry["count"] += 1
+        if t.status in MaintenanceRequest.OPEN_STATUSES:
+            entry["open"] += 1
+        if t.resolved_at and t.created_at:
+            entry["_hours"].append((t.resolved_at - t.created_at).total_seconds() / 3600)
+    category_analytics = []
+    for entry in sorted(by_category.values(), key=lambda e: -e["count"]):
+        hours = entry.pop("_hours")
+        entry["avg_resolution_hours"] = round(sum(hours) / len(hours), 1) if hours else None
+        entry["resolved"] = len(hours)
+        category_analytics.append(entry)
+    by_priority = {}
+    for t in tickets:
+        by_priority[t.priority] = by_priority.get(t.priority, 0) + 1
     return success_response(data={
-        "open_count": open_c,
-        "assigned_count": assigned_c,
-        "in_progress_count": in_progress_c,
-        "resolved_this_month": resolved_c,
-        "avg_resolution_hours": 18,
-        "overdue_count": 1,
-        "by_category": by_category,
+        "total": len(tickets),
+        "open_count": by_status.get("open", 0),
+        "assigned_count": by_status.get("assigned", 0),
+        "in_progress_count": by_status.get("in_progress", 0),
+        "on_hold_count": by_status.get("on_hold", 0),
+        "resolved_count": by_status.get("resolved", 0),
+        "closed_count": by_status.get("closed", 0),
+        "active_count": sum(by_status.get(st, 0) for st in MaintenanceRequest.OPEN_STATUSES),
+        "sla_breached_count": len(breached),
+        "overdue_count": len(breached),
+        "avg_resolution_hours": round(sum(resolution_hours) / len(resolution_hours), 1) if resolution_hours else None,
+        "resolved_total": len(resolved),
+        "avg_resident_rating": round(sum(ratings) / len(ratings), 1) if ratings else None,
+        "by_category": {e["category"]: e["count"] for e in category_analytics},
+        "category_analytics": category_analytics,
         "by_priority": by_priority,
-        "avg_resident_rating": float(round(avg_rating, 1))
-    }, message="Stats aggregated successfully")
+        "by_status": by_status,
+        "sla_hours": MaintenanceRequest.SLA_HOURS,
+    }, message="Stats computed from live tickets")
+
 
 # ==========================================
 # VENDORS
@@ -487,10 +547,18 @@ def get_vendors():
     if not user or not pg_id:
         return error_response(message="Active PG association required", status_code=403)
 
-    vendors = VendorContact.query.filter(
+    q = VendorContact.query.filter(
         VendorContact.pg_id == pg_id,
         VendorContact.is_active == True
-    ).all()
+    )
+    specialty = (request.args.get("specialty") or "").strip()
+    search = (request.args.get("search") or "").strip()
+    if specialty:
+        q = q.filter(VendorContact.specialty == specialty)
+    if search:
+        q = q.filter(or_(VendorContact.name.ilike(f"%{search}%"),
+                         VendorContact.phone.ilike(f"%{search}%")))
+    vendors = q.order_by(VendorContact.name.asc()).all()
 
     return success_response(data=[v.to_dict() for v in vendors], message="Vendors loaded successfully")
 
@@ -518,6 +586,9 @@ def create_vendor():
         is_active=data.get("is_active", True)
     )
     db.session.add(vendor)
+    db.session.flush()
+    log_audit(user, "vendor_created", "vendor", vendor.id,
+              f"Vendor added: {vendor.name} ({vendor.specialty})", pg_id=pg_id)
     db.session.commit()
 
     return created_response(data=vendor.to_dict(), message="Vendor contact added successfully")
@@ -994,3 +1065,104 @@ def delete_weekly_cleaning_schedule(schedule_id):
     db.session.delete(schedule)
     db.session.commit()
     return success_response(message="Weekly cleaning schedule deleted successfully")
+
+
+# ==========================================
+# ASSIGNEE PICKER + BULK ACTIONS (industrial rebuild)
+# ==========================================
+
+@maintenance_bp.route("/assignees", methods=["GET"])
+@role_required(["owner", "staff"])
+def list_assignees():
+    """Staff/owner users + active vendors available for assignment."""
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    staff = User.query.filter(
+        User.pg_id == pg_id, User.role.in_(("owner", "staff")),
+        User.deleted_at.is_(None), User.is_active == True).all()
+    vendors = VendorContact.query.filter_by(pg_id=pg_id, is_active=True) \
+        .order_by(VendorContact.name.asc()).all()
+    return success_response(data={
+        "staff": [{"id": u.id, "name": u.name, "role": u.role} for u in staff],
+        "vendors": [v.to_dict() for v in vendors],
+    }, message="Assignees loaded")
+
+
+@maintenance_bp.route("/requests/bulk", methods=["POST"])
+@role_required(["owner", "staff"])
+def bulk_ticket_action():
+    """Bulk assign or bulk status change. Each ticket is validated against
+    the state machine; invalid ones are reported, not silently applied.
+    Body: {ids: [...], action: 'assign'|'status', assigned_to?, vendor_id?, new_status?, note?}"""
+    user, pg_id = get_current_user_and_pg()
+    if not user or not pg_id:
+        return error_response(message="Active PG association required", status_code=403)
+    body = request.get_json() or {}
+    ids = body.get("ids") or []
+    action = (body.get("action") or "").strip().lower()
+    if not isinstance(ids, list) or not ids:
+        return error_response(message="ids list is required", status_code=400)
+    if action not in ("assign", "status"):
+        return error_response(message="action must be 'assign' or 'status'", status_code=400)
+
+    assignee = vendor = None
+    if action == "assign":
+        if body.get("vendor_id"):
+            vendor = VendorContact.query.filter_by(id=body["vendor_id"], pg_id=pg_id).first()
+            if not vendor:
+                return error_response(message="Vendor not found in this PG", status_code=404)
+        elif body.get("assigned_to"):
+            assignee = User.query.filter_by(id=body["assigned_to"], pg_id=pg_id).first()
+            if not assignee or assignee.role not in ("owner", "staff"):
+                return error_response(message="Assignee must be an owner/staff member of this PG", status_code=400)
+        else:
+            return error_response(message="Provide assigned_to (staff) or vendor_id", status_code=400)
+    new_status = (body.get("new_status") or "").strip().lower()
+    if action == "status" and not new_status:
+        return error_response(message="new_status is required", status_code=400)
+
+    updated, skipped = [], []
+    for ticket_id in ids[:200]:
+        req = _get_ticket(ticket_id, pg_id)
+        if not req:
+            skipped.append({"id": ticket_id, "reason": "not found"})
+            continue
+        old_status = req.status
+        if action == "assign":
+            if req.status in ("closed", "cancelled", "resolved"):
+                skipped.append({"id": ticket_id, "reason": f"cannot assign a {req.status} ticket"})
+                continue
+            if vendor:
+                req.assigned_to = None
+                req.vendor_name, req.vendor_phone = vendor.name, vendor.phone
+                label = f"{vendor.name} (vendor)"
+            else:
+                req.assigned_to = assignee.id
+                req.vendor_name = req.vendor_phone = None
+                label = assignee.name
+            if req.status == "open":
+                req.status = "assigned"
+            note = body.get("note") or f"Bulk assigned to {label}"
+            audit_action, desc = "ticket_assigned", f"Ticket '{req.title}' assigned to {label} (bulk)"
+        else:
+            allowed = MaintenanceRequest.TRANSITIONS.get(old_status, ())
+            if new_status not in allowed:
+                skipped.append({"id": ticket_id,
+                                "reason": f"invalid transition {old_status} -> {new_status}"})
+                continue
+            req.status = new_status
+            if new_status == "resolved":
+                req.resolved_at = datetime.datetime.utcnow()
+                req.resolved_by = user.id
+            note = body.get("note") or f"Bulk status change to {new_status}"
+            audit_action = "ticket_status_changed"
+            desc = f"Ticket '{req.title}' moved {old_status} -> {new_status} (bulk)"
+        db.session.add(MaintenanceStatusLog(
+            request_id=req.id, changed_by=user.id, old_status=old_status,
+            new_status=req.status, note=note))
+        log_audit(user, audit_action, "maintenance_request", req.id, desc, pg_id=pg_id)
+        updated.append(req.id)
+    db.session.commit()
+    return success_response(data={"updated": updated, "skipped": skipped},
+                            message=f"{len(updated)} ticket(s) updated, {len(skipped)} skipped")

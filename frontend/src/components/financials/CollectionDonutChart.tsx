@@ -36,9 +36,9 @@ export default function CollectionDonutChart({
   }
 
   const data = [
-    { name: "Paid / Collected", value: collected, color: "#34C759" },
-    { name: "Pending Dues", value: pending, color: "#FFB800" },
-    { name: "Overdue Dues", value: overdue, color: "#FF3B30" },
+    { name: "Paid / Collected", value: collected, color: "#16A34A" },
+    { name: "Pending Dues", value: pending, color: "#D97706" },
+    { name: "Overdue Dues", value: overdue, color: "#DC2626" },
   ];
 
   const total = collected + pending + overdue;

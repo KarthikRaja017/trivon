@@ -58,6 +58,13 @@ class StaffSalaryPayment(BaseModel):
     payment_method = db.Column(db.String(30), nullable=False, default="upi") # upi, bank_transfer, cash, cheque
     transaction_reference = db.Column(db.String(100), nullable=True)
     status = db.Column(db.String(20), default="paid", nullable=False) # paid, pending, failed
+    # Payroll-run breakdown (server-computed; null for legacy manual payments)
+    working_days = db.Column(db.Integer, nullable=True)
+    present_days = db.Column(db.Float, nullable=True)
+    absent_days = db.Column(db.Float, nullable=True)
+    daily_rate = db.Column(db.Integer, nullable=True)
+    deductions = db.Column(db.Integer, nullable=True)
+    gross_amount = db.Column(db.Integer, nullable=True)
     payslip_file = db.Column(db.String(255), nullable=True) # link to payslip document
     notes = db.Column(db.Text, nullable=True)
 
@@ -91,4 +98,89 @@ class StaffDocument(BaseModel):
         data = super().to_dict()
         if self.uploaded_at:
             data["uploaded_at"] = self.uploaded_at.isoformat()
+        return data
+
+
+class StaffAttendance(BaseModel):
+    """One row per staff member per day; bulk-marked from the register."""
+    __tablename__ = "staff_attendance"
+
+    pg_id = db.Column(db.String(36), db.ForeignKey("pg_properties.id", ondelete="CASCADE"), nullable=False)
+    staff_id = db.Column(db.String(36), db.ForeignKey("staff_profiles.id", ondelete="CASCADE"), nullable=False)
+    attendance_date = db.Column(db.Date, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="present")  # present | absent | half_day | leave
+    note = db.Column(db.String(255), nullable=True)
+    marked_by = db.Column(db.String(36), db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+    staff = db.relationship("StaffProfile", backref=db.backref("attendance_records", lazy="dynamic", cascade="all, delete-orphan"))
+
+    def to_dict(self) -> dict:
+        data = super().to_dict()
+        if self.attendance_date:
+            data["attendance_date"] = self.attendance_date.isoformat()
+        data["staff_name"] = self.staff.name if self.staff else "Unknown"
+        data["staff_role"] = self.staff.role_title if self.staff else None
+        return data
+
+
+class StaffTask(BaseModel):
+    """Assigned work with photo-proof verification."""
+    __tablename__ = "staff_tasks"
+
+    pg_id = db.Column(db.String(36), db.ForeignKey("pg_properties.id", ondelete="CASCADE"), nullable=False)
+    staff_id = db.Column(db.String(36), db.ForeignKey("staff_profiles.id", ondelete="CASCADE"), nullable=False)
+    title = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+    category = db.Column(db.String(50), nullable=False, default="general")  # cleaning | kitchen | security | maintenance | general
+    priority = db.Column(db.String(20), nullable=False, default="medium")  # low | medium | high
+    due_date = db.Column(db.Date, nullable=True)
+    # assigned -> in_progress -> proof_submitted -> verified | rejected
+    status = db.Column(db.String(30), nullable=False, default="assigned")
+    proof_url = db.Column(db.String(500), nullable=True)
+    proof_note = db.Column(db.String(500), nullable=True)
+    assigned_by = db.Column(db.String(36), db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    verified_by = db.Column(db.String(36), db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    verified_at = db.Column(db.DateTime, nullable=True)
+    review_note = db.Column(db.String(500), nullable=True)
+
+    staff = db.relationship("StaffProfile", backref=db.backref("tasks", lazy="dynamic", cascade="all, delete-orphan"))
+
+    def to_dict(self) -> dict:
+        data = super().to_dict()
+        if self.due_date:
+            data["due_date"] = self.due_date.isoformat()
+        data["staff_name"] = self.staff.name if self.staff else "Unknown"
+        data["staff_role"] = self.staff.role_title if self.staff else None
+        return data
+
+
+class StaffLeave(BaseModel):
+    __tablename__ = "staff_leaves"
+
+    pg_id = db.Column(db.String(36), db.ForeignKey("pg_properties.id", ondelete="CASCADE"), nullable=False)
+    staff_id = db.Column(db.String(36), db.ForeignKey("staff_profiles.id", ondelete="CASCADE"), nullable=False)
+    leave_type = db.Column(db.String(30), nullable=False, default="casual")  # casual | sick | earned | unpaid
+    from_date = db.Column(db.Date, nullable=False)
+    to_date = db.Column(db.Date, nullable=False)
+    reason = db.Column(db.String(500), nullable=True)
+    status = db.Column(db.String(20), nullable=False, default="pending")  # pending | approved | rejected
+    decided_by = db.Column(db.String(36), db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    decision_note = db.Column(db.String(500), nullable=True)
+    decided_at = db.Column(db.DateTime, nullable=True)
+
+    staff = db.relationship("StaffProfile", backref=db.backref("leave_requests", lazy="dynamic", cascade="all, delete-orphan"))
+
+    @property
+    def days(self) -> int:
+        return (self.to_date - self.from_date).days + 1 if self.from_date and self.to_date else 0
+
+    def to_dict(self) -> dict:
+        data = super().to_dict()
+        if self.from_date:
+            data["from_date"] = self.from_date.isoformat()
+        if self.to_date:
+            data["to_date"] = self.to_date.isoformat()
+        data["days"] = self.days
+        data["staff_name"] = self.staff.name if self.staff else "Unknown"
+        data["staff_role"] = self.staff.role_title if self.staff else None
         return data

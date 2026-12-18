@@ -32,6 +32,7 @@ class CreateRequestSchema(Schema):
     priority = fields.Str(required=True)
     room_id = fields.Str(allow_none=True, required=False)
     images = fields.List(fields.Str(), required=False, missing=list)
+    resident_id = fields.Str(required=False, allow_none=True)
 
 class UpdateRequestSchema(Schema):
     category = fields.Str(required=False)
@@ -41,7 +42,8 @@ class UpdateRequestSchema(Schema):
     images = fields.List(fields.Str(), required=False)
 
 class AssignRequestSchema(Schema):
-    assigned_to = fields.Str(required=True)
+    assigned_to = fields.Str(required=False, allow_none=True)
+    vendor_id = fields.Str(required=False, allow_none=True)
     due_date = fields.Date(required=False, allow_none=True)
     estimated_cost = fields.Float(required=False, allow_none=True)
     note = fields.Str(required=False, allow_none=True)
@@ -52,6 +54,7 @@ class UpdateStatusSchema(Schema):
     actual_cost = fields.Float(required=False, allow_none=True)
     vendor_name = fields.Str(required=False, allow_none=True)
     vendor_phone = fields.Str(required=False, allow_none=True)
+    resolution_notes = fields.Str(required=False, allow_none=True)
 
 class MaintenanceCommentSchema(Schema):
     id = fields.Str(dump_only=True)

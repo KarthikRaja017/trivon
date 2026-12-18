@@ -49,7 +49,7 @@ export default function GroceryUsageModal({ isOpen, onClose, items }: GroceryUsa
         
         <div className="flex justify-between items-center mb-5">
           <div className="flex items-center gap-3">
-            <div className="bg-[#FFF8ED] text-[#FFB800] p-2 rounded-lg">
+            <div className="bg-[#FFF6E0] text-[#D97706] p-2 rounded-lg">
               <Minus size={18} className="stroke-[2.5]" />
             </div>
             <div>
@@ -69,7 +69,7 @@ export default function GroceryUsageModal({ isOpen, onClose, items }: GroceryUsa
               required
               value={selectedItemId}
               onChange={(e) => setSelectedItemId(e.target.value)}
-              className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors text-sm"
+              className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors text-sm"
             >
               <option value="" disabled>-- Select an item --</option>
               {items.map((item) => (
@@ -92,7 +92,7 @@ export default function GroceryUsageModal({ isOpen, onClose, items }: GroceryUsa
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
                 placeholder={`Max: ${selectedItem.current_stock}`}
-                className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
+                className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
               />
             </div>
           )}
@@ -104,14 +104,14 @@ export default function GroceryUsageModal({ isOpen, onClose, items }: GroceryUsa
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="e.g., Rice used for Idli"
-              className="w-full bg-[#F8F9FC] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
+              className="w-full bg-[#FFFDFB] border border-border/80 px-3 py-2.5 rounded-xl text-textPrimary font-semibold outline-none focus:border-primary transition-colors"
             />
           </div>
 
           <button
             type="submit"
             disabled={logUsageMutation.isPending || !selectedItemId}
-            className="w-full bg-[#FFB800] hover:bg-[#FFB800]/90 text-white font-extrabold text-[11px] uppercase tracking-widest py-3 rounded-xl transition-colors outline-none flex items-center justify-center gap-2 mt-2 shadow-sm disabled:opacity-50"
+            className="w-full bg-[#D97706] hover:bg-[#D97706]/90 text-white font-extrabold text-[11px] uppercase tracking-widest py-3 rounded-xl transition-colors outline-none flex items-center justify-center gap-2 mt-2 shadow-sm disabled:opacity-50"
           >
             {logUsageMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Minus size={16} />}
             Deduct Stock

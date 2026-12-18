@@ -10,7 +10,7 @@ export default function RequestStatusBadge({ status }: RequestStatusBadgeProps) 
 
   switch (status) {
     case "open":
-      bg = "bg-[#FFF1F0] text-[#FF3B30]";
+      bg = "bg-[#FFEDEF] text-[#DC2626]";
       label = "Open";
       break;
     case "assigned":
@@ -22,11 +22,11 @@ export default function RequestStatusBadge({ status }: RequestStatusBadgeProps) 
       label = "In Progress";
       break;
     case "on_hold":
-      bg = "bg-[#FFF8ED] text-[#FFB800]";
+      bg = "bg-[#FFF6E0] text-[#D97706]";
       label = "On Hold";
       break;
     case "resolved":
-      bg = "bg-[#EDFDF3] text-[#34C759]";
+      bg = "bg-[#E6F7EC] text-[#16A34A]";
       label = "Resolved";
       break;
     case "closed":
