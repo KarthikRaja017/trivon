@@ -11,6 +11,13 @@ def _database_uri():
     uri = os.getenv("DATABASE_URL", "sqlite:///trivon.db").strip()
     if uri.startswith("postgres://"):
         uri = "postgresql://" + uri[len("postgres://"):]
+    # Driver installed is psycopg2-binary; normalise any psycopg (v3)
+    # or bare postgresql scheme to psycopg2 so startup never depends
+    # on which dialect the dashboard value happened to use.
+    if uri.startswith("postgresql+psycopg://"):
+        uri = "postgresql+psycopg2://" + uri[len("postgresql+psycopg://"):]
+    elif uri.startswith("postgresql://"):
+        uri = "postgresql+psycopg2://" + uri[len("postgresql://"):]
     return uri
 
 
