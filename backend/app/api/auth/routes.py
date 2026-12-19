@@ -48,8 +48,23 @@ def register():
         user_uuid = str(uuid.uuid4())
         pg_id = None
 
+        # User first: pg_properties.owner_id FK requires the user row
+        # to exist on Postgres (SQLite tests don't enforce FKs).
+        user = User(
+            id=user_uuid,
+            name=data["name"],
+            email=data["email"],
+            phone=data["phone"],
+            role=data["role"],
+            pg_id=None,
+            is_active=True,
+            is_verified=True
+        )
+        user.set_password(data["password"])
+        db.session.add(user)
+        db.session.flush()
+
         if data["role"] == "owner":
-            # 1. Create PG Property first
             pg = PGProperty(
                 name=data["pg_name"],
                 address=data["pg_address"],
@@ -63,22 +78,8 @@ def register():
                 is_active=True
             )
             db.session.add(pg)
-            db.session.flush() # Flush to populate pg.id
-            pg_id = pg.id
-            
-        # 2. Create User
-        user = User(
-            id=user_uuid,
-            name=data["name"],
-            email=data["email"],
-            phone=data["phone"],
-            role=data["role"],
-            pg_id=pg_id,
-            is_active=True,
-            is_verified=True # Auto-verify for development
-        )
-        user.set_password(data["password"])
-        db.session.add(user)
+            db.session.flush()
+            user.pg_id = pg.id
         db.session.commit()
         
         # 3. Generate tokens
