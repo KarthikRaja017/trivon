@@ -1,11 +1,32 @@
 import os
 from datetime import timedelta
 
+
+def _database_uri():
+    """DATABASE_URL from env, normalised for SQLAlchemy.
+
+    Supabase/Render hand out ``postgresql://`` (older strings use
+    ``postgres://``, which SQLAlchemy 2 rejects), so rewrite the scheme.
+    """
+    uri = os.getenv("DATABASE_URL", "sqlite:///trivon.db").strip()
+    if uri.startswith("postgres://"):
+        uri = "postgresql://" + uri[len("postgres://"):]
+    return uri
+
+
 class Config:
     """Base Configuration class reading parameters from env variables."""
     SECRET_KEY = os.getenv("SECRET_KEY", "fallback-secret-key-1298371")
-    SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL", "sqlite:///trivon.db")
+    SQLALCHEMY_DATABASE_URI = _database_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    # Survive Render free-tier sleep + Supabase pooler idle disconnects:
+    # test pooled connections before use and recycle them periodically.
+    # (Postgres only — SQLite pools reject these options.)
+    SQLALCHEMY_ENGINE_OPTIONS = (
+        {"pool_pre_ping": True, "pool_recycle": 300}
+        if SQLALCHEMY_DATABASE_URI.startswith("postgresql")
+        else {}
+    )
     
     # JWT Configuration
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "fallback-jwt-secret-key-1298371")
@@ -30,7 +51,10 @@ class ProductionConfig(Config):
     SQLALCHEMY_ECHO = False
 
     def __init__(self):
-        missing = [k for k in ("SECRET_KEY", "JWT_SECRET_KEY") if not os.getenv(k)]
+        # DATABASE_URL is required too: without it production would
+        # silently fall back to an ephemeral local SQLite file.
+        missing = [k for k in ("SECRET_KEY", "JWT_SECRET_KEY", "DATABASE_URL")
+                   if not os.getenv(k)]
         if missing:
             raise RuntimeError(
                 f"Production requires env vars: {', '.join(missing)} (see backend/.env.example)"
@@ -40,6 +64,7 @@ class TestingConfig(Config):
     """Unit testing settings using standard in-memory SQLite."""
     TESTING = True
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+    SQLALCHEMY_ENGINE_OPTIONS = {}
     SQLALCHEMY_ECHO = False
 
 config_by_name = {

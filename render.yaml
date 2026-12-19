@@ -1,0 +1,53 @@
+# Trivon backend — Render Blueprint (free web service).
+# Deploy: Render Dashboard -> New -> Blueprint -> select this repo.
+# Render prompts for every `sync: false` value; secrets are never in git.
+# Full walkthrough: DEPLOY.md
+services:
+  - type: web
+    name: trivon-api
+    runtime: python
+    plan: free
+    region: singapore # closest Render region to India
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # One worker on purpose: the APScheduler daily-notification job and the
+    # in-memory superadmin OTP store live in-process, so extra workers
+    # would duplicate jobs / split OTP state. Threads give concurrency.
+    # There is no SocketIO server in this codebase (see DEPLOY.md), so a
+    # plain gthread worker is correct — no eventlet/gevent needed.
+    startCommand: gunicorn --workers 1 --threads 8 --timeout 120 --bind 0.0.0.0:$PORT run:app
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: FLASK_ENV
+        value: production
+      # Supabase Postgres connection string (Project Settings -> Database).
+      # Use the Session pooler URI for a long-lived server; owner pastes it
+      # in the Render dashboard, never in git.
+      - key: DATABASE_URL
+        sync: false
+      # Exact frontend origin(s), comma-separated, no trailing slash,
+      # e.g. https://trivon.vercel.app — production refuses "*".
+      # If the Vercel URL is not known yet, enter a placeholder origin and
+      # update it after the frontend deploy (see DEPLOY.md step 3).
+      - key: CORS_ORIGINS
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: JWT_ACCESS_TOKEN_EXPIRES
+        value: "3600"
+      - key: JWT_REFRESH_TOKEN_EXPIRES
+        value: "2592000"
+      # Optional — document uploads to Supabase Storage (bucket "documents").
+      # Leave blank until configured; uploads then fail with a clear error.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      # Optional — Firebase Admin service-account JSON (single-line string)
+      # for FCM push notifications. Leave blank until configured.
+      - key: FIREBASE_CREDENTIALS
+        sync: false

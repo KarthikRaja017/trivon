@@ -26,8 +26,18 @@ def create_app(config_name=None):
         config_obj = config_obj()  # ProductionConfig validates required env secrets
     app.config.from_object(config_obj)
     
-    # Initialize CORS (origins from env; "*" only as local-dev default)
-    origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()]
+    # Initialize CORS from env (comma-separated exact origins, no trailing
+    # slash). Local dev defaults to the Next.js dev server; production
+    # refuses "*" / unset so the deployed API is never open to any site.
+    origins = [o.strip().rstrip("/") for o in
+               os.getenv("CORS_ORIGINS",
+                         "http://localhost:3000,http://127.0.0.1:3000").split(",")
+               if o.strip()]
+    if config_name == "production" and (not origins or "*" in origins):
+        raise RuntimeError(
+            "Production requires CORS_ORIGINS set to the exact frontend "
+            "origin(s), e.g. https://<your-app>.vercel.app (see DEPLOY.md)"
+        )
     cors.init_app(app, resources={r"/api/*": {"origins": origins}},
                   allow_headers=["Authorization", "Content-Type",
                                  "X-View-As-Owner"])

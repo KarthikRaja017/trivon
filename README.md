@@ -46,7 +46,12 @@ Demo accounts: `owner@demo.trivon.in`, `staff@demo.trivon.in`, `resident@demo.tr
 
 ---
 
-## 🛠️ Step-by-Step Launch Instructions
+## ☁️ Deployment
+
+Free deployment (Vercel frontend + Render backend + Supabase Postgres):
+see [DEPLOY.md](DEPLOY.md). Configs: `render.yaml`, `frontend/vercel.json`.
+
+## 🛠️ Step-by-Step Launch Instructions (local development)
 
 Follow these instructions to start the development servers on your machine.
 
